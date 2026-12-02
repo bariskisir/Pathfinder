@@ -1,0 +1,108 @@
+mod app_init;
+mod app_init_subs;
+mod async_ops;
+mod clone_wizard;
+mod clone_wizard_exec;
+mod commit_modals;
+mod git_actions;
+mod keyboard_activate;
+mod keyboard_nav;
+mod keyboard_nav_graph;
+mod launchers;
+mod prefs_remotes;
+mod repo_tab;
+mod scan_repos;
+mod selection;
+mod selection_extend;
+mod settings_i18n;
+mod special_views;
+mod tabs_repos;
+mod toast_theme;
+pub mod types;
+mod updater;
+mod window_bounds;
+
+pub use repo_tab::{
+    BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT,
+    FILE_ROW_HEIGHT, JOURNAL_PAGE_SIZE, JOURNAL_ROW_HEIGHT, LOG_PAGE_INITIAL, LOG_PAGE_SIZE,
+    LOG_PAGE_STEP, LOG_ROW_HEIGHT, RepoTabState, WORKFLOW_ROW_HEIGHT, WORKFLOW_WT_ROW_HEIGHT,
+};
+pub use types::{
+    ActiveModal, ActiveSpecialView, BranchesTab, CloneStep, CloneWizardState, ContextMenuState,
+    ContextMenuTarget, FileSortColumn, FocusedPane, GitFlowActionKind, LogRefScope, PrefsTab,
+    RightLowerTab, ToastKind, ToastMessage, TopMenu, UpdateUiState, WorkflowNavTab,
+};
+
+use gpui_kit::component::VirtualListScrollHandle;
+use gpui_kit::component::input::{InputState, TextareaState};
+use gpui_kit::{Entity, FocusHandle, Subscription};
+use pathfinder_core::{AppSettings, Catalog, PathFinderPalette, Perspective};
+use pathfinder_git::{GitInstallationStatus, SystemGitRunner};
+use std::path::PathBuf;
+use std::time::Instant;
+
+pub struct PathFinderApp {
+    pub focus_handle: FocusHandle,
+    pub modal_focus_handle: FocusHandle,
+    pub(crate) last_modal_open: bool,
+    pub(crate) file_selection_anchor: Option<(PathBuf, String)>,
+    pub(crate) file_selection_cursor: Option<(PathBuf, String)>,
+    pub settings: AppSettings,
+    pub settings_path: PathBuf,
+    pub catalog: Catalog,
+    pub palette: PathFinderPalette,
+    pub runner: SystemGitRunner,
+    pub git_installation: GitInstallationStatus,
+    pub git_version: String,
+    pub tabs: Vec<RepoTabState>,
+    pub active_tab_idx: usize,
+    pub selected_repo_path: Option<PathBuf>,
+    pub active_repo_dirs_expanded: bool,
+    pub perspective: Perspective,
+    pub focused_pane: FocusedPane,
+    pub open_menu: Option<TopMenu>,
+    pub menu_scroll_offset: usize,
+    pub context_menu: Option<ContextMenuState>,
+    pub context_menu_scroll_offset: usize,
+    pub modal: ActiveModal,
+    pub update_state: UpdateUiState,
+    pub toast: Option<ToastMessage>,
+    pub last_window_title: String,
+
+    // Non-blocking background execution state & cancellation generations
+    pub active_jobs: usize,
+    pub busy_label: Option<String>,
+    pub(crate) refresh_gen: u64,
+    pub(crate) diff_gen: u64,
+    pub(crate) commit_gen: u64,
+    pub(crate) log_page_gen: u64,
+    pub(crate) journal_load_gen: u64,
+    pub(crate) refresh_in_flight: bool,
+    pub(crate) last_watcher_refresh: Option<Instant>,
+    pub(crate) last_bounds_save: Option<Instant>,
+
+    // Live UI input entities
+    pub file_filter_input: Entity<InputState>,
+    pub branch_filter_input: Entity<InputState>,
+    pub log_search_input: Entity<InputState>,
+    pub blame_file_filter_input: Entity<InputState>,
+    pub blame_files_scroll_handle: VirtualListScrollHandle,
+    pub blame_lines_scroll_handle: VirtualListScrollHandle,
+    pub file_compare_scroll_handle: VirtualListScrollHandle,
+    pub conflict_solver_scroll_handle: VirtualListScrollHandle,
+    pub prefs_scroll_handle: gpui_kit::ScrollHandle,
+    pub error_dialog_scroll_handle: gpui_kit::ScrollHandle,
+    pub last_viewport_width: f32,
+    pub conflict_current_idx: usize,
+    pub conflict_overview_ruler: std::rc::Rc<crate::ui::views::overview_ruler::OverviewRulerModel>,
+    pub commit_message_input: Entity<TextareaState>,
+    pub modal_input_1: Entity<InputState>,
+    pub modal_input_2: Entity<InputState>,
+    pub modal_input_3: Entity<InputState>,
+    pub pref_git_name_input: Entity<InputState>,
+    pub pref_git_email_input: Entity<InputState>,
+    pub pref_git_path_input: Entity<InputState>,
+    pub code_editor_input: Entity<TextareaState>,
+
+    pub(super) _subscriptions: Vec<Subscription>,
+}

@@ -1,0 +1,17 @@
+[package]
+name = "pathfinder-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Core models, settings persistence, Dark/Light/System palettes, keymap, and cross-platform adapters for Pathfinder"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+directories.workspace = true
+dark-light.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

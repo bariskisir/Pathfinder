@@ -1,0 +1,164 @@
+use crate::state::types::{BranchesTab, FileSortColumn};
+use gpui_kit::{Pixels, Size};
+use pathfinder_core::FileFilterSettings;
+use pathfinder_git::{
+    BranchInfo, CommitEntry, CommitFileChange, CommitSignatureInfo, DiffOptions, DiffScope,
+    DirectoryNode, FileDiff, FileStatusEntry, GitRepository, GraphRow, RemoteInfo,
+    RepoStatusSnapshot, RepoWatcher, StashEntry, TagInfo,
+};
+use std::rc::Rc;
+
+/// Cached result tuple returned by `RepoTabState::get_filtered_branches`:
+/// `(active_tab_rows, row_sizes, (local_count, remote_count, tags_count))`.
+pub type FilteredBranchesResult = (
+    Rc<Vec<BranchListRow>>,
+    Rc<Vec<Size<Pixels>>>,
+    (usize, usize, usize),
+);
+
+#[derive(Debug, Clone)]
+pub enum BranchListRow {
+    LocalBranch {
+        name: String,
+        is_current: bool,
+        ahead: usize,
+        behind: usize,
+    },
+    RemoteBranch {
+        name: String,
+    },
+    Tag {
+        name: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct FilteredFilesCacheKey {
+    pub status_revision: u64,
+    pub selected_dir: Option<String>,
+    pub filters: FileFilterSettings,
+    pub search: String,
+    pub sort_col: FileSortColumn,
+    pub sort_asc: bool,
+}
+
+pub(super) struct FilteredFilesCache {
+    pub key: FilteredFilesCacheKey,
+    pub files: Rc<Vec<FileStatusEntry>>,
+    pub row_sizes: Rc<Vec<Size<Pixels>>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct FilteredBranchesCacheKey {
+    pub branches_revision: u64,
+    pub active_tab: BranchesTab,
+    pub filter: String,
+    pub locale_code: String,
+}
+
+pub(super) struct FilteredBranchesCache {
+    pub key: FilteredBranchesCacheKey,
+    pub rows: Rc<Vec<BranchListRow>>,
+    pub row_sizes: Rc<Vec<Size<Pixels>>>,
+    pub counts: (usize, usize, usize),
+}
+
+/// Phase-1 snapshot loaded completely off the UI thread (including `RepoWatcher` setup)
+/// so opening even very large repositories never blocks the GPUI main thread.
+pub struct FastRepoLoadSnapshot {
+    pub repo: GitRepository,
+    pub status: RepoStatusSnapshot,
+    pub dir_tree: DirectoryNode,
+    pub dir_tree_full_loaded: bool,
+    pub branches: Vec<BranchInfo>,
+    pub tags: Vec<TagInfo>,
+    pub remotes: Vec<RemoteInfo>,
+    pub stashes: Vec<StashEntry>,
+    pub journal: Vec<GraphRow>,
+    pub journal_has_more: bool,
+    pub watcher: Option<RepoWatcher>,
+}
+
+/// Perspective-aware background refresh snapshot applied atomically to a `RepoTabState`.
+/// Only fetches data needed by the active perspective, avoiding expensive background
+/// scans (`rev-list --count --all`, `reflog`, `submodule`, `worktree`, `git-flow`).
+pub struct FullRefreshSnapshot {
+    pub status: Option<RepoStatusSnapshot>,
+    pub dir_tree: Option<DirectoryNode>,
+    pub dir_tree_full_loaded: bool,
+    pub branches: Vec<BranchInfo>,
+    pub tags: Vec<TagInfo>,
+    pub remotes: Vec<RemoteInfo>,
+    pub stashes: Vec<StashEntry>,
+    pub journal: Vec<GraphRow>,
+    pub journal_has_more: bool,
+    pub log_page: Option<(usize, Vec<CommitEntry>, Vec<GraphRow>, bool)>,
+    pub diff_update: Option<(DiffScope, Vec<FileDiff>, Option<&'static str>)>,
+}
+
+/// Asynchronous detail payload for a selected commit.
+pub struct CommitDetailSnapshot {
+    pub hash: String,
+    pub sig: Option<CommitSignatureInfo>,
+    pub note: Option<String>,
+    pub files: Vec<CommitFileChange>,
+    pub diffs: Vec<FileDiff>,
+}
+
+/// Pure background helper to compute the diff for a file, falling back from
+/// `WorkingTreeVsIndex` to `IndexVsHead` when the file is purely staged.
+pub fn compute_file_diff(
+    repo: &GitRepository,
+    file: Option<&str>,
+    requested_scope: DiffScope,
+    diff_opts: &DiffOptions,
+) -> (DiffScope, Vec<FileDiff>) {
+    let Some(first) = file else {
+        return (requested_scope, Vec::new());
+    };
+    let diffs = repo
+        .diff(&requested_scope, Some(first), diff_opts)
+        .unwrap_or_default();
+    if diffs.is_empty() && requested_scope == DiffScope::WorkingTreeVsIndex {
+        let staged = repo
+            .diff(&DiffScope::IndexVsHead, Some(first), diff_opts)
+            .unwrap_or_default();
+        if !staged.is_empty() {
+            return (DiffScope::IndexVsHead, staged);
+        }
+    }
+    (requested_scope, diffs)
+}
+
+/// Pure background helper to load GPG signature, note, changed file list, and
+/// the first changed file's diff for a commit (handles multi-thousand-file commits cleanly).
+pub fn load_commit_detail(
+    repo: &GitRepository,
+    hash: &str,
+    diff_opts: &DiffOptions,
+) -> CommitDetailSnapshot {
+    let (sig, note, files) = std::thread::scope(|s| {
+        let h_sig = s.spawn(|| repo.commit_signature(hash).ok());
+        let h_note = s.spawn(|| repo.get_note(hash, None).ok().flatten());
+        let h_files = s.spawn(|| repo.commit_changed_files(hash).unwrap_or_default());
+        (
+            h_sig.join().unwrap_or(None),
+            h_note.join().unwrap_or(None),
+            h_files.join().unwrap_or_default(),
+        )
+    });
+    let first_path = files.first().map(|f| f.path.as_str());
+    let diffs = if let Some(path) = first_path {
+        repo.diff(&DiffScope::Commit(hash.to_string()), Some(path), diff_opts)
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    CommitDetailSnapshot {
+        hash: hash.to_string(),
+        sig,
+        note,
+        files,
+        diffs,
+    }
+}

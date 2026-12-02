@@ -1,0 +1,139 @@
+use crate::state::{ActiveModal, ActiveSpecialView, FocusedPane, PathFinderApp, RightLowerTab};
+use gpui_kit::{Context, Window};
+
+impl PathFinderApp {
+    /// Activates the currently selected item in `focused_pane` (Enter key):
+    /// - `Files`: opens full-screen File Compare (or Conflict Solver if conflicted)
+    /// - `Branches`: checks out selected local/remote branch or tag
+    /// - `LogGraph` / `WorkflowGraph` / `Journal`: opens Commit Inspector (or previews stash)
+    /// - `Repositories`: opens/activates the selected repository bookmark
+    pub fn activate_selection(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        if self.modal != ActiveModal::None
+            || self.open_menu.is_some()
+            || self.context_menu.is_some()
+        {
+            return;
+        }
+        if self
+            .active_tab()
+            .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
+        {
+            return;
+        }
+
+        match self.focused_pane {
+            FocusedPane::Files => {
+                let Some((path, is_conflict)) = self.active_tab().and_then(|tab| {
+                    let path = tab.selected_files.first()?.clone();
+                    let is_conflict = tab
+                        .status
+                        .entries
+                        .iter()
+                        .find(|e| e.path == path)
+                        .is_some_and(|e| e.is_conflict);
+                    Some((path, is_conflict))
+                }) else {
+                    return;
+                };
+                if is_conflict {
+                    self.open_conflict_solver(Some(path), cx);
+                } else {
+                    self.open_file_compare(Some(path), cx);
+                }
+            }
+
+            FocusedPane::Branches => {
+                enum BranchAct {
+                    Local(String),
+                    Remote(String),
+                    Tag(String),
+                    None,
+                }
+                let act = self
+                    .active_tab()
+                    .map(|tab| {
+                        if let Some(br_name) = &tab.selected_branch {
+                            if let Some(info) = tab.branches.iter().find(|b| &b.name == br_name) {
+                                if info.is_remote {
+                                    BranchAct::Remote(br_name.clone())
+                                } else if !info.is_current {
+                                    BranchAct::Local(br_name.clone())
+                                } else {
+                                    BranchAct::None
+                                }
+                            } else {
+                                BranchAct::Local(br_name.clone())
+                            }
+                        } else if let Some(tag) = &tab.selected_tag {
+                            BranchAct::Tag(tag.clone())
+                        } else {
+                            BranchAct::None
+                        }
+                    })
+                    .unwrap_or(BranchAct::None);
+                match act {
+                    BranchAct::Local(name) => self.checkout_ref(&name, cx),
+                    BranchAct::Remote(name) => self.checkout_remote_branch(&name, cx),
+                    BranchAct::Tag(tag) => self.checkout_ref(&tag, cx),
+                    BranchAct::None => {}
+                }
+            }
+
+            FocusedPane::LogGraph => {
+                if let Some(hash) = self
+                    .active_tab()
+                    .and_then(|t| t.selected_commit_hash.clone())
+                {
+                    self.inspect_commit_popup(hash, cx);
+                }
+            }
+
+            FocusedPane::WorkflowGraph => {
+                if let Some(hash) = self.active_tab().and_then(|t| {
+                    (!t.workflow_show_working_tree)
+                        .then(|| t.selected_commit_hash.clone())
+                        .flatten()
+                }) {
+                    self.inspect_commit_popup(hash, cx);
+                }
+            }
+
+            FocusedPane::Journal => {
+                enum JAct {
+                    Commit(String),
+                    Stash(String),
+                    None,
+                }
+                let act = self
+                    .active_tab()
+                    .map(|tab| match tab.right_lower_tab {
+                        RightLowerTab::Journal => tab
+                            .selected_commit_hash
+                            .clone()
+                            .map(JAct::Commit)
+                            .unwrap_or(JAct::None),
+                        RightLowerTab::Stashes => tab
+                            .previewing_stash
+                            .clone()
+                            .or_else(|| tab.stashes.first().map(|s| s.selector.clone()))
+                            .map(JAct::Stash)
+                            .unwrap_or(JAct::None),
+                    })
+                    .unwrap_or(JAct::None);
+                match act {
+                    JAct::Commit(hash) => self.inspect_commit_popup(hash, cx),
+                    JAct::Stash(sel) => self.preview_stash_diff(&sel, cx),
+                    JAct::None => {}
+                }
+            }
+
+            FocusedPane::Repositories => {
+                if let Some(path) = self.selected_repo_path.clone() {
+                    self.open_repo_bookmark(&path, cx);
+                }
+            }
+
+            FocusedPane::Changes => {}
+        }
+    }
+}

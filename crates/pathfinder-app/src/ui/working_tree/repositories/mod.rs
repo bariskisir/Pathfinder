@@ -1,0 +1,178 @@
+mod dir_rows;
+mod group_row;
+mod repo_row;
+
+use crate::state::PathFinderApp;
+use crate::theme_bridge::color_to_hsla;
+use crate::ui::working_tree::pane_header_with_slot;
+use dir_rows::push_active_dir_rows;
+use gpui_kit::component::scroll::ScrollableElement;
+use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px};
+use group_row::{render_group_header, render_header_actions};
+use repo_row::render_repo_row;
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+/// Unified Left Pane: Repositories (grouped & starred) with the active
+/// repository's collapsible Directory tree merged directly underneath it.
+///
+/// - Single-click on a repository selects it (or resets directory filter if active).
+/// - Double-click on a repository opens / switches to it.
+/// - Right-click opens full Repository, Group, or Directory context menus.
+pub fn render_repositories_pane(
+    app: &mut PathFinderApp,
+    _window: &mut Window,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let p = app.palette.clone();
+    let title = app.t("pane.repositories").to_string();
+    let bg = color_to_hsla(p.sidebar_bg);
+    let muted = color_to_hsla(p.muted_fg);
+
+    let active_root = app.active_tab().map(|t| t.repo.root().to_path_buf());
+    let selected_repo = app.selected_repo_path.clone();
+    let open_roots: HashSet<PathBuf> = app
+        .tabs
+        .iter()
+        .map(|t| t.repo.root().to_path_buf())
+        .collect();
+    let active_branch_map: Vec<(PathBuf, String, usize)> = app
+        .tabs
+        .iter()
+        .map(|t| {
+            let (s, u, un, c) = t.status_counts;
+            (
+                t.repo.root().to_path_buf(),
+                t.status.branch.display_name(),
+                s + u + un + c,
+            )
+        })
+        .collect();
+
+    let active_dirs_expanded = app.active_repo_dirs_expanded;
+    let active_selected_dir = app.active_tab().and_then(|t| t.selected_dir.clone());
+    let active_dir_tree = if active_dirs_expanded {
+        app.active_tab()
+            .map(|t| (t.dir_tree.clone(), t.expanded_dirs.clone()))
+    } else {
+        None
+    };
+    let empty_repos_lbl = app.t("repos.empty").to_string();
+
+    let repos = app.settings.recent_repos.clone();
+    let groups = app.settings.repo_groups.clone();
+    let header_actions = render_header_actions(&p, cx).into_any_element();
+
+    let mut list = div()
+        .id("repos-scroll")
+        .flex_1()
+        .w_full()
+        .overflow_y_scrollbar()
+        .p(px(4.0))
+        .flex()
+        .flex_col()
+        .gap(px(1.0));
+
+    let mut rows: Vec<gpui_kit::AnyElement> = Vec::new();
+    let mut dir_row_id = 0usize;
+
+    let push_repo_and_dirs = |rows: &mut Vec<gpui_kit::AnyElement>,
+                              idx: usize,
+                              indent_px: f32,
+                              repo: pathfinder_core::RepoBookmark,
+                              dir_row_id: &mut usize,
+                              cx: &mut Context<PathFinderApp>| {
+        let is_active = active_root.as_deref() == Some(repo.path.as_path());
+        let is_open = open_roots.contains(&repo.path);
+        let is_selected = if is_active {
+            active_selected_dir.is_none()
+        } else {
+            selected_repo.as_deref() == Some(repo.path.as_path())
+        };
+        let branch_badge = active_branch_map
+            .iter()
+            .find(|(r, _, _)| r == &repo.path)
+            .map(|(_, br, dirty)| (br.clone(), *dirty));
+
+        rows.push(
+            render_repo_row(
+                idx,
+                indent_px,
+                repo,
+                is_active,
+                is_open,
+                is_selected,
+                active_dirs_expanded,
+                branch_badge,
+                &p,
+                cx,
+            )
+            .into_any_element(),
+        );
+
+        if is_active
+            && active_dirs_expanded
+            && let Some((tree, expanded_dirs)) = &active_dir_tree
+        {
+            push_active_dir_rows(
+                rows,
+                indent_px,
+                tree,
+                expanded_dirs,
+                active_selected_dir.as_deref(),
+                dir_row_id,
+                &p,
+                cx,
+            );
+        }
+    };
+
+    if repos.is_empty() {
+        rows.push(
+            div()
+                .p(px(8.0))
+                .text_xs()
+                .text_color(muted)
+                .child(empty_repos_lbl)
+                .into_any_element(),
+        );
+    } else if groups.len() <= 1 {
+        for (idx, repo) in repos.into_iter().enumerate() {
+            push_repo_and_dirs(&mut rows, idx, 0.0, repo, &mut dir_row_id, cx);
+        }
+    } else {
+        let mut row_counter = 0usize;
+        for (g_idx, grp) in groups.into_iter().enumerate() {
+            let members: Vec<_> = repos
+                .iter()
+                .filter(|r| r.group.as_deref().unwrap_or("Repositories") == grp.name.as_str())
+                .cloned()
+                .collect();
+
+            rows.push(
+                render_group_header(g_idx, &grp.name, grp.expanded, members.len(), &p, cx)
+                    .into_any_element(),
+            );
+
+            if grp.expanded {
+                for repo in members {
+                    push_repo_and_dirs(&mut rows, row_counter, 8.0, repo, &mut dir_row_id, cx);
+                    row_counter += 1;
+                }
+            }
+        }
+    }
+
+    list = list.children(rows);
+
+    div()
+        .debug_selector(|| "pane-repositories".to_string())
+        .size_full()
+        .flex()
+        .flex_col()
+        .bg(bg)
+        .border_b_1()
+        .border_color(color_to_hsla(p.border))
+        .child(pane_header_with_slot(title, &p, Some(header_actions)))
+        .child(list)
+}

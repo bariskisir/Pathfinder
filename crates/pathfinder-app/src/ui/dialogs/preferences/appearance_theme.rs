@@ -1,0 +1,183 @@
+use super::controls::pref_pill;
+use crate::state::PathFinderApp;
+use crate::theme_bridge::color_to_hsla;
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, px,
+};
+use pathfinder_core::{PathFinderPalette, Perspective, ThemePreference};
+
+pub(super) fn render_theme_cards(
+    app: &PathFinderApp,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let cat = app.catalog.clone();
+    let t = |k: &str| cat.t(k).to_string();
+    let fg = color_to_hsla(p.editor_fg);
+    let border = color_to_hsla(p.border);
+    let accent = color_to_hsla(p.accent_blue);
+    let sidebar_bg = color_to_hsla(p.sidebar_bg);
+
+    let mut cards = div().flex().gap(px(8.0));
+    for pref in ThemePreference::ALL {
+        let selected = app.settings.theme == pref;
+        let (sw1, sw2, sw3) = match pref {
+            ThemePreference::Dark => (
+                color_to_hsla(PathFinderPalette::dark().sidebar_bg),
+                color_to_hsla(PathFinderPalette::dark().editor_bg),
+                color_to_hsla(PathFinderPalette::dark().accent_blue),
+            ),
+            ThemePreference::Light => (
+                color_to_hsla(PathFinderPalette::light().sidebar_bg),
+                color_to_hsla(PathFinderPalette::light().editor_bg),
+                color_to_hsla(PathFinderPalette::light().accent_blue),
+            ),
+            ThemePreference::System => (
+                color_to_hsla(PathFinderPalette::dark().editor_bg),
+                color_to_hsla(PathFinderPalette::light().editor_bg),
+                color_to_hsla(PathFinderPalette::dark().accent_blue),
+            ),
+        };
+        let pref_lbl = match pref {
+            ThemePreference::System => t("theme.system"),
+            ThemePreference::Dark => t("theme.dark"),
+            ThemePreference::Light => t("theme.light"),
+        };
+
+        cards = cards.child(
+            div()
+                .id(SharedString::from(format!("pref-theme-{:?}", pref)))
+                .flex_1()
+                .p(px(8.0))
+                .rounded(px(6.0))
+                .cursor_pointer()
+                .bg(sidebar_bg)
+                .border_2()
+                .border_color(if selected { accent } else { border })
+                .flex()
+                .flex_col()
+                .gap(px(5.0))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.set_theme_preference(pref, Some(window), cx);
+                }))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(4.0))
+                        .child(
+                            div()
+                                .size(px(16.0))
+                                .rounded(px(3.0))
+                                .bg(sw1)
+                                .border_1()
+                                .border_color(border),
+                        )
+                        .child(
+                            div()
+                                .size(px(16.0))
+                                .rounded(px(3.0))
+                                .bg(sw2)
+                                .border_1()
+                                .border_color(border),
+                        )
+                        .child(div().size(px(16.0)).rounded(px(3.0)).bg(sw3)),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(fg)
+                        .child(pref_lbl),
+                ),
+        );
+    }
+    cards
+}
+
+pub(super) fn render_language_grid(
+    app: &PathFinderApp,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let fg = color_to_hsla(p.editor_fg);
+    let border = color_to_hsla(p.border);
+    let accent = color_to_hsla(p.accent_blue);
+    let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let sidebar_bg = color_to_hsla(p.sidebar_bg);
+
+    let active_lang = app.catalog.active_code().to_string();
+    let mut lang_grid = div().flex().flex_wrap().gap(px(6.0));
+    for loc in app.catalog.available_locales().to_vec() {
+        let is_sel = loc.code == active_lang;
+        let code_click = loc.code.clone();
+        lang_grid = lang_grid.child(
+            div()
+                .id(SharedString::from(format!("pref-lang-{}", loc.code)))
+                .px(px(10.0))
+                .py(px(5.0))
+                .rounded(px(4.0))
+                .cursor_pointer()
+                .text_xs()
+                .bg(if is_sel { accent } else { sidebar_bg })
+                .border_1()
+                .border_color(if is_sel { accent } else { border })
+                .text_color(if is_sel { accent_fg } else { fg })
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.set_language_in_window(&code_click, Some(window), cx);
+                }))
+                .child(format!("{} ({})", loc.native_name, loc.code)),
+        );
+    }
+    lang_grid
+}
+
+pub(super) fn render_default_perspective(
+    app: &PathFinderApp,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let cat = app.catalog.clone();
+    let t = |k: &str| cat.t(k).to_string();
+    let def_persp = app.settings.default_perspective;
+
+    div()
+        .flex()
+        .gap(px(6.0))
+        .child(pref_pill(
+            "pr-dp-wt",
+            t("perspective.working_tree"),
+            def_persp == Perspective::WorkingTree,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.default_perspective = Perspective::WorkingTree;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
+        .child(pref_pill(
+            "pr-dp-wf",
+            t("perspective.workflow"),
+            def_persp == Perspective::Workflow,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.default_perspective = Perspective::Workflow;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
+        .child(pref_pill(
+            "pr-dp-lg",
+            t("perspective.log_graph"),
+            def_persp == Perspective::LogGraph,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.default_perspective = Perspective::LogGraph;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
+}

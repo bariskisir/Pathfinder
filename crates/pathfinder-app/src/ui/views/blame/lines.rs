@@ -1,0 +1,126 @@
+use super::row::{BLAME_LINE_ROW_HEIGHT, render_blame_row};
+use crate::state::{ActiveSpecialView, PathFinderApp};
+use crate::theme_bridge::color_to_hsla;
+use gpui_kit::component::scroll::ScrollableElement;
+use gpui_kit::component::v_virtual_list;
+use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, div, px, size};
+use pathfinder_core::{Catalog, PathFinderPalette};
+use pathfinder_git::BlameLine;
+use std::rc::Rc;
+
+pub(super) fn render_blame_lines(
+    app: &PathFinderApp,
+    path: &str,
+    lines: Rc<Vec<BlameLine>>,
+    p: &PathFinderPalette,
+    cat: &Catalog,
+    cx: &mut Context<PathFinderApp>,
+) -> gpui_kit::AnyElement {
+    let bg = color_to_hsla(p.editor_bg);
+    let muted = color_to_hsla(p.muted_fg);
+    let border = color_to_hsla(p.border);
+
+    let lines_scroll_handle = app.blame_lines_scroll_handle.clone();
+    let lines_count = lines.len();
+    if path.is_empty() || lines_count == 0 {
+        return div()
+            .size_full()
+            .p(px(16.0))
+            .text_xs()
+            .text_color(muted)
+            .child(if path.is_empty() {
+                cat.t("blame.select_file_hint").to_string()
+            } else {
+                cat.t("blame.no_lines").to_string()
+            })
+            .into_any_element();
+    }
+
+    let l_sizes = Rc::new(vec![size(px(0.0), px(BLAME_LINE_ROW_HEIGHT)); lines_count]);
+    let col_commit = cat.t("log.col_commit").to_string();
+    let col_author = cat.t("log.col_author").to_string();
+    let col_date = cat.t("log.col_date").to_string();
+    let path_hdr = path.to_string();
+    let path_for_syntax = path.to_string();
+
+    let lines_vlist = v_virtual_list(
+        cx.entity().clone(),
+        "blame-lines-vlist",
+        l_sizes,
+        move |this, range, _window, cx| {
+            let p = this.palette.clone();
+            let sel_idx = this.active_tab().and_then(|t| match &t.special_view {
+                ActiveSpecialView::Blame { selected_line, .. } => *selected_line,
+                _ => None,
+            });
+            let end = range.end.min(lines.len());
+            let mut out = Vec::with_capacity(end.saturating_sub(range.start));
+            for idx in range.start..end {
+                out.push(render_blame_row(
+                    &lines,
+                    idx,
+                    sel_idx == Some(idx),
+                    &path_for_syntax,
+                    &p,
+                    cx,
+                ));
+            }
+            out
+        },
+    )
+    .track_scroll(&lines_scroll_handle);
+
+    let lines_header = div()
+        .h(px(26.0))
+        .w_full()
+        .pl(px(8.0))
+        .pr(px(14.0))
+        .flex()
+        .items_center()
+        .gap(px(8.0))
+        .bg(color_to_hsla(p.widget_bg))
+        .border_b_1()
+        .border_color(border)
+        .text_xs()
+        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .text_color(muted)
+        .child(div().w(px(62.0)).flex_shrink_0().child(col_commit))
+        .child(div().w(px(116.0)).flex_shrink_0().child(col_author))
+        .child(
+            div()
+                .w(px(76.0))
+                .flex_shrink_0()
+                .pr(px(6.0))
+                .border_r_1()
+                .border_color(border)
+                .child(col_date),
+        )
+        .child(div().w(px(40.0)).flex_shrink_0().text_right().child("#"))
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .child(path_hdr),
+        );
+
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .bg(bg)
+        .child(lines_header)
+        .child(
+            div()
+                .id("blame-lines-container")
+                .relative()
+                .flex_1()
+                .w_full()
+                .overflow_hidden()
+                .bg(bg)
+                .child(lines_vlist)
+                .vertical_scrollbar(&lines_scroll_handle),
+        )
+        .into_any_element()
+}

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pathfinder
+GenericName=Git Client
+Comment=Open-source cross-platform Git desktop client built with Rust and GPUI
+Exec=pathfinder %F
+Icon=pathfinder
+Terminal=false
+Categories=Development;RevisionControl;
+StartupWMClass=Pathfinder
+Keywords=git;vcs;diff;merge;repository;

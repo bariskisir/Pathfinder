@@ -1,0 +1,104 @@
+pub mod chrome;
+pub mod dialogs;
+mod root_actions;
+mod root_nav_actions;
+pub mod views;
+mod welcome;
+pub mod widgets;
+pub mod working_tree;
+
+use crate::state::{ActiveModal, PathFinderApp};
+use crate::theme_bridge::color_to_hsla;
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div,
+    prelude::FluentBuilder as _,
+};
+use pathfinder_core::Perspective;
+
+impl Render for PathFinderApp {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.poll_watchers(cx);
+        self.sync_window_title(window);
+
+        // Keep keyboard focus trapped inside any open modal and restore it to the
+        // workspace root as soon as the modal closes.
+        let modal_open = self.modal != ActiveModal::None;
+        if modal_open && !self.last_modal_open {
+            if !self.is_modal_input_focused(window, cx) {
+                window.focus(&self.modal_focus_handle, cx);
+            }
+        } else if !modal_open && self.last_modal_open {
+            window.focus(&self.focus_handle, cx);
+        } else if modal_open
+            && !self.modal_focus_handle.contains_focused(window, cx)
+            && !self.is_modal_input_focused(window, cx)
+        {
+            window.focus(&self.modal_focus_handle, cx);
+        }
+        self.last_modal_open = modal_open;
+
+        let p = self.palette.clone();
+        let root_bg = color_to_hsla(p.editor_bg);
+        let root_fg = color_to_hsla(p.editor_fg);
+
+        let menu_bar = chrome::render_menu_bar(self, window, cx);
+        let toolbar = chrome::render_toolbar(self, window, cx);
+        let action_banner = chrome::render_action_banner(self, window, cx);
+        let bottom_notification = chrome::render_bottom_notification_bar(self, window, cx);
+        let status_bar = chrome::render_status_bar(self, window, cx);
+        let context_menu_overlay = chrome::render_context_menu(self, window, cx);
+        let modal_overlay = dialogs::render_active_modal(self, window, cx);
+
+        let main_workspace: gpui_kit::AnyElement = if self.active_tab().is_none() {
+            welcome::render_welcome_screen(self, window, cx).into_any_element()
+        } else if let Some(special) = views::render_special_view(self, window, cx) {
+            special
+        } else {
+            match self.perspective {
+                Perspective::WorkingTree => {
+                    working_tree::render_working_tree_perspective(self, window, cx)
+                        .into_any_element()
+                }
+                Perspective::Workflow => {
+                    views::render_workflow_perspective(self, window, cx).into_any_element()
+                }
+                Perspective::LogGraph => {
+                    views::render_log_graph_perspective(self, window, cx).into_any_element()
+                }
+            }
+        };
+
+        let root = div()
+            .id("pathfinder-root")
+            .key_context(if modal_open {
+                "PathfinderModal"
+            } else {
+                "PathfinderWorkspace"
+            })
+            .track_focus(&self.focus_handle)
+            .size_full()
+            .relative()
+            .flex()
+            .flex_col()
+            .bg(root_bg)
+            .text_color(root_fg);
+
+        let root = root_actions::wire_workspace_actions(root, cx);
+        let root = root_nav_actions::wire_navigation_actions(root, cx);
+
+        root.child(menu_bar)
+            .child(toolbar)
+            .when_some(action_banner, |el, b| el.child(b))
+            .child(
+                div()
+                    .flex_1()
+                    .w_full()
+                    .overflow_hidden()
+                    .child(main_workspace),
+            )
+            .when_some(bottom_notification, |el, n| el.child(n))
+            .child(status_bar)
+            .when_some(context_menu_overlay, |el, m| el.child(m))
+            .when_some(modal_overlay, |el, m| el.child(m))
+    }
+}

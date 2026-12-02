@@ -1,0 +1,19 @@
+[package]
+name = "pathfinder-git"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Full-featured Git engine, diff/patch builder, 3-way conflict solver, and commit graph layout for Pathfinder"
+
+[dependencies]
+pathfinder-core.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+similar.workspace = true
+notify.workspace = true
+parking_lot.workspace = true
+tempfile.workspace = true
+tokio.workspace = true

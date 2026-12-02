@@ -1,0 +1,76 @@
+mod cherry_pick;
+mod commit_controls;
+mod commit_dialog;
+mod commit_files_list;
+mod commit_inspector;
+mod confirm_branch_tag;
+mod confirm_stash;
+mod fetch_options;
+mod inspector_file_bar;
+mod inspector_files;
+mod inspector_footer;
+mod pull_options;
+mod revert_reword;
+
+use crate::state::{ActiveModal, PathFinderApp};
+use gpui_kit::Context;
+use pathfinder_core::PathFinderPalette;
+
+/// Dedicated modal/popup renderer for operational workflows:
+/// Pull Options, Fetch Options, Commit Dialog, Branch/Tag/Stash Confirmations,
+/// Stash Branch, Cherry-Pick Options, Revert Options, Commit Log Inspector,
+/// and Interactive Rebase Reword Message.
+pub fn render(
+    app: &mut PathFinderApp,
+    modal: ActiveModal,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> (String, f32, gpui_kit::AnyElement) {
+    match modal {
+        ActiveModal::PullOptions {
+            mode,
+            autostash,
+            prune,
+        } => pull_options::render(app, mode, autostash, prune, p, cx),
+        ActiveModal::FetchOptions {
+            all_remotes,
+            prune,
+            tags,
+        } => fetch_options::render(app, all_remotes, prune, tags, p, cx),
+        ActiveModal::CommitDialog => commit_dialog::render(app, p, cx),
+        ActiveModal::DeleteBranchConfirm {
+            name,
+            is_remote,
+            force,
+        } => confirm_branch_tag::render_delete_branch(app, name, is_remote, force, p, cx),
+        ActiveModal::DeleteTagConfirm { name } => {
+            confirm_branch_tag::render_delete_tag(app, name, p, cx)
+        }
+        ActiveModal::DropStashConfirm { selector, message } => {
+            confirm_stash::render_drop_stash(app, selector, message, p, cx)
+        }
+        ActiveModal::StashBranch { selector } => {
+            confirm_stash::render_stash_branch(app, selector, p, cx)
+        }
+        ActiveModal::CherryPickOptions {
+            hash,
+            subject,
+            no_commit,
+            append_sha,
+        } => cherry_pick::render(app, hash, subject, no_commit, append_sha, p, cx),
+        ActiveModal::RevertOptions {
+            hash,
+            subject,
+            no_commit,
+        } => revert_reword::render_revert(app, hash, subject, no_commit, p, cx),
+        ActiveModal::CommitInspector {
+            hash,
+            selected_file_idx,
+        } => commit_inspector::render(app, hash, selected_file_idx, p, cx),
+        ActiveModal::RebaseReword {
+            item_idx,
+            short_hash,
+        } => revert_reword::render_rebase_reword(app, item_idx, short_hash, p, cx),
+        _ => unreachable!(),
+    }
+}

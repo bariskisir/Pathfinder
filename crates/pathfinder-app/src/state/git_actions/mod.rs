@@ -1,0 +1,10 @@
+mod branches_tags;
+mod clean_index;
+mod commit_local;
+mod dir_ops;
+mod history_files;
+mod remote_fetch_pull;
+mod remote_push;
+mod remote_sync;
+mod staging;
+mod stashes;

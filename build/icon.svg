@@ -1,0 +1,25 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0D8AEB"/>
+      <stop offset="1" stop-color="#004CA8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="226" fill="url(#bg)"/>
+  <rect x="7" y="7" width="1010" height="1010" rx="220" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="6"/>
+  <!-- Main branch trunk (flush with ring borders) -->
+  <line x1="348" y1="362" x2="348" y2="662" stroke="#FFFFFF" stroke-width="48" stroke-linecap="round"/>
+  <!-- Smooth feature branch curve rising to upper-right branch node -->
+  <path d="M348 632 C348 490 676 532 676 426" stroke="#FFFFFF" stroke-width="48" stroke-linecap="round"/>
+  <!-- Top commit ring -->
+  <circle cx="348" cy="276" r="76" stroke="#FFFFFF" stroke-width="46"/>
+  <!-- Bottom origin commit ring + core dot -->
+  <circle cx="348" cy="748" r="76" stroke="#FFFFFF" stroke-width="46"/>
+  <circle cx="348" cy="748" r="24" fill="#FFFFFF"/>
+  <!-- Right branch node ring -->
+  <circle cx="676" cy="340" r="76" stroke="#FFFFFF" stroke-width="46"/>
+  <!-- Pathfinder 4-point compass star centered cleanly inside the right node + subtle north beacon -->
+  <path d="M676 294 C682 322 694 334 722 340 C694 346 682 358 676 386 C670 358 658 346 630 340 C658 334 670 322 676 294 Z" fill="#FFFFFF"/>
+  <!-- Crisp Pathfinder directional compass pointer above top node -->
+  <path d="M676 150 L702 214 L676 200 L650 214 Z" fill="#FFFFFF"/>
+</svg>

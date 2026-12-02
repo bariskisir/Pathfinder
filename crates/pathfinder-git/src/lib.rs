@@ -1,0 +1,59 @@
+pub mod bisect;
+pub mod conflict;
+pub mod diff;
+pub mod error;
+pub mod git_flow;
+pub mod graph;
+pub mod grep;
+pub mod hooks;
+pub mod interactive_rebase;
+pub mod lfs;
+pub mod notes;
+pub mod patch;
+pub mod repo;
+pub mod rerere;
+pub mod runner;
+pub mod sparse;
+pub mod status;
+pub mod submodules;
+pub mod subtree;
+pub mod watcher;
+pub mod worktrees;
+
+pub use bisect::BisectStepOutput;
+pub use conflict::{ConflictBlock, ConflictDocument, ConflictResolution};
+pub use diff::{
+    DiffHunk, DiffLine, DiffLineKind, DiffOptions, DiffScope, FileDiff, InlineHighlightSpan,
+    SplitDiffRow, build_untracked_file_diff, build_untracked_file_diff_limited, parse_unified_diff,
+    parse_unified_diff_with_limit, to_split_rows,
+};
+pub use error::{GitError, GitResult};
+pub use git_flow::GitFlowConfig;
+pub use graph::{CommitEntry, GraphEdge, GraphRow, RefDecoration, RefKind, compute_commit_graph};
+pub use grep::GrepMatch;
+pub use hooks::GitHookInfo;
+pub use interactive_rebase::{RebaseAction, RebaseTodoItem, format_rebase_todo};
+pub use lfs::{LfsLockInfo, LfsStatusInfo};
+pub use notes::GitNoteEntry;
+pub use patch::{PartialPatchAction, build_hunk_patch, build_lines_patch};
+pub use repo::{
+    BlameLine, BranchInfo, CloneDestStatus, CloneOptions, CommitFileChange, CommitOptions,
+    CommitSignatureInfo, ConfigEntry, FetchOptions, GitRepository, LogQuery, MergeMode, PullMode,
+    PullOptions, PushOptions, RebaseOptions, ReflogEntry, RemoteInfo, ResetMode, StashEntry,
+    StashSaveOptions, TagInfo, derive_repo_dir_name, scan_git_repositories,
+    validate_clone_destination,
+};
+pub use rerere::RerereStatus;
+pub use runner::{
+    CommandRunner, GitCommandOutput, GitCommandSpec, GitInstallationStatus, GitOutputEntry,
+    OutputLog, SystemGitRunner,
+};
+pub use sparse::SparseCheckoutInfo;
+pub use status::{
+    BranchHeadInfo, DirectoryNode, FileChangeKind, FileStatusEntry, RepoOperationState,
+    RepoStatusSnapshot, SubmoduleDirtyInfo, build_directory_tree, detect_operation_state,
+    filter_files, parse_porcelain_v2_z,
+};
+pub use submodules::{SubmoduleInfo, SubmoduleStatusKind};
+pub use watcher::{RepoWatcher, WatchSignal, is_relevant_repo_path};
+pub use worktrees::WorktreeInfo;

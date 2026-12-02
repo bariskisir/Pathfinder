@@ -1,0 +1,141 @@
+use crate::state::{ContextMenuState, ContextMenuTarget, PathFinderApp};
+use gpui_kit::{Context, Pixels, Point};
+use pathfinder_core::Perspective;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+impl PathFinderApp {
+    pub fn open_context_menu(
+        &mut self,
+        target: ContextMenuTarget,
+        position: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_menu = None;
+        self.menu_scroll_offset = 0;
+        self.context_menu_scroll_offset = 0;
+        self.context_menu = Some(ContextMenuState { target, position });
+        cx.notify();
+    }
+
+    pub fn close_context_menu(&mut self, cx: &mut Context<Self>) {
+        if self.context_menu.is_some() {
+            self.context_menu = None;
+            self.context_menu_scroll_offset = 0;
+            cx.notify();
+        }
+    }
+
+    pub fn toggle_output_pane(&mut self, cx: &mut Context<Self>) {
+        self.settings.pane_visibility.output = !self.settings.pane_visibility.output;
+        self.persist_settings();
+        cx.notify();
+    }
+
+    pub fn select_repo_bookmark(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.selected_repo_path = Some(path);
+        cx.notify();
+    }
+
+    pub fn toggle_active_repo_dirs(&mut self, cx: &mut Context<Self>) {
+        self.active_repo_dirs_expanded = !self.active_repo_dirs_expanded;
+        if self.active_repo_dirs_expanded
+            && self.active_tab().is_some_and(|t| !t.dir_tree_full_loaded)
+        {
+            self.load_full_directory_tree_async(cx);
+        }
+        cx.notify();
+    }
+
+    pub fn close_repo_by_path(&mut self, path: &Path, cx: &mut Context<Self>) {
+        if let Some(idx) = self.tabs.iter().position(|t| t.repo.root() == path) {
+            self.close_tab(idx, cx);
+        }
+    }
+
+    pub fn close_other_tabs(&mut self, keep_path: &Path, cx: &mut Context<Self>) {
+        if let Some(keep_idx) = self.tabs.iter().position(|t| t.repo.root() == keep_path) {
+            let kept = self.tabs.remove(keep_idx);
+            let root = kept.repo.root().to_path_buf();
+            self.tabs = vec![kept];
+            self.active_tab_idx = 0;
+            self.selected_repo_path = Some(root.clone());
+            self.settings.open_tabs = vec![root];
+            self.persist_settings();
+            cx.notify();
+        }
+    }
+
+    pub fn close_tab(&mut self, idx: usize, cx: &mut Context<Self>) {
+        if idx >= self.tabs.len() {
+            return;
+        }
+        let closed_root = self.tabs[idx].repo.root().to_path_buf();
+        self.tabs.remove(idx);
+        self.settings.open_tabs.retain(|p| p != &closed_root);
+        if self.active_tab_idx >= self.tabs.len() && !self.tabs.is_empty() {
+            self.active_tab_idx = self.tabs.len() - 1;
+        }
+        self.selected_repo_path = self.active_tab().map(|t| t.repo.root().to_path_buf());
+        self.persist_settings();
+        cx.notify();
+    }
+
+    pub fn switch_tab(&mut self, idx: usize, cx: &mut Context<Self>) {
+        if idx < self.tabs.len() {
+            if idx != self.active_tab_idx
+                && let Some(prev) = self.tabs.get_mut(self.active_tab_idx)
+            {
+                prev.release_background_tab_buffers();
+            }
+            self.active_tab_idx = idx;
+            self.selected_repo_path = Some(self.tabs[idx].repo.root().to_path_buf());
+            self.open_menu = None;
+            self.menu_scroll_offset = 0;
+            match self.perspective {
+                Perspective::WorkingTree => {
+                    self.reload_active_diff_async(cx);
+                    self.refresh_active_repo_with_recount(false, cx);
+                }
+                Perspective::LogGraph => {
+                    self.load_log_page_async(0, cx);
+                }
+                Perspective::Workflow => {
+                    self.reload_active_diff_async(cx);
+                    self.load_log_page_async(0, cx);
+                }
+            }
+            cx.notify();
+        }
+    }
+
+    /// Activates an already-open repository synchronously (returning `true`), or
+    /// starts an asynchronous open if not yet loaded (returning `false`).
+    pub fn switch_to_open_repo_or_open(&mut self, path: &Path, cx: &mut Context<Self>) -> bool {
+        if let Some(idx) = self.tabs.iter().position(|t| t.repo.root() == path) {
+            self.switch_tab(idx, cx);
+            return true;
+        }
+        self.open_repo_bookmark(path, cx);
+        false
+    }
+
+    pub fn poll_watchers(&mut self, cx: &mut Context<Self>) {
+        if !self.settings.auto_refresh_enabled || self.refresh_in_flight || self.active_jobs > 0 {
+            return;
+        }
+        if let Some(last) = self.last_watcher_refresh
+            && last.elapsed() < Duration::from_millis(1_200)
+        {
+            return;
+        }
+        let changed = self
+            .active_tab()
+            .and_then(|t| t.watcher.as_ref())
+            .is_some_and(|w| w.drain_changed());
+        if changed {
+            self.last_watcher_refresh = Some(Instant::now());
+            self.refresh_active_repo_with_recount(false, cx);
+        }
+    }
+}

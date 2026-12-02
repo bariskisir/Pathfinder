@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  # Automatic GitHub CI tests are disabled (tests run locally); only release.yml runs on v* tags.
+  # push:
+  #   branches: [main, master]
+  #   tags:
+  #     - "v*"
+  # pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-and-test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          # - ubuntu-latest
+          # - macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # - name: Install Linux dependencies
+      #   if: runner.os == 'Linux'
+      #   run: |
+      #     sudo apt-get update
+      #     sudo apt-get install -y \
+      #       cmake pkg-config libfontconfig1-dev \
+      #       libx11-dev libx11-xcb-dev libxcb1-dev libxcb-render0-dev \
+      #       libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev \
+      #       libxkbcommon-x11-dev libvulkan-dev libasound2-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Configure Git identity for integration tests
+        run: |
+          git config --global user.name "Pathfinder CI"
+          git config --global user.email "ci@pathfinder.dev"
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Clippy (UI test-support)
+        run: cargo clippy -p pathfinder-app --all-targets --features test-support -- -D warnings
+
+      - name: Run workspace unit & integration tests
+        run: cargo test --workspace
+
+      - name: Run GPUI headless UI tests
+        run: cargo test -p pathfinder-app --features test-support

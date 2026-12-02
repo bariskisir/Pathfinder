@@ -1,0 +1,176 @@
+use crate::state::PathFinderApp;
+use crate::theme_bridge::color_to_hsla;
+use gpui_kit::assets::IconName;
+use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::{Icon, Sizable};
+use gpui_kit::{
+    AnyElement, Context, Entity, Hsla, Image, ImageFormat, InteractiveElement, IntoElement,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+};
+use pathfinder_core::PathFinderPalette;
+use std::sync::{Arc, OnceLock};
+
+pub type AppActionFn = Box<dyn Fn(&mut PathFinderApp, &mut Window, &mut Context<PathFinderApp>)>;
+pub type AppCtxFn = Box<dyn Fn(&mut PathFinderApp, &mut Context<PathFinderApp>)>;
+
+static APP_LOGO_IMAGE: OnceLock<Arc<Image>> = OnceLock::new();
+
+/// Embedded PathFinder PNG emblem shared across the Welcome screen and About dialog.
+pub fn app_logo_image() -> Arc<Image> {
+    APP_LOGO_IMAGE
+        .get_or_init(|| {
+            let bytes = include_bytes!("../../../../build/icon.png").to_vec();
+            Arc::new(Image::from_bytes(ImageFormat::Png, bytes))
+        })
+        .clone()
+}
+
+pub fn icon_sm(name: IconName, color: Hsla) -> impl IntoElement + use<> {
+    Icon::new(name).size(px(14.0)).text_color(color)
+}
+
+pub fn icon_xs(name: IconName, color: Hsla) -> impl IntoElement + use<> {
+    Icon::new(name).size(px(12.0)).text_color(color)
+}
+
+pub fn modal_field(
+    label: impl Into<SharedString>,
+    input: &Entity<InputState>,
+    muted: Hsla,
+) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .child(div().text_xs().text_color(muted).child(label.into()))
+        .child(Input::new(input).small())
+        .into_any_element()
+}
+
+/// Modal input row paired with an async native OS `Browse...` button.
+pub fn modal_path_field(
+    label: impl Into<SharedString>,
+    input: &Entity<InputState>,
+    browse_id: &'static str,
+    browse_label: impl Into<SharedString>,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+    on_browse: AppActionFn,
+) -> AnyElement {
+    let muted = color_to_hsla(p.muted_fg);
+    let btn_bg = color_to_hsla(p.widget_bg);
+    let border = color_to_hsla(p.border);
+    let fg = color_to_hsla(p.editor_fg);
+    let hover = color_to_hsla(p.list_hover_bg);
+
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .child(div().text_xs().text_color(muted).child(label.into()))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .child(div().flex_1().child(Input::new(input).small()))
+                .child(
+                    div()
+                        .id(browse_id)
+                        .debug_selector(move || browse_id.to_string())
+                        .px(px(10.0))
+                        .py(px(4.0))
+                        .rounded(px(4.0))
+                        .bg(btn_bg)
+                        .border_1()
+                        .border_color(border)
+                        .text_xs()
+                        .text_color(fg)
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(hover))
+                        .on_click(cx.listener(move |this, _, w, cx| on_browse(this, w, cx)))
+                        .child(browse_label.into()),
+                ),
+        )
+        .into_any_element()
+}
+
+pub fn primary_btn(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+    on_click: AppActionFn,
+) -> AnyElement {
+    let accent = color_to_hsla(p.accent_blue);
+    let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let id_shared: SharedString = id.into();
+    let dbg_id = id_shared.to_string();
+    div()
+        .id(id_shared)
+        .debug_selector(move || dbg_id.clone())
+        .px(px(12.0))
+        .py(px(5.0))
+        .rounded(px(4.0))
+        .bg(accent)
+        .text_color(accent_fg)
+        .text_xs()
+        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .cursor_pointer()
+        .on_click(cx.listener(move |this, _, w, cx| on_click(this, w, cx)))
+        .child(label.into())
+        .into_any_element()
+}
+
+pub fn secondary_btn(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+    on_click: AppActionFn,
+) -> AnyElement {
+    let btn_bg = color_to_hsla(p.sidebar_bg);
+    let border = color_to_hsla(p.border);
+    let fg = color_to_hsla(p.editor_fg);
+    let id_shared: SharedString = id.into();
+    let dbg_id = id_shared.to_string();
+    div()
+        .id(id_shared)
+        .debug_selector(move || dbg_id.clone())
+        .px(px(10.0))
+        .py(px(5.0))
+        .rounded(px(4.0))
+        .bg(btn_bg)
+        .border_1()
+        .border_color(border)
+        .text_color(fg)
+        .text_xs()
+        .cursor_pointer()
+        .on_click(cx.listener(move |this, _, w, cx| on_click(this, w, cx)))
+        .child(label.into())
+        .into_any_element()
+}
+
+pub fn danger_btn(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+    on_click: AppActionFn,
+) -> AnyElement {
+    let err_bg = color_to_hsla(p.error_fg);
+    let fg = color_to_hsla(p.accent_blue_fg);
+    div()
+        .id(id.into())
+        .px(px(12.0))
+        .py(px(5.0))
+        .rounded(px(4.0))
+        .bg(err_bg)
+        .text_color(fg)
+        .text_xs()
+        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .cursor_pointer()
+        .on_click(cx.listener(move |this, _, w, cx| on_click(this, w, cx)))
+        .child(label.into())
+        .into_any_element()
+}

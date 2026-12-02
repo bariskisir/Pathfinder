@@ -1,0 +1,97 @@
+mod commit_entries;
+mod commit_extra;
+mod dir_entries;
+mod entries;
+mod file_entries;
+mod file_extra;
+mod local_branch;
+mod popup_render;
+mod popup_scroll;
+mod remote_branch;
+mod repo_entries;
+mod repo_extra;
+mod stash_blame;
+mod tag_entries;
+
+use crate::state::PathFinderApp;
+use crate::ui::widgets::AppActionFn;
+use gpui_kit::{Anchor, Context, IntoElement, ParentElement, Window, anchored, deferred, px};
+
+pub(super) const CTX_ITEM_HEIGHT: f32 = 24.0;
+pub(super) const CTX_HEADER_HEIGHT: f32 = 22.0;
+pub(super) const CTX_SEP_HEIGHT: f32 = 7.0;
+pub(super) const CTX_SCROLL_BTN_HEIGHT: f32 = 22.0;
+pub(super) const CTX_CHROME_PADDING: f32 = 10.0;
+pub(super) const CTX_SCROLL_STEP: usize = 3;
+
+pub(super) enum CtxEntry {
+    Header(String),
+    Item {
+        id: String,
+        label: String,
+        danger: bool,
+        action: AppActionFn,
+    },
+    Separator,
+}
+
+impl CtxEntry {
+    pub(super) fn height(&self) -> f32 {
+        match self {
+            CtxEntry::Header(_) => CTX_HEADER_HEIGHT,
+            CtxEntry::Item { .. } => CTX_ITEM_HEIGHT,
+            CtxEntry::Separator => CTX_SEP_HEIGHT,
+        }
+    }
+
+    pub(super) fn is_separator(&self) -> bool {
+        matches!(self, CtxEntry::Separator)
+    }
+}
+
+pub(super) fn citem(
+    id: impl Into<String>,
+    label: impl Into<String>,
+    danger: bool,
+    action: AppActionFn,
+) -> CtxEntry {
+    CtxEntry::Item {
+        id: id.into(),
+        label: label.into(),
+        danger,
+        action,
+    }
+}
+
+pub(super) fn truncate_str(s: &str, max_chars: usize) -> String {
+    let count = s.chars().count();
+    if count <= max_chars {
+        s.to_string()
+    } else {
+        let head: String = s.chars().take(max_chars.saturating_sub(1)).collect();
+        format!("{head}…")
+    }
+}
+
+/// Floating right-click context menu anchored at cursor coordinates, clamped
+/// inside the viewport with bottom breathing room and ▲ / ▼ overflow scroll controls.
+pub fn render_context_menu(
+    app: &mut PathFinderApp,
+    window: &mut Window,
+    cx: &mut Context<PathFinderApp>,
+) -> Option<impl IntoElement + use<>> {
+    let state = app.context_menu.clone()?;
+    let entries = entries::build_context_entries(app, state.target);
+    let list = popup_render::render_popup_list(app, entries, window, cx);
+
+    Some(
+        deferred(
+            anchored()
+                .position(state.position)
+                .anchor(Anchor::TopLeft)
+                .snap_to_window_with_margin(px(8.0))
+                .child(list),
+        )
+        .with_priority(20),
+    )
+}

@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/pathfinder-core",
+    "crates/pathfinder-git",
+    "crates/pathfinder-updater",
+    "crates/pathfinder-app",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+authors = ["Barış Kısır <bariskisir@gmail.com>"]
+repository = "https://github.com/bariskisir/pathfinder"
+
+[workspace.dependencies]
+pathfinder-core = { path = "crates/pathfinder-core" }
+pathfinder-git = { path = "crates/pathfinder-git" }
+pathfinder-updater = { path = "crates/pathfinder-updater" }
+
+gpui-kit = { version = "0.11.0", default-features = false, features = ["component", "assets", "syntect"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "process", "sync", "time", "io-util"] }
+chrono = { version = "0.4.45", features = ["serde"] }
+similar = { version = "3.2.1", features = ["inline"] }
+notify = "9.0.0"
+directories = "6.0.0"
+dark-light = "3.0.0"
+rfd = "0.18.0"
+parking_lot = "0.13.0"
+semver = "1.0.28"
+sha2 = "0.11.2"
+ureq = { version = "3.5.2", features = ["json"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+flate2 = "1.1.11"
+tar = "0.4.46"
+tempfile = "3.27.0"

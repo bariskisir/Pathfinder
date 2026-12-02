@@ -1,0 +1,143 @@
+use crate::state::{ActiveModal, PathFinderApp};
+use crate::theme_bridge::color_to_hsla;
+use gpui_kit::{
+    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    StatefulInteractiveElement, Styled, deferred, div, prelude::FluentBuilder as _, px,
+};
+use pathfinder_core::PathFinderPalette;
+
+/// Wraps rendered modal content in the standard or full-window overlay shell
+/// while blocking all mouse hover, wheel scroll, click, and focus pass-through.
+pub(super) fn wrap_modal(
+    app: &PathFinderApp,
+    title: String,
+    width: f32,
+    body: AnyElement,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let card_bg = color_to_hsla(p.widget_bg);
+    let muted = color_to_hsla(p.muted_fg);
+    let border = color_to_hsla(p.border);
+    let is_fullscreen = matches!(app.modal, ActiveModal::CommitInspector { .. });
+    let modal_focus = app.modal_focus_handle.clone();
+    let modal_focus_key = modal_focus.clone();
+    let editor_bg = color_to_hsla(p.editor_bg);
+    let panel_bg = color_to_hsla(p.panel_bg);
+    let hover_bg = color_to_hsla(p.list_hover_bg);
+
+    let header = div()
+        .flex_shrink_0()
+        .px(px(14.0))
+        .py(px(10.0))
+        .when(is_fullscreen, |el| el.bg(panel_bg))
+        .border_b_1()
+        .border_color(border)
+        .flex()
+        .items_center()
+        .justify_between()
+        .child(
+            div()
+                .text_sm()
+                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .text_color(color_to_hsla(p.tab_active_fg))
+                .child(title),
+        )
+        .child(
+            div()
+                .id("modal-close-x")
+                .debug_selector(|| "modal-close-x".to_string())
+                .px(px(6.0))
+                .py(px(2.0))
+                .rounded(px(3.0))
+                .cursor_pointer()
+                .text_color(muted)
+                .hover(move |s| s.bg(hover_bg))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.modal = ActiveModal::None;
+                    cx.notify();
+                }))
+                .child("✕"),
+        );
+
+    let card = if is_fullscreen {
+        div()
+            .id("modal-card")
+            .debug_selector(|| "commit-inspector-popup".to_string())
+            .size_full()
+            .bg(editor_bg)
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(header)
+            .child(
+                div()
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .w_full()
+                    .p(px(12.0))
+                    .overflow_hidden()
+                    .flex()
+                    .flex_col()
+                    .child(body),
+            )
+    } else {
+        div()
+            .id("modal-card")
+            .debug_selector(|| "modal-card".to_string())
+            .w(px(width))
+            .max_h(px(640.0))
+            .rounded(px(6.0))
+            .bg(card_bg)
+            .border_1()
+            .border_color(border)
+            .shadow_lg()
+            .flex()
+            .flex_col()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(header)
+            .child(div().p(px(14.0)).child(body))
+    };
+
+    deferred(
+        div()
+            .id("modal-backdrop")
+            .debug_selector(|| "modal-backdrop".to_string())
+            .absolute()
+            .inset_0()
+            .size_full()
+            .bg(if is_fullscreen {
+                editor_bg
+            } else {
+                gpui_kit::Hsla::from(gpui_kit::rgba(0x0000007A))
+            })
+            .flex()
+            .items_center()
+            .justify_center()
+            // Globally occlude all mouse hover, wheel scroll, and click pass-through
+            // to the workspace beneath any open modal.
+            .occlude()
+            .track_focus(&modal_focus)
+            .key_context("PathfinderModal")
+            .on_scroll(|_, _, cx| cx.stop_propagation())
+            .on_mouse_move(|_, _, cx| cx.stop_propagation())
+            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+            .on_mouse_down(MouseButton::Middle, |_, _, cx| cx.stop_propagation())
+            .on_key_down(move |evt, window, cx| {
+                if evt.keystroke.key == "tab" || modal_focus_key.is_focused(window) {
+                    cx.stop_propagation();
+                }
+            })
+            .when(!is_fullscreen, |el| {
+                el.on_click(cx.listener(|this, _, _, cx| {
+                    this.modal = ActiveModal::None;
+                    cx.notify();
+                }))
+            })
+            .child(card),
+    )
+    .with_priority(30)
+}

@@ -1,0 +1,23 @@
+[package]
+name = "pathfinder-updater"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Cross-platform GitHub Releases auto-updater with SHA-256 verification for Pathfinder"
+
+[dependencies]
+pathfinder-core.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+semver.workspace = true
+sha2.workspace = true
+ureq.workspace = true
+zip.workspace = true
+flate2.workspace = true
+tar.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

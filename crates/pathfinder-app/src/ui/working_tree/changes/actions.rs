@@ -1,0 +1,111 @@
+use crate::state::{PathFinderApp, ToastKind};
+use crate::theme_bridge::color_to_hsla;
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder as _, px,
+};
+use pathfinder_core::{Catalog, PathFinderPalette};
+use pathfinder_git::DiffLineKind;
+
+pub(super) fn render_trailing_actions(
+    file_eol: Option<&'static str>,
+    p: &PathFinderPalette,
+    cat: &Catalog,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let t = |k: &str| cat.t(k).to_string();
+    let fg = color_to_hsla(p.editor_fg);
+    let muted = color_to_hsla(p.muted_fg);
+    let widget_bg = color_to_hsla(p.widget_bg);
+
+    div()
+        .flex()
+        .items_center()
+        .flex_shrink_0()
+        .gap(px(3.0))
+        .when_some(file_eol, |el, eol| {
+            let eol_color = if eol == "Mixed" {
+                color_to_hsla(p.git_modified)
+            } else {
+                muted
+            };
+            el.child(
+                div()
+                    .px(px(4.0))
+                    .py(px(2.0))
+                    .rounded(px(3.0))
+                    .bg(widget_bg)
+                    .text_xs()
+                    .whitespace_nowrap()
+                    .text_color(eol_color)
+                    .child(eol),
+            )
+        })
+        .child(
+            div()
+                .id("diff-copy-btn")
+                .debug_selector(|| "diff-copy-btn".to_string())
+                .px(px(5.0))
+                .py(px(2.0))
+                .rounded(px(3.0))
+                .cursor_pointer()
+                .text_xs()
+                .whitespace_nowrap()
+                .bg(widget_bg)
+                .text_color(fg)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    if let Some(fd) = this.active_tab().and_then(|t| t.current_diffs.first()) {
+                        let mut text = String::new();
+                        for h in &fd.hunks {
+                            text.push_str(&h.header);
+                            text.push('\n');
+                            for l in &h.lines {
+                                let pfx = match l.kind {
+                                    DiffLineKind::Addition => '+',
+                                    DiffLineKind::Deletion => '-',
+                                    DiffLineKind::Context => ' ',
+                                    DiffLineKind::NoNewline => '\\',
+                                };
+                                text.push(pfx);
+                                text.push_str(&l.content);
+                                text.push('\n');
+                            }
+                        }
+                        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text));
+                        let msg = this.t("toast.copied_diff").to_string();
+                        this.notify_toast(ToastKind::Info, msg, cx);
+                    }
+                }))
+                .child(t("common.copy")),
+        )
+        .child(
+            div()
+                .id("diff-idx-ed")
+                .debug_selector(|| "diff-idx-ed".to_string())
+                .px(px(5.0))
+                .py(px(2.0))
+                .rounded(px(3.0))
+                .cursor_pointer()
+                .text_xs()
+                .whitespace_nowrap()
+                .bg(widget_bg)
+                .text_color(fg)
+                .on_click(cx.listener(|this, _, w, cx| this.open_index_editor(w, cx)))
+                .child(t("changes.index_editor")),
+        )
+        .child(
+            div()
+                .id("diff-open-compare-btn")
+                .debug_selector(|| "diff-open-compare-btn".to_string())
+                .px(px(5.0))
+                .py(px(2.0))
+                .rounded(px(3.0))
+                .cursor_pointer()
+                .text_xs()
+                .whitespace_nowrap()
+                .bg(widget_bg)
+                .text_color(fg)
+                .on_click(cx.listener(|this, _, _, cx| this.open_file_compare(None, cx)))
+                .child(t("compare.btn")),
+        )
+}

@@ -1,0 +1,152 @@
+use crate::state::{ActiveModal, PathFinderApp, ToastKind, ToastMessage};
+use gpui_kit::{AsyncApp, Context, WeakEntity};
+use pathfinder_git::{GitError, GitRepository, PushOptions};
+
+impl PathFinderApp {
+    pub fn push_default(&mut self, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
+            return;
+        };
+        let busy = self.t("busy.pushing").to_string();
+        let ok_msg = self.t("toast.pushed").to_string();
+        self.begin_job(busy, cx);
+
+        cx.spawn(
+            async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+                let res = cx
+                    .background_executor()
+                    .spawn(async move { repo.push(&PushOptions::default()) })
+                    .await;
+                let _ = this.update(cx, |app, cx| {
+                    app.end_job(cx);
+                    match res {
+                        Ok(()) => {
+                            app.refresh_active_repo_with_recount(true, cx);
+                            app.notify_toast(ToastKind::Success, ok_msg, cx);
+                        }
+                        Err(err) => {
+                            app.refresh_active_repo_with_recount(false, cx);
+                            app.handle_push_error(None, None, false, false, &err, cx);
+                        }
+                    }
+                });
+            },
+        )
+        .detach();
+    }
+
+    /// Inspects a failed non-forced push error; when Git rejected the push as
+    /// non-fast-forward / diverged, opens the force-push confirmation modal
+    /// (respecting `settings.allow_force_push`) instead of forcing silently.
+    pub fn handle_push_error(
+        &mut self,
+        remote: Option<String>,
+        refspec: Option<String>,
+        set_upstream: bool,
+        push_tags: bool,
+        err: &GitError,
+        cx: &mut Context<Self>,
+    ) {
+        if GitRepository::is_non_fast_forward_push_error(err) {
+            let details = match err {
+                GitError::CommandFailed { stderr, .. } if !stderr.trim().is_empty() => {
+                    stderr.trim().to_string()
+                }
+                _ => err.to_string(),
+            };
+            self.open_force_push_confirm(remote, refspec, set_upstream, push_tags, details, cx);
+        } else {
+            self.notify_toast(ToastKind::Error, err.to_string(), cx);
+        }
+    }
+
+    /// Inspects raw `git push` stderr (used by push handlers and tests) and
+    /// opens the force-push confirmation popup when non-fast-forward rejection
+    /// is detected.
+    pub fn handle_push_rejection_stderr(
+        &mut self,
+        remote: Option<String>,
+        refspec: Option<String>,
+        set_upstream: bool,
+        push_tags: bool,
+        stderr: &str,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if GitRepository::is_non_fast_forward_stderr(stderr) {
+            self.open_force_push_confirm(
+                remote,
+                refspec,
+                set_upstream,
+                push_tags,
+                stderr.trim().to_string(),
+                cx,
+            );
+            true
+        } else {
+            self.notify_toast(ToastKind::Error, stderr.trim().to_string(), cx);
+            false
+        }
+    }
+
+    fn open_force_push_confirm(
+        &mut self,
+        remote: Option<String>,
+        refspec: Option<String>,
+        set_upstream: bool,
+        push_tags: bool,
+        details: String,
+        cx: &mut Context<Self>,
+    ) {
+        let branch = refspec
+            .as_deref()
+            .and_then(|rs| rs.rsplit(':').next())
+            .map(|b| b.trim_start_matches("refs/heads/").to_string())
+            .filter(|b| !b.is_empty())
+            .or_else(|| self.active_tab().map(|t| t.status.branch.display_name()))
+            .unwrap_or_else(|| "HEAD".to_string());
+        self.toast = Some(ToastMessage {
+            kind: ToastKind::Warning,
+            text: self.t("push.rejected_status").to_string(),
+        });
+        self.modal = ActiveModal::ForcePushConfirm {
+            branch,
+            remote,
+            refspec,
+            set_upstream,
+            push_tags,
+            details,
+        };
+        cx.notify();
+    }
+
+    /// Executes `git push --force-with-lease` after explicit user confirmation.
+    /// Never runs if `settings.allow_force_push` is disabled.
+    pub fn execute_force_push_with_lease(
+        &mut self,
+        remote: Option<String>,
+        refspec: Option<String>,
+        set_upstream: bool,
+        push_tags: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.settings.allow_force_push {
+            return;
+        }
+        self.modal = ActiveModal::None;
+        let opts = PushOptions {
+            remote,
+            refspec,
+            set_upstream,
+            force_with_lease: true,
+            force: false,
+            push_tags,
+        };
+        self.run_async_git_op(
+            self.t("busy.pushing").to_string(),
+            self.t("toast.pushed").to_string(),
+            move |repo| repo.push(&opts),
+            cx,
+        );
+    }
+}

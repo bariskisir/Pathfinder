@@ -1,0 +1,74 @@
+use crate::state::{LogRefScope, PathFinderApp};
+use gpui_kit::component::VirtualListScrollHandle;
+use gpui_kit::{Pixels, Size};
+use pathfinder_git::{CommitEntry, CommitFileChange, CommitSignatureInfo, FileDiff};
+use std::rc::Rc;
+
+pub(super) struct LogSnapshot {
+    pub(super) loaded_count: usize,
+    pub(super) page_offset: usize,
+    pub(super) has_more: bool,
+    pub(super) loading_more: bool,
+    pub(super) row_sizes: Rc<Vec<Size<Pixels>>>,
+    pub(super) scroll_handle: VirtualListScrollHandle,
+    pub(super) commit_diff_scroll: VirtualListScrollHandle,
+    pub(super) selected_hash: Option<String>,
+    pub(super) selected_commit: Option<CommitEntry>,
+    pub(super) commit_sig: Option<CommitSignatureInfo>,
+    pub(super) commit_note: Option<String>,
+    pub(super) commit_files: Rc<Vec<CommitFileChange>>,
+    pub(super) commit_diffs: Rc<Vec<FileDiff>>,
+    pub(super) selected_file_idx: usize,
+    pub(super) first_parent: bool,
+    pub(super) date_order: bool,
+    pub(super) ref_scope: LogRefScope,
+}
+
+pub(super) fn extract(app: &PathFinderApp) -> LogSnapshot {
+    app.active_tab()
+        .map(|t| {
+            let selected_commit = t
+                .selected_commit_hash
+                .as_deref()
+                .and_then(|h| t.log_graph.iter().find(|r| r.commit.hash == h))
+                .map(|r| r.commit.clone());
+            LogSnapshot {
+                loaded_count: t.log_graph.len(),
+                page_offset: t.log_page_offset,
+                has_more: t.log_has_more,
+                loading_more: t.log_loading_more,
+                row_sizes: t.log_row_sizes.clone(),
+                scroll_handle: t.log_scroll_handle.clone(),
+                commit_diff_scroll: t.commit_diff_scroll_handle.clone(),
+                selected_hash: t.selected_commit_hash.clone(),
+                selected_commit,
+                commit_sig: t.selected_commit_sig.clone(),
+                commit_note: t.selected_commit_note.clone(),
+                commit_files: t.selected_commit_files.clone(),
+                commit_diffs: t.selected_commit_diffs.clone(),
+                selected_file_idx: t.selected_commit_file_idx,
+                first_parent: t.log_first_parent,
+                date_order: t.log_date_order,
+                ref_scope: t.log_ref_scope.clone(),
+            }
+        })
+        .unwrap_or_else(|| LogSnapshot {
+            loaded_count: 0,
+            page_offset: 0,
+            has_more: false,
+            loading_more: false,
+            row_sizes: Rc::new(Vec::new()),
+            scroll_handle: VirtualListScrollHandle::new(),
+            commit_diff_scroll: VirtualListScrollHandle::new(),
+            selected_hash: None,
+            selected_commit: None,
+            commit_sig: None,
+            commit_note: None,
+            commit_files: Rc::new(Vec::new()),
+            commit_diffs: Rc::new(Vec::new()),
+            selected_file_idx: 0,
+            first_parent: false,
+            date_order: false,
+            ref_scope: LogRefScope::AllRefs,
+        })
+}

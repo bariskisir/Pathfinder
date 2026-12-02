@@ -1,0 +1,160 @@
+mod context_menu;
+mod modal;
+mod special_view;
+
+pub use context_menu::{CloneStep, CloneWizardState, ContextMenuState, ContextMenuTarget};
+pub use modal::ActiveModal;
+pub use special_view::ActiveSpecialView;
+
+use pathfinder_updater::ReleaseInfo;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopMenu {
+    Repository,
+    Edit,
+    View,
+    Local,
+    Remote,
+    Branch,
+    Query,
+    Tools,
+    Window,
+    Help,
+}
+
+impl TopMenu {
+    pub const ALL: [TopMenu; 10] = [
+        TopMenu::Repository,
+        TopMenu::Edit,
+        TopMenu::View,
+        TopMenu::Local,
+        TopMenu::Remote,
+        TopMenu::Branch,
+        TopMenu::Query,
+        TopMenu::Tools,
+        TopMenu::Window,
+        TopMenu::Help,
+    ];
+
+    pub fn i18n_key(self) -> &'static str {
+        match self {
+            TopMenu::Repository => "menu.repository",
+            TopMenu::Edit => "menu.edit",
+            TopMenu::View => "menu.view",
+            TopMenu::Local => "menu.local",
+            TopMenu::Remote => "menu.remote",
+            TopMenu::Branch => "menu.branch",
+            TopMenu::Query => "menu.query",
+            TopMenu::Tools => "menu.tools",
+            TopMenu::Window => "menu.window",
+            TopMenu::Help => "menu.help",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RightLowerTab {
+    Journal,
+    Stashes,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BranchesTab {
+    #[default]
+    Local,
+    Remote,
+    Tags,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorkflowNavTab {
+    Branches,
+    Stashes,
+    Reflog,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrefsTab {
+    Appearance,
+    Git,
+    Diff,
+    Workspace,
+    Updates,
+    ExternalTools,
+    Shortcuts,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileSortColumn {
+    Name,
+    Directory,
+    State,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum LogRefScope {
+    #[default]
+    AllRefs,
+    CurrentBranch,
+    SelectedRef(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GitFlowActionKind {
+    StartFeature,
+    FinishFeature,
+    StartRelease,
+    FinishRelease,
+    StartHotfix,
+    FinishHotfix,
+}
+
+impl GitFlowActionKind {
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::StartFeature => "Git-Flow: Start Feature",
+            Self::FinishFeature => "Git-Flow: Finish Feature",
+            Self::StartRelease => "Git-Flow: Start Release",
+            Self::FinishRelease => "Git-Flow: Finish Release",
+            Self::StartHotfix => "Git-Flow: Start Hotfix",
+            Self::FinishHotfix => "Git-Flow: Finish Hotfix",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FocusedPane {
+    Repositories,
+    Branches,
+    #[default]
+    Files,
+    Changes,
+    Journal,
+    LogGraph,
+    WorkflowGraph,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToastKind {
+    Info,
+    Success,
+    Warning,
+    Error,
+}
+
+#[derive(Debug, Clone)]
+pub struct ToastMessage {
+    pub kind: ToastKind,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UpdateUiState {
+    Idle,
+    Checking,
+    UpToDate { current: String, latest: String },
+    Available(ReleaseInfo),
+    Installing,
+    InstalledPendingRestart { version: String },
+    Error(String),
+}
