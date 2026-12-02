@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://github.com/bariskisir/pathfinder/actions/workflows/release.yml"><img src="https://github.com/bariskisir/pathfinder/actions/workflows/release.yml/badge.svg" alt="CI status"></a>
   <a href="https://github.com/bariskisir/pathfinder/releases/latest"><img src="https://img.shields.io/github/v/release/bariskisir/pathfinder" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/status-beta-orange.svg" alt="Status: Beta">
   <a href="https://github.com/bariskisir/pathfinder/releases"><img src="https://img.shields.io/github/downloads/bariskisir/pathfinder/total" alt="Total downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
@@ -42,7 +43,3 @@ git clone https://github.com/bariskisir/pathfinder.git
 cd pathfinder
 cargo run -p pathfinder-app
 ```
-
-## License
-
-MIT
