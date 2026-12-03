@@ -1,6 +1,6 @@
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
-use pathfinder_git::{PullOptions, PushOptions};
+use pathfinder_git::{GitError, PullOptions, PushOptions};
 
 impl PathFinderApp {
     pub fn sync_repo(&mut self, cx: &mut Context<Self>) {
@@ -11,6 +11,10 @@ impl PathFinderApp {
         let mode = Some(self.default_pull_mode());
         let autostash = self.settings.pull_autostash;
         let prune = self.settings.fetch_prune;
+        let push_opts = self.default_push_options();
+        let err_remote = push_opts.remote.clone();
+        let err_refspec = push_opts.refspec.clone();
+        let err_set_up = push_opts.set_upstream;
         let busy = self.t("busy.syncing").to_string();
         let ok_msg = self.t("toast.synced").to_string();
         self.begin_job(busy, cx);
@@ -20,14 +24,19 @@ impl PathFinderApp {
                 let res = cx
                     .background_executor()
                     .spawn(async move {
-                        repo.pull(&PullOptions {
+                        if let Err(e) = repo.pull(&PullOptions {
                             mode,
                             autostash,
                             prune,
                             ..Default::default()
-                        })
-                        .map_err(|e| (false, e))?;
-                        repo.push(&PushOptions::default()).map_err(|e| (true, e))
+                        }) {
+                            let cpath = matches!(e, GitError::ConflictDetected(_))
+                                .then(|| repo.status(false).ok())
+                                .flatten()
+                                .and_then(|s| s.conflict_paths().into_iter().next());
+                            return Err((false, e, cpath));
+                        }
+                        repo.push(&push_opts).map_err(|e| (true, e, None))
                     })
                     .await;
                 let _ = this.update(cx, |app, cx| {
@@ -37,13 +46,96 @@ impl PathFinderApp {
                             app.refresh_active_repo_with_recount(true, cx);
                             app.notify_toast(ToastKind::Success, ok_msg, cx);
                         }
-                        Err((is_push_err, err)) => {
+                        Err((is_push_err, err, conflict_path)) => {
                             app.refresh_active_repo_with_recount(false, cx);
                             if is_push_err {
-                                app.handle_push_error(None, None, false, false, &err, cx);
+                                app.handle_push_error(
+                                    err_remote,
+                                    err_refspec,
+                                    err_set_up,
+                                    false,
+                                    &err,
+                                    cx,
+                                );
+                            } else if let Some(path) = conflict_path {
+                                let msg = app.t("toast.conflict_detected").to_string();
+                                app.notify_toast(ToastKind::Warning, msg, cx);
+                                app.open_conflict_solver(Some(path), cx);
                             } else {
                                 app.notify_toast(ToastKind::Error, err.to_string(), cx);
                             }
+                        }
+                    }
+                });
+            },
+        )
+        .detach();
+    }
+
+    pub fn push_to_async(
+        &mut self,
+        remote: String,
+        refspec: Option<String>,
+        set_upstream: bool,
+        force_requested: bool,
+        push_tags: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if remote.trim().is_empty() {
+            let msg = self.t("toast.fields_required").to_string();
+            self.notify_toast(ToastKind::Warning, msg, cx);
+            return;
+        }
+        if force_requested {
+            let details = self.t("push.rejected_status").to_string();
+            self.open_force_push_confirm(
+                Some(remote),
+                refspec,
+                set_upstream,
+                push_tags,
+                details,
+                cx,
+            );
+            return;
+        }
+        self.modal = ActiveModal::None;
+        let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
+            return;
+        };
+        let opts = PushOptions {
+            remote: Some(remote.clone()),
+            refspec: refspec.clone(),
+            set_upstream,
+            force_with_lease: false,
+            force: false,
+            push_tags,
+        };
+        let busy = self.t("busy.pushing").to_string();
+        let ok = self.t("toast.pushed").to_string();
+        self.begin_job(busy, cx);
+        cx.spawn(
+            async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+                let res = cx
+                    .background_executor()
+                    .spawn(async move { repo.push(&opts) })
+                    .await;
+                let _ = this.update(cx, |app, cx| {
+                    app.end_job(cx);
+                    match res {
+                        Ok(()) => {
+                            app.refresh_active_repo_with_recount(true, cx);
+                            app.notify_toast(ToastKind::Success, ok, cx);
+                        }
+                        Err(err) => {
+                            app.refresh_active_repo_with_recount(false, cx);
+                            app.handle_push_error(
+                                Some(remote),
+                                refspec,
+                                set_upstream,
+                                push_tags,
+                                &err,
+                                cx,
+                            );
                         }
                     }
                 });
@@ -65,52 +157,13 @@ impl PathFinderApp {
             self.notify_toast(ToastKind::Warning, msg, cx);
             return;
         }
-        self.modal = ActiveModal::None;
-        let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
+        let refspec = format!("{hash}:refs/heads/{target_branch}");
+        if force_with_lease {
+            let details = self.t("push.rejected_status").to_string();
+            self.open_force_push_confirm(Some(remote), Some(refspec), false, false, details, cx);
             return;
-        };
-        let busy = self.t("busy.pushing").to_string();
-        let ok = self.t("toast.pushed").to_string();
-        let r_bg = remote.clone();
-        let h_bg = hash.clone();
-        let br_bg = target_branch.clone();
-        self.begin_job(busy, cx);
-
-        cx.spawn(
-            async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
-                let res =
-                    cx.background_executor()
-                        .spawn(async move {
-                            repo.push_up_to_commit(&r_bg, &h_bg, &br_bg, force_with_lease)
-                        })
-                        .await;
-                let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
-                    match res {
-                        Ok(()) => {
-                            app.refresh_active_repo_with_recount(true, cx);
-                            app.notify_toast(ToastKind::Success, ok, cx);
-                        }
-                        Err(err) => {
-                            app.refresh_active_repo_with_recount(false, cx);
-                            if !force_with_lease {
-                                app.handle_push_error(
-                                    Some(remote),
-                                    Some(format!("{hash}:refs/heads/{target_branch}")),
-                                    false,
-                                    false,
-                                    &err,
-                                    cx,
-                                );
-                            } else {
-                                app.notify_toast(ToastKind::Error, err.to_string(), cx);
-                            }
-                        }
-                    }
-                });
-            },
-        )
-        .detach();
+        }
+        self.push_to_async(remote, Some(refspec), false, false, false, cx);
     }
 
     pub fn push_tag_to_origin(&mut self, name: &str, cx: &mut Context<Self>) {

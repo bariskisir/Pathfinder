@@ -138,46 +138,26 @@ pub(super) fn render_default_perspective(
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let cat = app.catalog.clone();
-    let t = |k: &str| cat.t(k).to_string();
     let def_persp = app.settings.default_perspective;
-
-    div()
-        .flex()
-        .gap(px(6.0))
-        .child(pref_pill(
-            "pr-dp-wt",
-            t("perspective.working_tree"),
-            def_persp == Perspective::WorkingTree,
+    let mut row = div().flex().flex_wrap().gap(px(6.0));
+    for (id, persp) in [
+        ("pr-dp-wt", Perspective::WorkingTree),
+        ("pr-dp-rev", Perspective::Review),
+        ("pr-dp-wf", Perspective::Workflow),
+        ("pr-dp-lg", Perspective::LogGraph),
+    ] {
+        row = row.child(pref_pill(
+            id,
+            cat.t(persp.i18n_key()).to_string(),
+            def_persp == persp,
             p,
             cx,
-            Box::new(|a, _, cx| {
-                a.settings.default_perspective = Perspective::WorkingTree;
+            Box::new(move |a, _, cx| {
+                a.settings.default_perspective = persp;
                 a.persist_settings();
                 cx.notify();
             }),
-        ))
-        .child(pref_pill(
-            "pr-dp-wf",
-            t("perspective.workflow"),
-            def_persp == Perspective::Workflow,
-            p,
-            cx,
-            Box::new(|a, _, cx| {
-                a.settings.default_perspective = Perspective::Workflow;
-                a.persist_settings();
-                cx.notify();
-            }),
-        ))
-        .child(pref_pill(
-            "pr-dp-lg",
-            t("perspective.log_graph"),
-            def_persp == Perspective::LogGraph,
-            p,
-            cx,
-            Box::new(|a, _, cx| {
-                a.settings.default_perspective = Perspective::LogGraph;
-                a.persist_settings();
-                cx.notify();
-            }),
-        ))
+        ));
+    }
+    row
 }

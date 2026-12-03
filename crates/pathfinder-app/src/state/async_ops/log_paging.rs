@@ -54,19 +54,22 @@ impl PathFinderApp {
                     .await;
 
                 let _ = this.update(cx, |app, cx| {
-                    if my_gen == app.log_page_gen
-                        && let Some(tab) = app
-                            .tabs
-                            .iter_mut()
-                            .find(|t| t.repo.root() == canonical_root.as_path())
+                    if let Some(tab) = app
+                        .tabs
+                        .iter_mut()
+                        .find(|t| t.repo.root() == canonical_root.as_path())
                     {
-                        let (commits, graph, has_more, first_detail) = result;
-                        tab.set_log_page(offset, commits, graph, has_more);
-                        tab.log_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
-                        tab.workflow_graph_scroll_handle
-                            .scroll_to_item(0, ScrollStrategy::Top);
-                        if let Some(detail) = first_detail {
-                            tab.apply_commit_detail(detail);
+                        if my_gen == app.log_page_gen {
+                            let (commits, graph, has_more, first_detail) = result;
+                            tab.set_log_page(offset, commits, graph, has_more);
+                            tab.log_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
+                            tab.workflow_graph_scroll_handle
+                                .scroll_to_item(0, ScrollStrategy::Top);
+                            if let Some(detail) = first_detail {
+                                tab.apply_commit_detail(detail);
+                            }
+                        } else {
+                            tab.log_loading_more = false;
                         }
                     }
                     app.end_job(cx);

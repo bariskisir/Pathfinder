@@ -2,17 +2,17 @@ use super::dropdown_scroll::{
     compute_end_index, compute_max_start_offset, render_scroll_down_btn, render_scroll_up_btn,
 };
 use super::entries::build_menu_entries;
-use super::{MENU_CHROME_PADDING, MENU_ITEM_HEIGHT, MENU_SCROLL_BTN_HEIGHT, MenuEntry};
+use super::submenu::{render_menu_item_row, render_submenu_flyout, render_submenu_trigger};
+use super::{MENU_CHROME_PADDING, MENU_SCROLL_BTN_HEIGHT, MenuEntry};
 use crate::state::{PathFinderApp, TopMenu};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     Anchor, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement,
-    ScrollEvent, SharedString, StatefulInteractiveElement, Styled, anchored, deferred, div,
-    prelude::FluentBuilder as _, px,
+    ScrollEvent, SharedString, Styled, anchored, deferred, div, prelude::FluentBuilder as _, px,
 };
 
 /// Anchored dropdown panel directly below its owning top menu button, with
-/// automatic viewport bottom-margin clamping and ▲ / ▼ overflow scroll controls.
+/// cascading flyout submenus, viewport clamping, and ▲ / ▼ overflow scroll controls.
 pub(super) fn render_menu_dropdown(
     app: &mut PathFinderApp,
     menu: TopMenu,
@@ -29,8 +29,6 @@ pub(super) fn render_menu_dropdown(
     let hover_bg = color_to_hsla(p.list_hover_bg);
 
     let mut entries = build_menu_entries(app, menu);
-
-    // Leave 28px top bar + 56px bottom viewport padding so menus never cover the full screen.
     let max_dd_h = (viewport_h - 30.0 - 56.0).clamp(150.0, 520.0);
     let total_h: f32 = entries.iter().map(MenuEntry::height).sum::<f32>() + MENU_CHROME_PADDING;
     let overflows = total_h > max_dd_h;
@@ -47,10 +45,7 @@ pub(super) fn render_menu_dropdown(
 
     let can_scroll_up = overflows && start_idx > 0;
     let can_scroll_down = overflows && end_idx < entries.len();
-
-    // Trim any leading/trailing separator on the visible slice for crisp edges.
-    let mut vis_start = start_idx;
-    let mut vis_end = end_idx;
+    let (mut vis_start, mut vis_end) = (start_idx, end_idx);
     while vis_start < vis_end && entries[vis_start].is_separator() {
         vis_start += 1;
     }
@@ -71,12 +66,9 @@ pub(super) fn render_menu_dropdown(
         .flex()
         .flex_col()
         .occlude()
-        .on_mouse_down_out(cx.listener(|this, evt: &MouseDownEvent, _, cx| {
-            // Let the menu bar buttons themselves handle toggling/switching.
-            if evt.position.y > px(28.0) {
-                this.set_open_menu(None, cx);
-            }
-        }))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| {
+            cx.stop_propagation();
+        })
         .when(overflows, |el| {
             el.on_scroll(cx.listener(move |this, evt: &ScrollEvent, _, cx| {
                 cx.stop_propagation();
@@ -91,6 +83,7 @@ pub(super) fn render_menu_dropdown(
             }))
         });
 
+    let mut cur_y = 4.0f32;
     if overflows {
         list = list.child(render_scroll_up_btn(
             can_scroll_up,
@@ -100,12 +93,47 @@ pub(super) fn render_menu_dropdown(
             hover_bg,
             cx,
         ));
+        cur_y += MENU_SCROLL_BTN_HEIGHT;
     }
 
+    let open_submenu = app.open_submenu.clone();
+    let mut active_flyout = None;
     for entry in entries.drain(vis_start..vis_end) {
+        let h = entry.height();
         match entry {
             MenuEntry::Separator => {
                 list = list.child(div().h(px(1.0)).w_full().my(px(3.0)).bg(border));
+            }
+            MenuEntry::Submenu {
+                id,
+                label,
+                children,
+            } => {
+                let is_open = open_submenu.as_deref() == Some(id.as_str());
+                list = list.child(render_submenu_trigger(
+                    id.clone(),
+                    label,
+                    is_open,
+                    fg,
+                    muted,
+                    sel_bg,
+                    sel_fg,
+                    cx,
+                ));
+                if is_open {
+                    active_flyout = Some(render_submenu_flyout(
+                        id,
+                        children,
+                        (cur_y - 4.0).max(0.0),
+                        bg,
+                        fg,
+                        muted,
+                        border,
+                        sel_bg,
+                        sel_fg,
+                        cx,
+                    ));
+                }
             }
             MenuEntry::Item {
                 id,
@@ -113,38 +141,12 @@ pub(super) fn render_menu_dropdown(
                 shortcut,
                 action,
             } => {
-                let dbg_id = id.clone();
-                list = list.child(
-                    div()
-                        .id(SharedString::from(format!("mi-{id}")))
-                        .debug_selector(move || format!("mi-{dbg_id}"))
-                        .w_full()
-                        .h(px(MENU_ITEM_HEIGHT))
-                        .px(px(10.0))
-                        .rounded(px(3.0))
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(14.0))
-                        .cursor_pointer()
-                        .text_xs()
-                        .text_color(fg)
-                        .hover(move |s| s.bg(sel_bg).text_color(sel_fg))
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                            cx.stop_propagation();
-                        })
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            cx.stop_propagation();
-                            this.set_open_menu(None, cx);
-                            action(this, window, cx);
-                        }))
-                        .child(label)
-                        .when(!shortcut.is_empty(), |el| {
-                            el.child(div().text_color(muted).child(shortcut))
-                        }),
-                );
+                list = list.child(render_menu_item_row(
+                    id, label, shortcut, action, true, fg, muted, sel_bg, sel_fg, cx,
+                ));
             }
         }
+        cur_y += h;
     }
 
     if overflows {
@@ -159,11 +161,29 @@ pub(super) fn render_menu_dropdown(
         ));
     }
 
+    let container = div()
+        .mt(px(2.0))
+        .flex()
+        .items_start()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, _, cx| {
+                this.set_open_menu(None, cx);
+            }),
+        )
+        .on_mouse_down_out(cx.listener(|this, evt: &MouseDownEvent, _, cx| {
+            if evt.position.y > px(28.0) {
+                this.set_open_menu(None, cx);
+            }
+        }))
+        .child(list)
+        .when_some(active_flyout, |el, sub| el.child(sub));
+
     deferred(
         anchored()
             .anchor(Anchor::TopLeft)
             .snap_to_window_with_margin(px(8.0))
-            .child(div().mt(px(2.0)).child(list)),
+            .child(container),
     )
     .with_priority(10)
 }

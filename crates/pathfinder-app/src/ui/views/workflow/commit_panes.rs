@@ -1,4 +1,4 @@
-use crate::state::PathFinderApp;
+use crate::state::{FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::{
     change_color, pane_header_with_slot, render_changes_pane, render_diff_body, render_files_pane,
@@ -6,7 +6,7 @@ use crate::ui::working_tree::{
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
@@ -42,10 +42,19 @@ pub(super) fn render_center_bottom(
         })
         .unwrap_or_else(|| cat.t("workflow.commit_diff").to_string());
     div()
+        .id("wf-commit-diff")
+        .debug_selector(|| "wf-commit-diff".to_string())
         .size_full()
         .flex()
         .flex_col()
         .bg(bg)
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.focus_pane(FocusedPane::CommitDiff, w, cx);
+                cx.notify();
+            }),
+        )
         .child(pane_header_with_slot(diff_title, p, None))
         .child(render_diff_body(
             active_diff,
@@ -76,35 +85,41 @@ pub(super) fn render_right_top(
     if show_wt {
         return render_files_pane(app, window, cx).into_any_element();
     }
-    let sb_bg = color_to_hsla(p.sidebar_bg);
-    let fg = color_to_hsla(p.editor_fg);
-    let muted = color_to_hsla(p.muted_fg);
-    let border = color_to_hsla(p.border);
-    let accent = color_to_hsla(p.accent_blue);
-    let sel_bg = color_to_hsla(p.list_active_selection_bg);
-    let sel_fg = color_to_hsla(p.list_active_selection_fg);
-    let hover = color_to_hsla(p.list_hover_bg);
-
+    let (fg, sel_bg, sel_fg, hover) = (
+        color_to_hsla(p.editor_fg),
+        color_to_hsla(p.list_active_selection_bg),
+        color_to_hsla(p.list_active_selection_fg),
+        color_to_hsla(p.list_hover_bg),
+    );
+    let wf_scroll = app.wf_commit_files_scroll.clone();
     let mut flist = div()
         .id("wf-cfiles-scroll")
-        .flex_1()
-        .w_full()
-        .overflow_y_scrollbar()
+        .debug_selector(|| "wf-cfiles-scroll".to_string())
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&wf_scroll)
         .p(px(6.0))
+        .pr(px(12.0))
         .flex()
         .flex_col()
-        .gap(px(2.0));
-    const MAX_RENDERED_COMMIT_FILES: usize = 500;
-    for (i, cf) in commit_files
-        .iter()
-        .take(MAX_RENDERED_COMMIT_FILES)
-        .enumerate()
-    {
+        .gap(px(2.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::CommitFiles, w, cx)),
+        );
+    const MAX_FILES: usize = 500;
+    for (i, cf) in commit_files.iter().take(MAX_FILES).enumerate() {
         let is_sel = i == selected_file_idx;
         let status_col = change_color(cf.status, p);
+        let row_bg = if is_sel {
+            sel_bg
+        } else {
+            gpui_kit::transparent_black()
+        };
         flist = flist.child(
             div()
                 .id(SharedString::from(format!("wf-cf-{i}")))
+                .debug_selector(move || format!("wf-cf-{i}"))
                 .px(px(6.0))
                 .py(px(3.0))
                 .rounded(px(3.0))
@@ -113,14 +128,11 @@ pub(super) fn render_right_top(
                 .items_center()
                 .gap(px(6.0))
                 .text_xs()
-                .bg(if is_sel {
-                    sel_bg
-                } else {
-                    gpui_kit::transparent_black()
-                })
+                .bg(row_bg)
                 .text_color(if is_sel { sel_fg } else { fg })
                 .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, w, cx| {
+                    this.focus_pane(FocusedPane::CommitFiles, w, cx);
                     this.select_commit_file_async(i, cx);
                 }))
                 .child(
@@ -133,15 +145,14 @@ pub(super) fn render_right_top(
                 .child(cf.path.clone()),
         );
     }
-    if commit_files.len() > MAX_RENDERED_COMMIT_FILES {
-        let total_s = commit_files.len().to_string();
-        let shown_s = MAX_RENDERED_COMMIT_FILES.to_string();
+    if commit_files.len() > MAX_FILES {
+        let (shown_s, total_s) = (MAX_FILES.to_string(), commit_files.len().to_string());
         flist = flist.child(
             div()
                 .px(px(6.0))
                 .py(px(4.0))
                 .text_xs()
-                .text_color(muted)
+                .text_color(color_to_hsla(p.muted_fg))
                 .child(cat.tf(
                     "log.files_truncated",
                     &[("shown", &shown_s), ("total", &total_s)],
@@ -154,10 +165,8 @@ pub(super) fn render_right_top(
             .id("wf-open-insp")
             .cursor_pointer()
             .text_xs()
-            .text_color(accent)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.inspect_commit_popup(h.clone(), cx);
-            }))
+            .text_color(color_to_hsla(p.accent_blue))
+            .on_click(cx.listener(move |this, _, _, cx| this.inspect_commit_popup(h.clone(), cx)))
             .child(details_lbl)
             .into_any_element()
     });
@@ -165,9 +174,9 @@ pub(super) fn render_right_top(
         .size_full()
         .flex()
         .flex_col()
-        .bg(sb_bg)
+        .bg(color_to_hsla(p.sidebar_bg))
         .border_b_1()
-        .border_color(border)
+        .border_color(color_to_hsla(p.border))
         .child(pane_header_with_slot(
             format!(
                 "{} ({})",
@@ -177,6 +186,15 @@ pub(super) fn render_right_top(
             p,
             open_btn,
         ))
-        .child(flist)
+        .child(
+            div()
+                .id("wf-cfiles-wrap")
+                .relative()
+                .flex_1()
+                .w_full()
+                .overflow_hidden()
+                .child(flist)
+                .vertical_scrollbar(&wf_scroll),
+        )
         .into_any_element()
 }

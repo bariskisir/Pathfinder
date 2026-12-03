@@ -45,16 +45,23 @@ impl GitRepository {
                 _ => SubmoduleStatusKind::Clean,
             };
             let rest = &line[1..];
-            let mut parts = rest.split_whitespace();
-            let Some(hash) = parts.next() else {
+            let Some((hash, after_hash)) = rest.split_once(' ') else {
                 continue;
             };
-            let Some(path) = parts.next() else {
-                continue;
+            let (path, describe) = if status != SubmoduleStatusKind::Uninitialized
+                && after_hash.ends_with(')')
+                && let Some(idx) = after_hash.rfind(" (")
+            {
+                (
+                    &after_hash[..idx],
+                    Some(after_hash[idx + 2..after_hash.len() - 1].to_string()),
+                )
+            } else {
+                (after_hash, None)
             };
-            let describe = parts
-                .next()
-                .map(|s| s.trim_matches(|c| c == '(' || c == ')').to_string());
+            if path.is_empty() {
+                continue;
+            }
             items.push(SubmoduleInfo {
                 path: path.to_string(),
                 commit_hash: hash.to_string(),
@@ -114,6 +121,22 @@ impl GitRepository {
         args.push("--".to_string());
         args.push(path.to_string());
         self.runner().run(&GitCommandSpec::new(self.root(), args))?;
+        Ok(())
+    }
+
+    pub fn reset_submodules(&self) -> GitResult<()> {
+        self.runner().run(&GitCommandSpec::new(
+            self.root(),
+            [
+                "-c",
+                "protocol.file.allow=always",
+                "submodule",
+                "update",
+                "--init",
+                "--force",
+                "--recursive",
+            ],
+        ))?;
         Ok(())
     }
 }

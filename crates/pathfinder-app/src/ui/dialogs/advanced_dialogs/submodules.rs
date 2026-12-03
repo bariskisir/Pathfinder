@@ -1,11 +1,17 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, AsyncSuccessCallback, PathFinderApp, ToastKind};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    AnyWindowHandle, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_core::PathFinderPalette;
+
+fn reload_submodules_cb(wh: AnyWindowHandle) -> Option<AsyncSuccessCallback> {
+    Some(Box::new(move |app, cx| {
+        app.defer_in_window(wh, |a, w, cx| a.open_submodules_modal(w, cx), cx);
+    }))
+}
 
 pub(super) fn render_submodules_manager(
     app: &mut PathFinderApp,
@@ -49,14 +55,16 @@ pub(super) fn render_submodules_manager(
                         .id(SharedString::from(format!("sub-deinit-{i}")))
                         .cursor_pointer()
                         .text_color(err_fg)
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .on_click(cx.listener(move |this, _, w, cx| {
                             let p = sp.clone();
+                            let wh = w.window_handle();
                             let busy = this.t("busy.deinit_submodule").to_string();
                             let ok = this.t("toast.deinit_submodule").to_string();
-                            this.run_async_git_op(
+                            this.run_async_git_op_with_callback(
                                 busy,
                                 ok,
                                 move |repo| repo.deinit_submodule(&p, true),
+                                reload_submodules_cb(wh),
                                 cx,
                             );
                         }))
@@ -95,13 +103,15 @@ pub(super) fn render_submodules_manager(
                                 t("submodules.update_init"),
                                 p,
                                 cx,
-                                Box::new(|a, _, cx| {
+                                Box::new(|a, w, cx| {
+                                    let wh = w.window_handle();
                                     let busy = a.t("busy.updating_submodules").to_string();
                                     let ok = a.t("toast.updated_submodules").to_string();
-                                    a.run_async_git_op(
+                                    a.run_async_git_op_with_callback(
                                         busy,
                                         ok,
                                         |repo| repo.update_submodules(true, true),
+                                        reload_submodules_cb(wh),
                                         cx,
                                     );
                                 }),
@@ -111,13 +121,15 @@ pub(super) fn render_submodules_manager(
                                 t("submodules.sync"),
                                 p,
                                 cx,
-                                Box::new(|a, _, cx| {
+                                Box::new(|a, w, cx| {
+                                    let wh = w.window_handle();
                                     let busy = a.t("busy.syncing_submodules").to_string();
                                     let ok = a.t("toast.synced_submodules").to_string();
-                                    a.run_async_git_op(
+                                    a.run_async_git_op_with_callback(
                                         busy,
                                         ok,
                                         |repo| repo.sync_submodules(true),
+                                        reload_submodules_cb(wh),
                                         cx,
                                     );
                                 }),
@@ -142,7 +154,7 @@ pub(super) fn render_submodules_manager(
                                 t("submodules.add_btn"),
                                 p,
                                 cx,
-                                Box::new(|a, _, cx| {
+                                Box::new(|a, w, cx| {
                                     let url = a.modal_input_1.read(cx).value().trim().to_string();
                                     let path = a.modal_input_2.read(cx).value().trim().to_string();
                                     if url.is_empty() || path.is_empty() {
@@ -150,12 +162,14 @@ pub(super) fn render_submodules_manager(
                                         a.notify_toast(ToastKind::Warning, msg, cx);
                                         return;
                                     }
+                                    let wh = w.window_handle();
                                     let busy = a.t("busy.adding_submodule").to_string();
                                     let ok = a.t("toast.added_submodule").to_string();
-                                    a.run_async_git_op(
+                                    a.run_async_git_op_with_callback(
                                         busy,
                                         ok,
                                         move |repo| repo.add_submodule(&url, &path),
+                                        reload_submodules_cb(wh),
                                         cx,
                                     );
                                 }),

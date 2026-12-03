@@ -14,18 +14,29 @@ pub fn build_untracked_file_diff_limited(
     let mut lines = Vec::new();
     let mut total_lines = 0usize;
     let mut truncated = false;
-    for (idx, text) in content.lines().enumerate() {
+    let body = content.strip_suffix('\n').unwrap_or(content);
+    let raw_lines: Vec<&str> = if content.is_empty() {
+        Vec::new()
+    } else {
+        body.split('\n').collect()
+    };
+    for (idx, text) in raw_lines.into_iter().enumerate() {
         total_lines += 1;
         if max_lines > 0 && lines.len() >= max_lines {
             truncated = true;
             continue;
         }
+        let (clean, has_cr) = match text.strip_suffix('\r') {
+            Some(stripped) => (stripped, true),
+            None => (text, false),
+        };
         lines.push(DiffLine {
             kind: DiffLineKind::Addition,
             old_lineno: None,
             new_lineno: Some((idx + 1) as u32),
-            content: text.strip_suffix('\r').unwrap_or(text).to_string(),
+            content: clean.to_string(),
             inline_spans: Vec::new(),
+            has_cr,
         });
     }
     let kept = lines.len();
@@ -67,6 +78,8 @@ pub fn to_split_rows(file_diff: &FileDiff) -> Vec<SplitDiffRow> {
             hunk_header: Some(hunk.header.clone()),
             left: None,
             right: None,
+            left_line_idx: None,
+            right_line_idx: None,
         });
 
         let mut i = 0;
@@ -79,27 +92,33 @@ pub fn to_split_rows(file_diff: &FileDiff) -> Vec<SplitDiffRow> {
                         hunk_header: None,
                         left: Some(lines[i].clone()),
                         right: Some(lines[i].clone()),
+                        left_line_idx: Some(i),
+                        right_line_idx: Some(i),
                     });
                     i += 1;
                 }
                 DiffLineKind::Deletion | DiffLineKind::Addition => {
-                    let mut dels = Vec::new();
-                    let mut adds = Vec::new();
+                    let mut dels: Vec<(usize, DiffLine)> = Vec::new();
+                    let mut adds: Vec<(usize, DiffLine)> = Vec::new();
                     while i < lines.len() && lines[i].kind == DiffLineKind::Deletion {
-                        dels.push(lines[i].clone());
+                        dels.push((i, lines[i].clone()));
                         i += 1;
                     }
                     while i < lines.len() && lines[i].kind == DiffLineKind::Addition {
-                        adds.push(lines[i].clone());
+                        adds.push((i, lines[i].clone()));
                         i += 1;
                     }
                     let pair_len = dels.len().max(adds.len());
                     for k in 0..pair_len {
+                        let left_pair = dels.get(k);
+                        let right_pair = adds.get(k);
                         rows.push(SplitDiffRow {
                             hunk_index: hunk_idx,
                             hunk_header: None,
-                            left: dels.get(k).cloned(),
-                            right: adds.get(k).cloned(),
+                            left: left_pair.map(|(_, l)| l.clone()),
+                            right: right_pair.map(|(_, l)| l.clone()),
+                            left_line_idx: left_pair.map(|(idx, _)| *idx),
+                            right_line_idx: right_pair.map(|(idx, _)| *idx),
                         });
                     }
                 }

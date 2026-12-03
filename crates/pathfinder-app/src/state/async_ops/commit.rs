@@ -1,6 +1,6 @@
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use gpui_kit::{AppContext, AsyncApp, Context, WeakEntity, Window};
-use pathfinder_git::{CommitOptions, PushOptions};
+use pathfinder_git::{CommitOptions, RepoOperationState};
 
 impl PathFinderApp {
     /// Asynchronously creates a commit (and optional push) off the UI thread.
@@ -13,10 +13,14 @@ impl PathFinderApp {
     ) -> bool {
         let message = self.commit_message_input.read(cx).value().to_string();
         let saved_msg = message.clone();
-        let Some((repo, staged_count, opts)) = self.active_tab().map(|t| {
+        let push_opts = self.default_push_options();
+        let Some((repo, staged_count, can_finalize_merge, opts)) = self.active_tab().map(|t| {
+            let merge_ready = matches!(t.status.operation, RepoOperationState::Merging)
+                && t.status.conflict_count() == 0;
             (
                 t.repo.clone(),
                 t.status.staged_count(),
+                merge_ready,
                 CommitOptions {
                     message,
                     amend: t.commit_amend,
@@ -35,7 +39,7 @@ impl PathFinderApp {
             self.notify_toast(ToastKind::Warning, msg, cx);
             return false;
         }
-        if staged_count == 0 && !opts.amend {
+        if staged_count == 0 && !opts.amend && !can_finalize_merge {
             let msg = self.t("toast.no_staged_changes").to_string();
             self.notify_toast(ToastKind::Warning, msg, cx);
             return false;
@@ -45,6 +49,10 @@ impl PathFinderApp {
             self.modal = ActiveModal::None;
         }
 
+        let canonical_root = repo.root().to_path_buf();
+        let err_remote = push_opts.remote.clone();
+        let err_refspec = push_opts.refspec.clone();
+        let err_set_up = push_opts.set_upstream;
         let window_handle = window.window_handle();
         let busy = if and_push {
             self.t("busy.committing_pushing").to_string()
@@ -59,7 +67,7 @@ impl PathFinderApp {
                     .background_executor()
                     .spawn(async move {
                         repo.commit(&opts)?;
-                        if and_push && let Err(push_err) = repo.push(&PushOptions::default()) {
+                        if and_push && let Err(push_err) = repo.push(&push_opts) {
                             return Ok(Some(push_err));
                         }
                         Ok(None)
@@ -74,13 +82,24 @@ impl PathFinderApp {
                                 app.persist_settings();
                                 app.commit_message_input
                                     .update(cx, |s, cx| s.set_value("", window, cx));
-                                if let Some(t) = app.active_tab_mut() {
+                                if let Some(t) = app
+                                    .tabs
+                                    .iter_mut()
+                                    .find(|t| t.repo.root() == canonical_root.as_path())
+                                {
                                     t.commit_amend = false;
                                 }
                                 app.end_job(cx);
                                 app.refresh_active_repo_with_recount(true, cx);
                                 if let Some(err) = push_err {
-                                    app.handle_push_error(None, None, false, false, &err, cx);
+                                    app.handle_push_error(
+                                        err_remote,
+                                        err_refspec,
+                                        err_set_up,
+                                        false,
+                                        &err,
+                                        cx,
+                                    );
                                 } else {
                                     let msg = if and_push {
                                         app.t("toast.committed_and_pushed").to_string()

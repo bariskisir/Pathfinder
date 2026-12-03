@@ -1,11 +1,11 @@
-use crate::state::{ActiveSpecialView, PathFinderApp};
+use crate::state::{ActiveSpecialView, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::{pill_btn, special_header};
 use crate::ui::working_tree::render_diff_body;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_git::{DiffScope, FileDiff};
@@ -38,15 +38,25 @@ pub fn render_compare_view(
     )
     .into_any_element();
 
+    let cmp_scroll = app.cmp_files_scroll.clone();
     let mut files_list = div()
         .id("cmp-files")
         .size_full()
-        .overflow_y_scrollbar()
+        .overflow_y_scroll()
+        .track_scroll(&cmp_scroll)
         .bg(color_to_hsla(p.sidebar_bg))
         .p(px(6.0))
+        .pr(px(12.0))
         .flex()
         .flex_col()
-        .gap(px(2.0));
+        .gap(px(2.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.special_view_focus = SplitFocusArea::List;
+                w.focus(&this.focus_handle, cx);
+            }),
+        );
 
     for (idx, d) in diffs.iter().enumerate() {
         let on = idx == selected_file_idx;
@@ -64,7 +74,9 @@ pub fn render_compare_view(
                     gpui_kit::transparent_black()
                 })
                 .text_color(if on { sel_fg } else { fg })
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, w, cx| {
+                    this.special_view_focus = SplitFocusArea::List;
+                    w.focus(&this.focus_handle, cx);
                     if let Some(tab) = this.active_tab_mut()
                         && let ActiveSpecialView::CompareDiff {
                             selected_file_idx, ..
@@ -103,6 +115,20 @@ pub fn render_compare_view(
         cx,
     );
 
+    let diff_wrap = div()
+        .id("cmp-diff-wrap")
+        .size_full()
+        .flex()
+        .flex_col()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.special_view_focus = SplitFocusArea::Code;
+                w.focus(&this.focus_handle, cx);
+            }),
+        )
+        .child(diff_view);
+
     let count_s = diffs.len().to_string();
     div()
         .size_full()
@@ -120,8 +146,18 @@ pub fn render_compare_view(
         .child(
             div().flex_1().w_full().child(
                 h_resizable("cmp-split")
-                    .child(resizable_panel().size(px(280.0)).child(files_list))
-                    .child(resizable_panel().child(diff_view)),
+                    .child(
+                        resizable_panel().size(px(280.0)).child(
+                            div()
+                                .id("cmp-files-wrap")
+                                .relative()
+                                .size_full()
+                                .overflow_hidden()
+                                .child(files_list)
+                                .vertical_scrollbar(&cmp_scroll),
+                        ),
+                    )
+                    .child(resizable_panel().child(diff_wrap)),
             ),
         )
 }

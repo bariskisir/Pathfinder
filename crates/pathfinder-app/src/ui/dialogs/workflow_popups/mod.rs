@@ -9,8 +9,12 @@ mod fetch_options;
 mod inspector_file_bar;
 mod inspector_files;
 mod inspector_footer;
+mod inspector_header;
 mod pull_options;
 mod revert_reword;
+mod stash_inspector;
+mod stash_inspector_files;
+mod stash_inspector_footer;
 
 use crate::state::{ActiveModal, PathFinderApp};
 use gpui_kit::Context;
@@ -67,6 +71,11 @@ pub fn render(
             hash,
             selected_file_idx,
         } => commit_inspector::render(app, hash, selected_file_idx, p, cx),
+        ActiveModal::StashInspector {
+            selector,
+            message,
+            selected_file_idx,
+        } => stash_inspector::render(app, selector, message, selected_file_idx, p, cx),
         ActiveModal::RebaseReword {
             item_idx,
             short_hash,

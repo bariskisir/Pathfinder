@@ -18,6 +18,8 @@ impl RepoTabState {
         perspective: Perspective,
         include_unchanged: bool,
         include_ignored: bool,
+        include_assume_unchanged: bool,
+        include_skipped: bool,
         load_full_dir_tree: bool,
         diff_opts: DiffOptions,
         mut log_query: LogQuery,
@@ -27,7 +29,8 @@ impl RepoTabState {
         selected_file: Option<String>,
         current_scope: DiffScope,
     ) -> FullRefreshSnapshot {
-        let needs_log = perspective != Perspective::WorkingTree;
+        let is_wt_like = matches!(perspective, Perspective::WorkingTree | Perspective::Review);
+        let needs_log = !is_wt_like;
         let needs_diff = perspective != Perspective::LogGraph;
         let journal_count = journal_limit.max(JOURNAL_PAGE_SIZE);
         log_query.first_parent = first_parent;
@@ -39,34 +42,40 @@ impl RepoTabState {
             tags,
             remotes,
             stashes,
-            (journal, journal_has_more),
+            journal,
             log_page,
             diff_update,
         ) = std::thread::scope(|s| {
-            let h_status =
-                s.spawn(
-                    || match repo.status_with_options(include_unchanged, include_ignored) {
-                        Ok(st) => {
-                            let (tree, full) = if load_full_dir_tree {
-                                (repo.directory_tree(&st).ok(), true)
-                            } else {
-                                (Some(repo.directory_tree_fast(&st)), false)
-                            };
-                            (Some(st), tree, full)
-                        }
-                        Err(_) => (None, None, false),
-                    },
-                );
+            let h_status = s.spawn(|| {
+                match repo.status_with_filters(
+                    include_unchanged,
+                    include_ignored,
+                    include_assume_unchanged,
+                    include_skipped,
+                ) {
+                    Ok(st) => {
+                        let (tree, full) = if load_full_dir_tree {
+                            (repo.directory_tree(&st).ok(), true)
+                        } else {
+                            (Some(repo.directory_tree_fast(&st)), false)
+                        };
+                        (Some(st), tree, full)
+                    }
+                    Err(_) => (None, None, false),
+                }
+            });
             let h_br = s.spawn(|| repo.list_branches().unwrap_or_default());
             let h_tag = s.spawn(|| repo.list_tags().unwrap_or_default());
             let h_rem = s.spawn(|| repo.list_remotes().unwrap_or_default());
             let h_st = s.spawn(|| repo.list_stashes().unwrap_or_default());
             let h_j = s.spawn(|| {
-                if perspective == Perspective::WorkingTree {
-                    repo.journal_page(0, journal_count)
-                        .unwrap_or_else(|_| (Vec::new(), false))
+                if is_wt_like {
+                    Some(
+                        repo.journal_page(0, journal_count)
+                            .unwrap_or_else(|_| (Vec::new(), false)),
+                    )
                 } else {
-                    (Vec::new(), false)
+                    None
                 }
             });
             let h_log = s.spawn(|| {
@@ -101,7 +110,7 @@ impl RepoTabState {
                 h_tag.join().unwrap_or_default(),
                 h_rem.join().unwrap_or_default(),
                 h_st.join().unwrap_or_default(),
-                h_j.join().unwrap_or_else(|_| (Vec::new(), false)),
+                h_j.join().ok().flatten(),
                 h_log.join().ok().flatten(),
                 h_diff.join().ok().flatten(),
             )
@@ -116,7 +125,6 @@ impl RepoTabState {
             remotes,
             stashes,
             journal,
-            journal_has_more,
             log_page,
             diff_update,
         }
@@ -139,13 +147,11 @@ impl RepoTabState {
         self.filtered_branches_cache = None;
         self.remotes = snap.remotes;
         self.stashes = Rc::new(snap.stashes);
-        if !snap.journal.is_empty() || self.journal.is_empty() {
-            self.journal_row_sizes = Rc::new(vec![
-                size(px(0.0), px(JOURNAL_ROW_HEIGHT));
-                snap.journal.len()
-            ]);
-            self.journal = Rc::new(snap.journal);
-            self.journal_has_more = snap.journal_has_more;
+        if let Some((rows, has_more)) = snap.journal {
+            self.journal_row_sizes =
+                Rc::new(vec![size(px(0.0), px(JOURNAL_ROW_HEIGHT)); rows.len()]);
+            self.journal = Rc::new(rows);
+            self.journal_has_more = has_more;
             self.journal_loading_more = false;
         }
         if let Some((offset, commits, graph, has_more)) = snap.log_page {

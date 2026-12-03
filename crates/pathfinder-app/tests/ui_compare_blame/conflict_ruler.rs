@@ -92,6 +92,7 @@ fn test_overview_ruler_coalesces_large_files_cheaply() {
             old_lineno: Some(i * 2 + 1),
             new_lineno: Some(i * 2 + 1),
             content: format!("ctx {i}"),
+            has_cr: false,
             inline_spans: Vec::new(),
         });
         lines.push(DiffLine {
@@ -99,6 +100,7 @@ fn test_overview_ruler_coalesces_large_files_cheaply() {
             old_lineno: None,
             new_lineno: Some(i * 2 + 2),
             content: format!("add {i}"),
+            has_cr: false,
             inline_spans: Vec::new(),
         });
     }

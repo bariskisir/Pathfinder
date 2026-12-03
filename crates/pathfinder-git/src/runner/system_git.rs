@@ -1,3 +1,4 @@
+use super::types::format_command_display;
 use super::{CommandRunner, GitCommandOutput, GitCommandSpec, GitInstallationStatus, OutputLog};
 use crate::error::{GitError, GitResult};
 use std::io::Write;
@@ -95,13 +96,21 @@ impl SystemGitRunner {
         }
 
         let mut child = cmd.spawn()?;
-        if let Some(stdin_bytes) = &spec.stdin
-            && let Some(mut stdin) = child.stdin.take()
-        {
-            stdin.write_all(stdin_bytes)?;
-        }
-
-        let output = child.wait_with_output()?;
+        let output = if let Some(stdin_bytes) = &spec.stdin {
+            let mut stdin = child.stdin.take();
+            std::thread::scope(|s| {
+                let writer = s.spawn(move || {
+                    if let Some(mut pipe) = stdin.take() {
+                        let _ = pipe.write_all(stdin_bytes);
+                    }
+                });
+                let res = child.wait_with_output();
+                let _ = writer.join();
+                res
+            })?
+        } else {
+            child.wait_with_output()?
+        };
         let duration_ms = start.elapsed().as_millis() as u64;
         let success = output.status.success();
         let exit_code = output.status.code();
@@ -136,14 +145,18 @@ impl SystemGitRunner {
         } else {
             let stderr = out.stderr_lossy().trim().to_string();
             let stdout = out.stdout_lossy().trim().to_string();
-            let combined = if stderr.is_empty() { stdout } else { stderr };
+            let combined = match (stderr.is_empty(), stdout.is_empty()) {
+                (true, _) => stdout.clone(),
+                (false, true) => stderr.clone(),
+                (false, false) => format!("{stderr}\n{stdout}"),
+            };
             if combined.contains("CONFLICT") || combined.contains("Merge conflict") {
                 return Err(GitError::ConflictDetected(combined));
             }
             Err(GitError::CommandFailed {
                 command: format_command_display(&spec.args),
                 exit_code: out.exit_code,
-                stderr: combined,
+                stderr: if stderr.is_empty() { stdout } else { stderr },
             })
         }
     }
@@ -172,17 +185,4 @@ impl CommandRunner for SystemGitRunner {
     fn output_log(&self) -> &OutputLog {
         SystemGitRunner::output_log(self)
     }
-}
-
-fn format_command_display(args: &[String]) -> String {
-    let mut parts = Vec::with_capacity(args.len() + 1);
-    parts.push("git".to_string());
-    for a in args {
-        if a.contains(' ') || a.is_empty() {
-            parts.push(format!("\"{}\"", a.replace('"', "\\\"")));
-        } else {
-            parts.push(a.clone());
-        }
-    }
-    parts.join(" ")
 }

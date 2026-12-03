@@ -56,6 +56,8 @@ impl PathFinderApp {
                                     .copied()
                                     .unwrap_or(0);
                             app.conflict_current_idx = 0;
+                            app.conflict_manual_edit = false;
+                            app.conflict_editor_synced = false;
                             app.conflict_overview_ruler = Rc::new(ruler);
                             if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == root) {
                                 tab.special_view = ActiveSpecialView::ConflictSolver(doc);

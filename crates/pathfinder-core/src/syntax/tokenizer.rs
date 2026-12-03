@@ -107,14 +107,19 @@ pub fn highlight_line(path: &str, line: &str) -> Vec<(SyntaxTokenKind, String)> 
             i += 1;
             while i < len {
                 if bytes[i] == b'\\' && i + 1 < len {
-                    i += 2;
+                    let esc_len = line[i + 1..]
+                        .chars()
+                        .next()
+                        .map(char::len_utf8)
+                        .unwrap_or(1);
+                    i += 1 + esc_len;
                     continue;
                 }
                 if bytes[i] == quote {
                     i += 1;
                     break;
                 }
-                i += 1;
+                i += line[i..].chars().next().map(char::len_utf8).unwrap_or(1);
             }
             push_tok(&mut out, SyntaxTokenKind::StringLit, &line[start..i]);
             continue;

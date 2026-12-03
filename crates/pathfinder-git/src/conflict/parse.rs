@@ -41,7 +41,7 @@ impl ConflictDocument {
                     if line.starts_with("|||||||") && section == 0 {
                         base_lines = Some(Vec::new());
                         section = 1;
-                    } else if line.starts_with("=======") && section <= 1 {
+                    } else if section <= 1 && line.len() >= 7 && line.bytes().all(|b| b == b'=') {
                         section = 2;
                     } else if let Some(lbl) = line.strip_prefix(">>>>>>>") {
                         theirs_label = lbl.trim().to_string();

@@ -83,7 +83,7 @@ impl PathFinderApp {
                             app.persist_settings();
 
                             match app.perspective {
-                                Perspective::WorkingTree => {
+                                Perspective::WorkingTree | Perspective::Review => {
                                     app.reload_active_diff_async(cx);
                                 }
                                 Perspective::LogGraph => {

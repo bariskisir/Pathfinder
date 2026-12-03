@@ -1,15 +1,23 @@
 use std::path::Path;
 use std::process::Command;
 
+#[cfg(target_os = "windows")]
+fn normalize_windows_path(path: &Path) -> String {
+    let raw = path.to_string_lossy().replace('/', "\\");
+    raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_string()
+}
+
 /// Opens a file or directory in the OS native file manager (Explorer, Finder, or XDG).
 pub fn open_in_file_manager(path: &Path) -> std::io::Result<()> {
     #[cfg(target_os = "windows")]
     {
+        let clean = normalize_windows_path(path);
         let mut cmd = Command::new("explorer");
         if path.is_file() {
-            cmd.arg(format!("/select,{}", path.display()));
+            // Pass `/select,` separately so Rust only quotes paths containing spaces.
+            cmd.arg("/select,").arg(&clean);
         } else {
-            cmd.arg(path);
+            cmd.arg(&clean);
         }
         cmd.spawn()?;
         Ok(())
@@ -43,22 +51,28 @@ pub fn open_in_file_manager(path: &Path) -> std::io::Result<()> {
 pub fn open_in_terminal(dir: &Path) -> std::io::Result<()> {
     #[cfg(target_os = "windows")]
     {
-        if Command::new("wt.exe")
-            .args(["-d", &dir.to_string_lossy()])
+        let clean = normalize_windows_path(dir);
+        if Command::new("wt.exe").args(["-d", &clean]).spawn().is_ok() {
+            return Ok(());
+        }
+        if Command::new("pwsh.exe")
+            .args(["-NoExit", "-WorkingDirectory", &clean])
             .spawn()
             .is_ok()
         {
             return Ok(());
         }
-        if Command::new("pwsh.exe")
-            .args(["-NoExit", "-WorkingDirectory", &dir.to_string_lossy()])
+        if Command::new("powershell.exe")
+            .current_dir(&clean)
+            .arg("-NoExit")
             .spawn()
             .is_ok()
         {
             return Ok(());
         }
         Command::new("cmd.exe")
-            .args(["/K", "cd", "/D", &dir.to_string_lossy()])
+            .current_dir(&clean)
+            .arg("/K")
             .spawn()?;
         Ok(())
     }
@@ -101,7 +115,9 @@ pub fn open_in_terminal(dir: &Path) -> std::io::Result<()> {
 /// Opens an external HTTP(S) URL in the user's default system web browser.
 pub fn open_url(url: &str) -> std::io::Result<()> {
     let trimmed = url.trim();
-    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://"))
+        || trimmed.chars().any(char::is_control)
+    {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             "only http:// and https:// URLs are allowed",
@@ -112,8 +128,10 @@ pub fn open_url(url: &str) -> std::io::Result<()> {
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        Command::new("cmd")
-            .args(["/C", "start", "", trimmed])
+        // Invoke ShellExecute directly instead of `cmd /C start` so `&` query parameters
+        // are never split or interpreted as shell command separators.
+        Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", trimmed])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()?;
         Ok(())

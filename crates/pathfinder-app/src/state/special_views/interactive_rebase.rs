@@ -3,6 +3,35 @@ use gpui_kit::{AsyncApp, Context, WeakEntity};
 use pathfinder_git::RebaseAction;
 
 impl PathFinderApp {
+    /// Picks a sensible base commit for Interactive Rebase from either Journal or LogGraph,
+    /// falling back to `"--root"` when history is short or starts at the root commit.
+    pub fn default_interactive_rebase_base(&self) -> String {
+        let Some(tab) = self.active_tab() else {
+            return "--root".to_string();
+        };
+        if !tab.journal.is_empty() {
+            let idx = tab.journal.len().saturating_sub(1).min(5);
+            if let Some(row) = tab.journal.get(idx) {
+                return if row.commit.parents.is_empty() {
+                    "--root".to_string()
+                } else {
+                    row.commit.hash.clone()
+                };
+            }
+        }
+        if !tab.log_commits.is_empty() {
+            let idx = tab.log_commits.len().saturating_sub(1).min(5);
+            if let Some(c) = tab.log_commits.get(idx) {
+                return if c.parents.is_empty() {
+                    "--root".to_string()
+                } else {
+                    c.hash.clone()
+                };
+            }
+        }
+        "--root".to_string()
+    }
+
     pub fn open_interactive_rebase(&mut self, base_ref: String, cx: &mut Context<Self>) {
         self.open_menu = None;
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {

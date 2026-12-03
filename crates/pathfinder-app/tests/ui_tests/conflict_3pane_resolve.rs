@@ -51,6 +51,24 @@ pub fn verify_resolutions_and_save(
         window.draw(cx).clear(cx);
     });
 
+    // Test inline 3-pane gutter buttons (`»` Ours, `×` Clear, `«` Theirs) on block 0
+    for (gid, expected) in [
+        ("cs-gutter-clear-l-0", ConflictResolution::Unresolved),
+        ("cs-gutter-ours-0", ConflictResolution::Ours),
+        ("cs-gutter-theirs-0", ConflictResolution::Theirs),
+    ] {
+        cx.update(|window, cx| {
+            window.draw(cx).clear(cx);
+        });
+        let g = cx
+            .debug_bounds(gid)
+            .unwrap_or_else(|| panic!("{gid} must exist"));
+        cx.simulate_mouse_move(g.center(), None, Default::default());
+        cx.simulate_click(g.center(), Default::default());
+        cx.run_until_parked();
+        assert_eq!(resolutions(cx)[0], expected);
+    }
+
     // Test per-block Reset + individual resolution: block 0 = Ours (`cs-o-0`), block 1 = Theirs (`cs-t-1`)
     let reset0 = cx
         .debug_bounds("cs-reset-0")

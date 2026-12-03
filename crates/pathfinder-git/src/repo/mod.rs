@@ -7,10 +7,12 @@ mod commit_inspect;
 mod commit_rewrite;
 mod commits;
 mod config_maint;
+mod conflict_ops;
 mod diff_query;
 mod discovery;
 mod export;
 mod file_ops;
+mod file_ops_ext;
 mod history;
 mod history_query;
 mod integrate;
@@ -94,8 +96,38 @@ impl GitRepository {
         &self.git_dir
     }
 
+    /// Resolves the shared Git directory (`--git-common-dir`), which equals `git_dir`
+    /// in normal repositories and points to the main `.git` directory in linked worktrees.
+    pub(crate) fn common_git_dir(&self) -> PathBuf {
+        if let Ok(out) = self
+            .runner
+            .run_raw(&GitCommandSpec::new(&self.root, ["rev-parse", "--git-common-dir"]).silent())
+            && out.success
+        {
+            let raw = out.stdout_lossy().trim().to_string();
+            if !raw.is_empty() {
+                let pb = PathBuf::from(&raw);
+                return if pb.is_absolute() {
+                    pb
+                } else {
+                    self.root.join(pb)
+                };
+            }
+        }
+        self.git_dir.clone()
+    }
+
     pub fn runner(&self) -> &SystemGitRunner {
         &self.runner
+    }
+
+    /// Returns a handle to the same repository backed by a refreshed `SystemGitRunner`.
+    pub fn with_runner(&self, runner: SystemGitRunner) -> Self {
+        Self {
+            root: self.root.clone(),
+            git_dir: self.git_dir.clone(),
+            runner,
+        }
     }
 
     pub fn repo_name(&self) -> String {

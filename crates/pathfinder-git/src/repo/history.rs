@@ -19,6 +19,7 @@ impl GitRepository {
         let mut args = vec![
             "--no-optional-locks".to_string(),
             "log".to_string(),
+            "--decorate=full".to_string(),
             order_flag.to_string(),
             format!("-n{max_count}"),
             format!("--format={fmt}"),

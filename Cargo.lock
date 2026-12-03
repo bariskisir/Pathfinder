@@ -5265,13 +5265,14 @@ checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
 
 [[package]]
 name = "pathfinder-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "gpui-kit",
  "pathfinder-core",
  "pathfinder-git",
  "pathfinder-updater",
+ "raw-window-handle",
  "rfd",
  "tempfile",
  "winresource",
@@ -5279,7 +5280,7 @@ dependencies = [
 
 [[package]]
 name = "pathfinder-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dark-light",
  "directories",
@@ -5290,7 +5291,7 @@ dependencies = [
 
 [[package]]
 name = "pathfinder-git"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "notify 9.0.0",
@@ -5305,7 +5306,7 @@ dependencies = [
 
 [[package]]
 name = "pathfinder-updater"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "pathfinder-core",

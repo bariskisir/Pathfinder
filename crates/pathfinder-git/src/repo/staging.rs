@@ -28,7 +28,13 @@ impl GitRepository {
         }
         let has_head = self
             .runner
-            .run_raw(&GitCommandSpec::new(&self.root, ["rev-parse", "--verify", "HEAD"]).silent())?
+            .run_raw(
+                &GitCommandSpec::new(
+                    &self.root,
+                    ["--no-optional-locks", "rev-parse", "--verify", "HEAD"],
+                )
+                .silent(),
+            )?
             .success;
 
         let mut args = if has_head {
@@ -49,7 +55,13 @@ impl GitRepository {
     pub fn unstage_all(&self) -> GitResult<()> {
         let has_head = self
             .runner
-            .run_raw(&GitCommandSpec::new(&self.root, ["rev-parse", "--verify", "HEAD"]).silent())?
+            .run_raw(
+                &GitCommandSpec::new(
+                    &self.root,
+                    ["--no-optional-locks", "rev-parse", "--verify", "HEAD"],
+                )
+                .silent(),
+            )?
             .success;
         if has_head {
             self.runner
@@ -151,12 +163,31 @@ impl GitRepository {
 
     /// Replaces the index blob for `rel_path` directly (Index Editor save).
     pub fn write_index_content(&self, rel_path: &str, content: &[u8]) -> GitResult<()> {
+        let mode = self
+            .runner
+            .run_raw(
+                &GitCommandSpec::new(
+                    &self.root,
+                    ["--no-optional-locks", "ls-files", "--stage", "--", rel_path],
+                )
+                .silent(),
+            )
+            .ok()
+            .filter(|o| o.success)
+            .and_then(|o| {
+                o.stdout_lossy()
+                    .split_whitespace()
+                    .next()
+                    .filter(|m| m.len() == 6 && m.bytes().all(|b| (b'0'..=b'7').contains(&b)))
+                    .map(ToString::to_string)
+            })
+            .unwrap_or_else(|| "100644".to_string());
         let hash_out = self.runner.run(
             &GitCommandSpec::new(&self.root, ["hash-object", "-w", "--stdin"])
                 .with_stdin(content.to_vec()),
         )?;
         let oid = hash_out.stdout_lossy().trim().to_string();
-        let cacheinfo = format!("100644,{oid},{rel_path}");
+        let cacheinfo = format!("{mode},{oid},{rel_path}");
         self.runner.run(&GitCommandSpec::new(
             &self.root,
             ["update-index", "--add", "--cacheinfo", &cacheinfo],

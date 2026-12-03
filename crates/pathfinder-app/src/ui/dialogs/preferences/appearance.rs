@@ -149,6 +149,18 @@ pub(super) fn render(
                 a.apply_appearance_prefs(cx);
             }),
         ))
+        .child(pref_chk_row(
+            "pr-dblclick-stages",
+            t("prefs.double_click_stages"),
+            app.settings.double_click_stages,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.double_click_stages = !a.settings.double_click_stages;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
         .child(div().h(px(1.0)).w_full().bg(border))
         .child(
             div()

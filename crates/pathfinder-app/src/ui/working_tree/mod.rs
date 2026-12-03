@@ -1,10 +1,11 @@
 mod branches;
-mod changes;
+pub(crate) mod changes;
 mod commit;
 mod files;
 mod journal_stashes;
 mod output;
 mod repositories;
+mod review;
 
 pub use branches::render_branches_pane;
 pub(crate) use changes::syntax_token_color;
@@ -14,6 +15,7 @@ pub use files::render_files_pane;
 pub use journal_stashes::render_journal_stashes_pane;
 pub use output::render_output_pane;
 pub use repositories::render_repositories_pane;
+pub use review::render_review_perspective;
 
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
@@ -56,7 +58,9 @@ pub(crate) fn change_color(kind: FileChangeKind, p: &PathFinderPalette) -> gpui_
         FileChangeKind::Untracked => color_to_hsla(p.git_untracked),
         FileChangeKind::Ignored => color_to_hsla(p.git_ignored),
         FileChangeKind::Conflict => color_to_hsla(p.git_conflict),
-        FileChangeKind::Unmodified => color_to_hsla(p.muted_fg),
+        FileChangeKind::Unmodified
+        | FileChangeKind::AssumeUnchanged
+        | FileChangeKind::SkipWorktree => color_to_hsla(p.muted_fg),
     }
 }
 

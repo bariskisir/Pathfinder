@@ -30,6 +30,7 @@ impl PathFinderApp {
             .active_tab()
             .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
         {
+            self.move_selection_special_view(delta, cx);
             return;
         }
 
@@ -40,7 +41,9 @@ impl PathFinderApp {
             FocusedPane::WorkflowGraph => self.move_selection_workflow_graph(delta, cx),
             FocusedPane::Journal => self.move_selection_journal(delta, cx),
             FocusedPane::Repositories => self.move_selection_repositories(delta, cx),
-            FocusedPane::Changes => {}
+            FocusedPane::Changes => self.scroll_active_diff(delta, cx),
+            FocusedPane::CommitFiles => self.move_selection_commit_files(delta, cx),
+            FocusedPane::CommitDiff => self.scroll_commit_diff(delta, cx),
         }
     }
 
@@ -112,16 +115,18 @@ impl PathFinderApp {
     }
 
     fn move_selection_repositories(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let len = self.settings.recent_repos.len();
+        let ordered = self.settings.ordered_repos();
+        let len = ordered.len();
         if len == 0 {
             return;
         }
         let cur = self
             .selected_repo_path
             .as_deref()
-            .and_then(|p| self.settings.recent_repos.iter().position(|r| r.path == p));
+            .and_then(|p| ordered.iter().position(|r| r.path == p));
         let next_idx = resolve_next_index(cur, len, delta);
-        let path = self.settings.recent_repos[next_idx].path.clone();
+        self.repos_scroll.scroll_to_item(next_idx);
+        let path = ordered[next_idx].path.clone();
         self.select_repo_bookmark(path, cx);
     }
 }

@@ -15,6 +15,8 @@ pub enum FileChangeKind {
     Untracked,
     Ignored,
     Conflict,
+    AssumeUnchanged,
+    SkipWorktree,
 }
 
 impl FileChangeKind {
@@ -30,6 +32,8 @@ impl FileChangeKind {
             FileChangeKind::Untracked => "?",
             FileChangeKind::Ignored => "I",
             FileChangeKind::Conflict => "!",
+            FileChangeKind::AssumeUnchanged => "h",
+            FileChangeKind::SkipWorktree => "S",
         }
     }
 
@@ -45,6 +49,8 @@ impl FileChangeKind {
             FileChangeKind::Untracked => "Untracked",
             FileChangeKind::Ignored => "Ignored",
             FileChangeKind::Conflict => "Conflict",
+            FileChangeKind::AssumeUnchanged => "Assume-Unchanged",
+            FileChangeKind::SkipWorktree => "Skipped",
         }
     }
 
@@ -99,14 +105,21 @@ impl FileStatusEntry {
     pub fn is_staged(&self) -> bool {
         !matches!(
             self.index,
-            FileChangeKind::Unmodified | FileChangeKind::Untracked | FileChangeKind::Ignored
+            FileChangeKind::Unmodified
+                | FileChangeKind::Untracked
+                | FileChangeKind::Ignored
+                | FileChangeKind::AssumeUnchanged
+                | FileChangeKind::SkipWorktree
         ) && !self.is_conflict
     }
 
     pub fn is_unstaged(&self) -> bool {
         !matches!(
             self.worktree,
-            FileChangeKind::Unmodified | FileChangeKind::Ignored
+            FileChangeKind::Unmodified
+                | FileChangeKind::Ignored
+                | FileChangeKind::AssumeUnchanged
+                | FileChangeKind::SkipWorktree
         ) && !self.is_conflict
     }
 
@@ -116,6 +129,14 @@ impl FileStatusEntry {
 
     pub fn is_ignored(&self) -> bool {
         self.worktree == FileChangeKind::Ignored
+    }
+
+    pub fn is_assume_unchanged(&self) -> bool {
+        self.worktree == FileChangeKind::AssumeUnchanged
+    }
+
+    pub fn is_skip_worktree(&self) -> bool {
+        self.worktree == FileChangeKind::SkipWorktree
     }
 
     pub fn is_unchanged(&self) -> bool {

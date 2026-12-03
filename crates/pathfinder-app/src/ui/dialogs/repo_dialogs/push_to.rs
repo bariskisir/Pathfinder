@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
 use gpui_kit::{
@@ -6,7 +6,6 @@ use gpui_kit::{
     div, px,
 };
 use pathfinder_core::PathFinderPalette;
-use pathfinder_git::PushOptions;
 
 pub(super) fn render_push_to(
     app: &mut PathFinderApp,
@@ -118,23 +117,15 @@ pub(super) fn render_push_to(
                         Box::new(move |a, _, cx| {
                             let remote = a.modal_input_1.read(cx).value().trim().to_string();
                             let refspec = a.modal_input_2.read(cx).value().trim().to_string();
-                            if remote.is_empty() {
-                                let msg = a.t("toast.fields_required").to_string();
-                                a.notify_toast(ToastKind::Warning, msg, cx);
-                                return;
-                            }
-                            a.modal = ActiveModal::None;
-                            let opts = PushOptions {
-                                remote: Some(remote),
-                                refspec: (!refspec.is_empty()).then_some(refspec),
-                                set_upstream: true,
-                                force_with_lease,
-                                force,
+                            let refspec_opt = (!refspec.is_empty()).then_some(refspec);
+                            a.push_to_async(
+                                remote,
+                                refspec_opt,
+                                true,
+                                force_with_lease || force,
                                 push_tags,
-                            };
-                            let busy = a.t("busy.pushing").to_string();
-                            let ok = a.t("toast.pushed").to_string();
-                            a.run_async_git_op(busy, ok, move |repo| repo.push(&opts), cx);
+                                cx,
+                            );
                         }),
                     )),
             )

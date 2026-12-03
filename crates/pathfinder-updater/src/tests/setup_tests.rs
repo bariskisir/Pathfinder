@@ -90,23 +90,25 @@ fn setup_exe_asset_selected_without_checksums_and_downloaded_cleanly() {
 }
 
 #[test]
-fn windows_x64_and_arm64_setup_assets_select_matching_platform() {
+fn all_platform_release_assets_select_matching_platform() {
     let assets_json = serde_json::json!({
         "tag_name": "v0.3.0",
         "name": "Pathfinder v0.3.0",
         "body": "",
         "html_url": "https://github.com/bariskisir/pathfinder/releases/tag/v0.3.0",
         "assets": [
-            {
-                "name": "pathfinder-0.3.0-windows-x64-setup.exe",
-                "browser_download_url": "https://example.invalid/x64.exe",
-                "size": 100
-            },
-            {
-                "name": "pathfinder-0.3.0-windows-arm64-setup.exe",
-                "browser_download_url": "https://example.invalid/arm64.exe",
-                "size": 100
-            }
+            { "name": "pathfinder-0.3.0-windows-x64-setup.exe", "browser_download_url": "https://example.invalid/win-x64.exe", "size": 100 },
+            { "name": "pathfinder-0.3.0-windows-arm64-setup.exe", "browser_download_url": "https://example.invalid/win-arm64.exe", "size": 100 },
+            { "name": "pathfinder-0.3.0-macos-arm64.dmg", "browser_download_url": "https://example.invalid/mac-arm64.dmg", "size": 100 },
+            { "name": "pathfinder-0.3.0-macos-arm64.tar.gz", "browser_download_url": "https://example.invalid/mac-arm64.tar.gz", "size": 100 },
+            { "name": "pathfinder-0.3.0-macos-x64.dmg", "browser_download_url": "https://example.invalid/mac-x64.dmg", "size": 100 },
+            { "name": "pathfinder-0.3.0-macos-x64.tar.gz", "browser_download_url": "https://example.invalid/mac-x64.tar.gz", "size": 100 },
+            { "name": "pathfinder-0.3.0-linux-amd64.deb", "browser_download_url": "https://example.invalid/lin-amd64.deb", "size": 100 },
+            { "name": "pathfinder-0.3.0-linux-x86_64.AppImage", "browser_download_url": "https://example.invalid/lin-x64.AppImage", "size": 100 },
+            { "name": "pathfinder-0.3.0-linux-x86_64.tar.gz", "browser_download_url": "https://example.invalid/lin-x64.tar.gz", "size": 100 },
+            { "name": "pathfinder-0.3.0-linux-arm64.deb", "browser_download_url": "https://example.invalid/lin-arm64.deb", "size": 100 },
+            { "name": "pathfinder-0.3.0-linux-aarch64.AppImage", "browser_download_url": "https://example.invalid/lin-arm64.AppImage", "size": 100 },
+            { "name": "pathfinder-0.3.0-linux-aarch64.tar.gz", "browser_download_url": "https://example.invalid/lin-arm64.tar.gz", "size": 100 }
         ]
     })
     .to_string()
@@ -120,6 +122,22 @@ fn windows_x64_and_arm64_setup_assets_select_matching_platform() {
         (
             TargetPlatform::WindowsAarch64,
             "pathfinder-0.3.0-windows-arm64-setup.exe",
+        ),
+        (
+            TargetPlatform::MacOsAarch64,
+            "pathfinder-0.3.0-macos-arm64.tar.gz",
+        ),
+        (
+            TargetPlatform::MacOsX86_64,
+            "pathfinder-0.3.0-macos-x64.tar.gz",
+        ),
+        (
+            TargetPlatform::LinuxX86_64,
+            "pathfinder-0.3.0-linux-x86_64.tar.gz",
+        ),
+        (
+            TargetPlatform::LinuxAarch64,
+            "pathfinder-0.3.0-linux-aarch64.tar.gz",
         ),
     ] {
         let (base_url, handle) = super::spawn_mock_release_server(vec![(
@@ -135,7 +153,7 @@ fn windows_x64_and_arm64_setup_assets_select_matching_platform() {
             ..Default::default()
         };
         let UpdateCheckResult::UpdateAvailable(info) = check_for_updates(&cfg).unwrap() else {
-            panic!("expected UpdateAvailable");
+            panic!("expected UpdateAvailable for {platform:?}");
         };
         assert_eq!(info.asset_name, expected);
         handle.join().unwrap();

@@ -1,11 +1,11 @@
-use crate::state::PathFinderApp;
+use crate::state::{PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::{pill_btn, special_header};
 use crate::ui::working_tree::render_diff_body;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_git::{CommitEntry, DiffScope, FileDiff};
@@ -51,15 +51,25 @@ pub fn render_file_history_view(
         ))
         .into_any_element();
 
+    let fh_scroll = app.fh_list_scroll.clone();
     let mut list = div()
         .id("fh-list-scroll")
         .size_full()
-        .overflow_y_scrollbar()
+        .overflow_y_scroll()
+        .track_scroll(&fh_scroll)
         .bg(color_to_hsla(p.sidebar_bg))
         .p(px(6.0))
+        .pr(px(12.0))
         .flex()
         .flex_col()
-        .gap(px(3.0));
+        .gap(px(3.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.special_view_focus = SplitFocusArea::List;
+                w.focus(&this.focus_handle, cx);
+            }),
+        );
 
     for (idx, c) in commits.iter().enumerate() {
         let is_sel = selected_idx == Some(idx);
@@ -81,7 +91,9 @@ pub fn render_file_history_view(
                 })
                 .text_color(if is_sel { sel_fg } else { fg })
                 .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, w, cx| {
+                    this.special_view_focus = SplitFocusArea::List;
+                    w.focus(&this.focus_handle, cx);
                     this.select_file_history_commit(idx, cx);
                 }))
                 .flex()
@@ -125,6 +137,20 @@ pub fn render_file_history_view(
         cx,
     );
 
+    let diff_wrap = div()
+        .id("fh-diff-wrap")
+        .size_full()
+        .flex()
+        .flex_col()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.special_view_focus = SplitFocusArea::Code;
+                w.focus(&this.focus_handle, cx);
+            }),
+        )
+        .child(diff_view);
+
     let count_s = commits.len().to_string();
     div()
         .size_full()
@@ -142,8 +168,18 @@ pub fn render_file_history_view(
         .child(
             div().flex_1().w_full().child(
                 h_resizable("fh-split")
-                    .child(resizable_panel().size(px(340.0)).child(list))
-                    .child(resizable_panel().child(diff_view)),
+                    .child(
+                        resizable_panel().size(px(340.0)).child(
+                            div()
+                                .id("fh-list-wrap")
+                                .relative()
+                                .size_full()
+                                .overflow_hidden()
+                                .child(list)
+                                .vertical_scrollbar(&fh_scroll),
+                        ),
+                    )
+                    .child(resizable_panel().child(diff_wrap)),
             ),
         )
 }

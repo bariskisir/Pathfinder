@@ -166,6 +166,10 @@ pub(super) fn render_journal_list(
         .w_full()
         .overflow_hidden()
         .bg(bg)
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::Journal, w, cx)),
+        )
         .child(vlist)
         .vertical_scrollbar(&scroll_handle)
         .into_any_element()

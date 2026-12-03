@@ -1,7 +1,7 @@
 use super::file_compare::{file_compare_pane_labels, file_compare_side_contents};
 use crate::state::repo_tab::compute_file_diff;
 use crate::state::{ActiveSpecialView, PathFinderApp};
-use crate::ui::views::file_compare::file_compare_change_row_indices;
+use crate::ui::views::file_compare::file_compare_change_count;
 use crate::ui::views::overview_ruler::compute_diff_overview_ruler;
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 use pathfinder_git::{DiffOptions, DiffScope};
@@ -97,6 +97,8 @@ impl PathFinderApp {
                             scope: cur_scope,
                             current_change_idx,
                             word_wrap: cur_wrap,
+                            editing_right: cur_editing,
+                            editor_synced: cur_synced,
                             overview_ruler: cur_ruler,
                             ..
                         } = &mut tab.special_view
@@ -109,9 +111,11 @@ impl PathFinderApp {
                         *right_label = rl;
                         *left_content = lc;
                         *right_content = rc;
-                        let new_changes =
-                            file_compare_change_row_indices(diffs.first(), cur_scope, *cur_wrap)
-                                .len();
+                        if !*cur_editing {
+                            *cur_synced = false;
+                        }
+                        let new_changes = file_compare_change_count(diffs.first());
+                        let _ = cur_wrap;
                         if new_changes == 0 {
                             *current_change_idx = 0;
                         } else {

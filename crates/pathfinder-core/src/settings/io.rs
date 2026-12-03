@@ -38,34 +38,46 @@ impl AppSettings {
         Ok(())
     }
 
-    /// Registers or moves a repository to the top of `recent_repos`.
+    /// Registers a repository preserving insertion order (newest added at the bottom).
+    /// Re-opening an already registered repository keeps its exact position.
     pub fn register_repo(&mut self, path: PathBuf) {
         let name = path
             .file_name()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| path.to_string_lossy().to_string());
 
-        let existing = self
-            .recent_repos
-            .iter()
-            .position(|r| r.path == path)
-            .map(|idx| self.recent_repos.remove(idx));
-
-        let bookmark = existing.unwrap_or(RepoBookmark {
-            name,
-            path: path.clone(),
-            group: Some("Repositories".to_string()),
-            favorite: false,
-        });
-
-        self.recent_repos.insert(0, bookmark);
-        if self.recent_repos.len() > 50 {
-            self.recent_repos.truncate(50);
+        if let Some(existing) = self.recent_repos.iter_mut().find(|r| r.path == path) {
+            if existing.name.trim().is_empty() {
+                existing.name = name;
+            }
+        } else {
+            self.recent_repos.push(RepoBookmark {
+                name,
+                path: path.clone(),
+                group: Some("Repositories".to_string()),
+                favorite: false,
+            });
+            while self.recent_repos.len() > 50 {
+                if let Some(idx) = self.recent_repos.iter().position(|r| !r.favorite) {
+                    self.recent_repos.remove(idx);
+                } else {
+                    self.recent_repos.remove(0);
+                }
+            }
         }
 
         if !self.open_tabs.contains(&path) {
             self.open_tabs.push(path);
         }
+    }
+
+    /// Returns repositories sorted with starred (`favorite == true`) first in insertion order,
+    /// followed by non-starred repositories in insertion order (newest added at the bottom).
+    pub fn ordered_repos(&self) -> Vec<RepoBookmark> {
+        let mut out = Vec::with_capacity(self.recent_repos.len());
+        out.extend(self.recent_repos.iter().filter(|r| r.favorite).cloned());
+        out.extend(self.recent_repos.iter().filter(|r| !r.favorite).cloned());
+        out
     }
 
     pub fn toggle_favorite(&mut self, path: &Path) -> bool {

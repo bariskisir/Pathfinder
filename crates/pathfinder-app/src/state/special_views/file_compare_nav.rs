@@ -1,5 +1,6 @@
 use crate::state::{ActiveSpecialView, PathFinderApp};
-use crate::ui::views::file_compare::file_compare_change_row_indices;
+use crate::ui::views::file_compare::file_compare_change_count;
+use crate::ui::views::split_diff::{PendingSplitScroll, SplitScrollTarget};
 use gpui_kit::{Context, ScrollStrategy};
 
 impl PathFinderApp {
@@ -31,37 +32,37 @@ impl PathFinderApp {
     }
 
     pub fn navigate_file_compare_change(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let scroll_target = self.active_tab_mut().and_then(|tab| {
+        let next_idx = self.active_tab_mut().and_then(|tab| {
             if let ActiveSpecialView::FileCompare {
                 diffs,
-                scope,
                 current_change_idx,
-                word_wrap,
                 ..
             } = &mut tab.special_view
             {
-                let change_rows = file_compare_change_row_indices(diffs.first(), scope, *word_wrap);
-                if change_rows.is_empty() {
+                let total = file_compare_change_count(diffs.first()) as isize;
+                if total == 0 {
                     return None;
                 }
-                let total = change_rows.len() as isize;
                 let next = (*current_change_idx as isize + delta).rem_euclid(total) as usize;
                 *current_change_idx = next;
-                change_rows.get(next).copied()
+                Some(next)
             } else {
                 None
             }
         });
-        if let Some(row_idx) = scroll_target {
-            self.file_compare_scroll_handle
-                .scroll_to_item(row_idx, ScrollStrategy::Center);
+        if let Some(block_idx) = next_idx {
+            self.pending_file_compare_scroll
+                .set(Some(PendingSplitScroll {
+                    target: SplitScrollTarget::Block(block_idx),
+                    strategy: ScrollStrategy::Center,
+                }));
         }
         cx.notify();
     }
 
     pub fn jump_to_file_compare_marker(
         &mut self,
-        row_idx: usize,
+        _row_idx: usize,
         change_idx: usize,
         cx: &mut Context<Self>,
     ) {
@@ -72,8 +73,11 @@ impl PathFinderApp {
         {
             *current_change_idx = change_idx;
         }
-        self.file_compare_scroll_handle
-            .scroll_to_item(row_idx, ScrollStrategy::Center);
+        self.pending_file_compare_scroll
+            .set(Some(PendingSplitScroll {
+                target: SplitScrollTarget::Block(change_idx),
+                strategy: ScrollStrategy::Center,
+            }));
         cx.notify();
     }
 }

@@ -1,5 +1,5 @@
 use super::action_bar::render_action_bar;
-use crate::state::PathFinderApp;
+use crate::state::{HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::{pill_btn, truncate_header_path};
 use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
@@ -12,6 +12,8 @@ pub(super) fn render_top_header(
     unresolved: usize,
     active_conflict_idx: usize,
     word_wrap: bool,
+    manual_edit: bool,
+    hovered: Option<&HoveredGutterBlock>,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -102,7 +104,16 @@ pub(super) fn render_top_header(
                 )),
         );
 
-    let action_bar = render_action_bar(total_conflicts, active_conflict_idx, word_wrap, p, cat, cx);
+    let action_bar = render_action_bar(
+        total_conflicts,
+        active_conflict_idx,
+        word_wrap,
+        manual_edit,
+        hovered,
+        p,
+        cat,
+        cx,
+    );
 
     div()
         .w_full()

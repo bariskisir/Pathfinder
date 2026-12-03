@@ -47,6 +47,7 @@ impl GitRepository {
         if opts.recursive_submodules {
             args.push("--recurse-submodules".to_string());
         }
+        args.push("--".to_string());
         args.push(url.to_string());
         args.push(target.to_string_lossy().into_owned());
 

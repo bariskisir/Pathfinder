@@ -4,6 +4,8 @@ mod controls;
 mod diff_tab;
 mod git_pull_push;
 mod git_tab;
+mod low_level;
+mod low_level_props;
 mod tools_tab;
 mod updates_shortcuts;
 mod workspace_filters;
@@ -11,6 +13,7 @@ mod workspace_tab;
 
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::dialogs::palette_dialogs::render_global_config_panel;
 use gpui_kit::component::scroll::Scrollbar;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, SharedString,
@@ -35,11 +38,13 @@ pub fn render(
     let tabs = [
         (PrefsTab::Appearance, t("prefs.tab_appearance")),
         (PrefsTab::Git, t("prefs.tab_git")),
+        (PrefsTab::GitConfig, t("prefs.tab_git_config")),
         (PrefsTab::Diff, t("prefs.tab_diff")),
         (PrefsTab::Workspace, t("prefs.tab_workspace")),
         (PrefsTab::Updates, t("prefs.tab_updates")),
         (PrefsTab::ExternalTools, t("prefs.tab_tools")),
         (PrefsTab::Shortcuts, t("prefs.tab_shortcuts")),
+        (PrefsTab::LowLevel, t("prefs.tab_low_level")),
     ];
 
     let mut nav = div()
@@ -70,10 +75,14 @@ pub fn render(
                     gpui_kit::transparent_black()
                 })
                 .text_color(if on { accent_fg } else { fg })
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, w, cx| {
                     this.prefs_scroll_handle.set_offset(point(px(0.0), px(0.0)));
-                    this.modal = ActiveModal::Preferences(tab_kind);
-                    cx.notify();
+                    if tab_kind == PrefsTab::GitConfig {
+                        this.open_user_git_config_modal(true, w, cx);
+                    } else {
+                        this.modal = ActiveModal::Preferences(tab_kind);
+                        cx.notify();
+                    }
                 }))
                 .child(label),
         );
@@ -82,11 +91,15 @@ pub fn render(
     let content: gpui_kit::AnyElement = match active_tab {
         PrefsTab::Appearance => appearance::render(app, p, cx),
         PrefsTab::Git => git_tab::render(app, p, cx),
+        PrefsTab::GitConfig => {
+            render_global_config_panel(app, &app.global_config_entries, p, false, cx)
+        }
         PrefsTab::Diff => diff_tab::render(app, p, cx),
         PrefsTab::Workspace => workspace_tab::render(app, p, cx),
         PrefsTab::Updates => updates_shortcuts::render_updates(app, p, cx),
         PrefsTab::ExternalTools => tools_tab::render(app, p, cx),
         PrefsTab::Shortcuts => updates_shortcuts::render_shortcuts(p),
+        PrefsTab::LowLevel => low_level::render(app, p, cx),
     };
 
     let scroll_handle = app.prefs_scroll_handle.clone();

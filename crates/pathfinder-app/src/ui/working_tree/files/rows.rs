@@ -1,3 +1,4 @@
+use super::handle_file_row_click;
 use crate::state::{ContextMenuTarget, FILE_ROW_HEIGHT, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::change_color;
@@ -46,6 +47,7 @@ pub(super) fn render_files_body(
             let sel_fg = color_to_hsla(p.list_active_selection_fg);
             let hover = color_to_hsla(p.list_hover_bg);
 
+            let show_rename_src = this.settings.file_filters.show_rename_sources;
             let selected_files = this
                 .active_tab()
                 .map(|t| t.selected_files.as_slice())
@@ -58,12 +60,38 @@ pub(super) fn render_files_body(
                 let is_sel = selected_files.iter().any(|s| s == &f.path);
                 let kind = f.primary_change_kind();
                 let color = change_color(kind, &p);
+                let idx_color = if is_sel {
+                    sel_fg
+                } else {
+                    change_color(f.index, &p)
+                };
+                let wt_color = if is_sel {
+                    sel_fg
+                } else {
+                    change_color(f.worktree, &p)
+                };
                 let p_sel = f.path.clone();
                 let p_ctx = f.path.clone();
-                let is_unstaged = f.is_unstaged();
-                let is_untracked = f.is_untracked();
-                let is_conflict = f.is_conflict;
-                let is_staged = f.is_staged();
+                let (is_unstaged, is_untracked, is_conflict, is_staged) = (
+                    f.is_unstaged(),
+                    f.is_untracked(),
+                    f.is_conflict,
+                    f.is_staged(),
+                );
+                let name_lbl = match (show_rename_src, &f.orig_path) {
+                    (true, Some(orig)) => format!("{} ← {orig}", f.file_name()),
+                    _ => f.file_name().to_string(),
+                };
+                let wt_lbl = if is_unstaged
+                    || is_untracked
+                    || is_conflict
+                    || f.is_assume_unchanged()
+                    || f.is_skip_worktree()
+                {
+                    f.worktree.label()
+                } else {
+                    "-"
+                };
 
                 out.push(
                     div()
@@ -82,22 +110,16 @@ pub(super) fn render_files_body(
                         .text_color(if is_sel { sel_fg } else { fg })
                         .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
                         .on_click(cx.listener(move |this, evt: &gpui_kit::ClickEvent, w, cx| {
-                            this.focus_pane(FocusedPane::Files, w, cx);
-                            let mods = evt.modifiers();
-                            let shift = mods.shift;
-                            let ctrl = mods.control || mods.platform;
-                            if shift {
-                                this.select_file_range(p_sel.clone(), ctrl, cx);
-                            } else {
-                                this.select_file(p_sel.clone(), ctrl, cx);
-                            }
-                            if evt.click_count() >= 2 && !shift && !ctrl {
-                                if is_conflict {
-                                    this.open_conflict_solver(Some(p_sel.clone()), cx);
-                                } else {
-                                    this.open_file_compare(Some(p_sel.clone()), cx);
-                                }
-                            }
+                            handle_file_row_click(
+                                this,
+                                evt,
+                                &p_sel,
+                                is_conflict,
+                                is_staged,
+                                is_unstaged,
+                                w,
+                                cx,
+                            );
                         }))
                         .on_mouse_down(
                             MouseButton::Right,
@@ -136,7 +158,7 @@ pub(super) fn render_files_body(
                                 .overflow_hidden()
                                 .whitespace_nowrap()
                                 .text_color(if is_sel { sel_fg } else { color })
-                                .child(f.file_name().to_string()),
+                                .child(name_lbl),
                         )
                         .child(
                             div()
@@ -146,30 +168,12 @@ pub(super) fn render_files_body(
                                 .text_color(if is_sel { sel_fg } else { muted })
                                 .child(f.relative_dir().to_string()),
                         )
-                        .child(
-                            div()
-                                .w(px(74.0))
-                                .text_color(if is_sel {
-                                    sel_fg
-                                } else {
-                                    change_color(f.index, &p)
-                                })
-                                .child(if f.is_staged() { f.index.label() } else { "-" }),
-                        )
-                        .child(
-                            div()
-                                .w(px(86.0))
-                                .text_color(if is_sel {
-                                    sel_fg
-                                } else {
-                                    change_color(f.worktree, &p)
-                                })
-                                .child(if f.is_unstaged() || f.is_untracked() || f.is_conflict {
-                                    f.worktree.label()
-                                } else {
-                                    "-"
-                                }),
-                        ),
+                        .child(div().w(px(74.0)).text_color(idx_color).child(if is_staged {
+                            f.index.label()
+                        } else {
+                            "-"
+                        }))
+                        .child(div().w(px(86.0)).text_color(wt_color).child(wt_lbl)),
                 );
             }
             out

@@ -154,7 +154,7 @@ impl PathFinderApp {
                     self.load_more_journal_commits(cx);
                 }
             }
-            JournalNav::Stash(sel) => self.preview_stash_diff(&sel, cx),
+            JournalNav::Stash(sel) => self.select_stash(&sel, cx),
             JournalNav::None => {}
         }
     }

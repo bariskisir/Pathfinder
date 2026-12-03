@@ -11,6 +11,9 @@ use std::io::Read;
 /// Maximum bytes read when previewing an untracked file in the Changes pane.
 const MAX_UNTRACKED_PREVIEW_BYTES: u64 = 256 * 1024;
 
+/// Well-known empty tree SHA-1 used when diffing against HEAD in an unborn repository.
+const EMPTY_TREE_SHA: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
 impl GitRepository {
     pub fn diff(
         &self,
@@ -35,13 +38,22 @@ impl GitRepository {
                 args.push("--cached".to_string());
             }
             DiffScope::WorkingTreeVsHead => {
-                args.push("HEAD".to_string());
+                let has_head = self
+                    .runner
+                    .run_raw(
+                        &GitCommandSpec::new(&self.root, ["rev-parse", "--verify", "HEAD"])
+                            .silent(),
+                    )?
+                    .success;
+                args.push(if has_head { "HEAD" } else { EMPTY_TREE_SHA }.to_string());
             }
             DiffScope::Commit(hash) => {
                 let mut show_args = vec![
                     "--no-optional-locks".to_string(),
                     "show".to_string(),
                     "--format=".to_string(),
+                    "-m".to_string(),
+                    "--first-parent".to_string(),
                     "--patch".to_string(),
                     format!("-U{}", opts.context_lines),
                     "--no-ext-diff".to_string(),

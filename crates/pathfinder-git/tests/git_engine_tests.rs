@@ -2,8 +2,12 @@ mod common;
 
 #[path = "git_engine_tests/branches_remotes.rs"]
 mod branches_remotes;
+#[path = "git_engine_tests/conflicts_and_parsing.rs"]
+mod conflicts_and_parsing;
 #[path = "git_engine_tests/conflicts_rebase.rs"]
 mod conflicts_rebase;
+#[path = "git_engine_tests/crlf_and_edge_cases.rs"]
+mod crlf_and_edge_cases;
 #[path = "git_engine_tests/diff_commits_stash.rs"]
 mod diff_commits_stash;
 #[path = "git_engine_tests/extensions.rs"]

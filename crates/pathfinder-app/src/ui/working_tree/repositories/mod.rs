@@ -2,12 +2,15 @@ mod dir_rows;
 mod group_row;
 mod repo_row;
 
-use crate::state::PathFinderApp;
+use crate::state::{FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::pane_header_with_slot;
 use dir_rows::push_active_dir_rows;
 use gpui_kit::component::scroll::ScrollableElement;
-use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px};
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px,
+};
 use group_row::{render_group_header, render_header_actions};
 use repo_row::render_repo_row;
 use std::collections::HashSet;
@@ -59,19 +62,25 @@ pub fn render_repositories_pane(
     };
     let empty_repos_lbl = app.t("repos.empty").to_string();
 
-    let repos = app.settings.recent_repos.clone();
+    let repos = app.settings.ordered_repos();
     let groups = app.settings.repo_groups.clone();
     let header_actions = render_header_actions(&p, cx).into_any_element();
 
+    let repos_scroll = app.repos_scroll.clone();
     let mut list = div()
         .id("repos-scroll")
-        .flex_1()
-        .w_full()
-        .overflow_y_scrollbar()
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&repos_scroll)
         .p(px(4.0))
+        .pr(px(12.0))
         .flex()
         .flex_col()
-        .gap(px(1.0));
+        .gap(px(1.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::Repositories, w, cx)),
+        );
 
     let mut rows: Vec<gpui_kit::AnyElement> = Vec::new();
     let mut dir_row_id = 0usize;
@@ -174,5 +183,14 @@ pub fn render_repositories_pane(
         .border_b_1()
         .border_color(color_to_hsla(p.border))
         .child(pane_header_with_slot(title, &p, Some(header_actions)))
-        .child(list)
+        .child(
+            div()
+                .id("repos-scroll-wrap")
+                .relative()
+                .flex_1()
+                .w_full()
+                .overflow_hidden()
+                .child(list)
+                .vertical_scrollbar(&repos_scroll),
+        )
 }

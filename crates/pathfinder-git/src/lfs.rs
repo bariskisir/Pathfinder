@@ -111,7 +111,9 @@ impl GitRepository {
                 let pat = pattern.trim();
                 let filtered: Vec<&str> = raw
                     .lines()
-                    .filter(|l| !(l.starts_with(pat) && l.contains("filter=lfs")))
+                    .filter(|l| {
+                        !(l.split_whitespace().next() == Some(pat) && l.contains("filter=lfs"))
+                    })
                     .collect();
                 std::fs::write(&attrs, format!("{}\n", filtered.join("\n")))?;
             }

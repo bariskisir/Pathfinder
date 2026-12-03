@@ -29,6 +29,7 @@ pub fn render_toolbar(
     let blame_active = matches!(active_view, Some(ActiveSpecialView::Blame { .. }));
     let conflicts_active = matches!(active_view, Some(ActiveSpecialView::ConflictSolver(_)));
 
+    let groups = app.settings.toolbar_groups.clone();
     let left = div()
         .flex()
         .items_center()
@@ -36,14 +37,15 @@ pub fn render_toolbar(
         .child(left_primary::render_primary_groups(
             &cat,
             &colors,
+            &groups,
             has_repo,
             index_editor_active,
             cx,
         ))
-        .child(buttons::vsep(colors.border))
         .child(left_secondary::render_secondary_groups(
             &cat,
             &colors,
+            &groups,
             has_repo,
             conflicts,
             blame_active,

@@ -9,6 +9,7 @@ impl GitRepository {
             &GitCommandSpec::new(
                 &self.root,
                 [
+                    "--no-optional-locks",
                     "for-each-ref",
                     "--sort=-committerdate",
                     &format!("--format={fmt}"),
@@ -83,7 +84,7 @@ impl GitRepository {
 
     pub fn checkout(&self, target: &str) -> GitResult<()> {
         self.runner
-            .run(&GitCommandSpec::new(&self.root, ["checkout", target]))?;
+            .run(&GitCommandSpec::new(&self.root, ["checkout", target, "--"]))?;
         Ok(())
     }
 

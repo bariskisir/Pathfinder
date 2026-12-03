@@ -89,6 +89,9 @@ impl PathFinderApp {
         self.git_installation = status;
         self.persist_settings();
         if ok {
+            for tab in &mut self.tabs {
+                tab.repo = tab.repo.with_runner(self.runner.clone());
+            }
             if self.modal == ActiveModal::GitMissing {
                 self.modal = ActiveModal::None;
             }

@@ -23,7 +23,11 @@ impl GitRepository {
     }
 
     pub fn export_patch(&self, staged_only: bool, output_path: &Path) -> GitResult<()> {
-        let mut args = vec!["diff".to_string(), "--binary".to_string()];
+        let mut args = vec![
+            "diff".to_string(),
+            "--no-ext-diff".to_string(),
+            "--binary".to_string(),
+        ];
         if staged_only {
             args.push("--cached".to_string());
         }

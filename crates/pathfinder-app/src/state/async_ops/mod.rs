@@ -8,6 +8,8 @@ mod open_repo;
 mod refresh;
 mod repo_config;
 mod repo_create;
+mod user_config;
+mod user_config_sync;
 
 use crate::state::{PathFinderApp, ToastKind};
 use gpui_kit::{AppContext, AsyncApp, Context, WeakEntity, Window};
@@ -97,7 +99,25 @@ impl PathFinderApp {
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
                 let res = cx
                     .background_executor()
-                    .spawn(async move { op(repo) })
+                    .spawn(async move {
+                        let repo_for_check = repo.clone();
+                        match op(repo) {
+                            Ok(()) => Ok(()),
+                            Err(err) => {
+                                let conflict_path =
+                                    if matches!(err, pathfinder_git::GitError::ConflictDetected(_))
+                                    {
+                                        repo_for_check
+                                            .status(false)
+                                            .ok()
+                                            .and_then(|s| s.conflict_paths().into_iter().next())
+                                    } else {
+                                        None
+                                    };
+                                Err((err, conflict_path))
+                            }
+                        }
+                    })
                     .await;
                 let _ = this.update(cx, |app, cx| {
                     app.end_job(cx);
@@ -111,9 +131,15 @@ impl PathFinderApp {
                                 app.notify_toast(ToastKind::Success, ok_msg, cx);
                             }
                         }
-                        Err(err) => {
+                        Err((err, conflict_path)) => {
                             app.refresh_active_repo_with_recount(false, cx);
-                            app.notify_toast(ToastKind::Error, err.to_string(), cx);
+                            if let Some(path) = conflict_path {
+                                let msg = app.t("toast.conflict_detected").to_string();
+                                app.notify_toast(ToastKind::Warning, msg, cx);
+                                app.open_conflict_solver(Some(path), cx);
+                            } else {
+                                app.notify_toast(ToastKind::Error, err.to_string(), cx);
+                            }
                         }
                     }
                 });

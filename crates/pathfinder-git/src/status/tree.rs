@@ -131,6 +131,12 @@ pub fn filter_files<'a>(
             if e.is_untracked() && !filters.show_untracked {
                 return false;
             }
+            if e.is_assume_unchanged() && !filters.show_assume_unchanged {
+                return false;
+            }
+            if e.is_skip_worktree() && !filters.show_skipped {
+                return false;
+            }
             if e.is_submodule && !filters.show_submodules {
                 return false;
             }

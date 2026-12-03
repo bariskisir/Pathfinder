@@ -48,6 +48,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
     for (idx, st) in stashes.iter().enumerate() {
         let is_st_sel = previewing_stash == Some(st.selector.as_str());
         let s_click = st.selector.clone();
+        let m_click = st.message.clone();
         let s_ctx = st.selector.clone();
         let m_ctx = st.message.clone();
 
@@ -71,9 +72,13 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                     gpui_kit::transparent_black()
                 })
                 .hover(move |s| if is_st_sel { s.bg(sel_bg) } else { s.bg(hover) })
-                .on_click(cx.listener(move |this, _evt: &ClickEvent, w, cx| {
+                .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
                     this.focus_pane(FocusedPane::Journal, w, cx);
-                    this.preview_stash_diff(&s_click, cx);
+                    if evt.click_count() >= 2 {
+                        this.inspect_stash_popup(s_click.clone(), m_click.clone(), cx);
+                    } else {
+                        this.select_stash(&s_click, cx);
+                    }
                 }))
                 .on_mouse_down(
                     MouseButton::Right,

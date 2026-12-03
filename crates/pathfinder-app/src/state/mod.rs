@@ -8,7 +8,10 @@ mod git_actions;
 mod keyboard_activate;
 mod keyboard_nav;
 mod keyboard_nav_graph;
+mod keyboard_nav_special;
+mod keyboard_nav_views;
 mod launchers;
+mod launchers_ext;
 mod prefs_remotes;
 mod repo_tab;
 mod scan_repos;
@@ -22,15 +25,18 @@ pub mod types;
 mod updater;
 mod window_bounds;
 
+pub use async_ops::AsyncSuccessCallback;
 pub use repo_tab::{
     BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT,
     FILE_ROW_HEIGHT, JOURNAL_PAGE_SIZE, JOURNAL_ROW_HEIGHT, LOG_PAGE_INITIAL, LOG_PAGE_SIZE,
     LOG_PAGE_STEP, LOG_ROW_HEIGHT, RepoTabState, WORKFLOW_ROW_HEIGHT, WORKFLOW_WT_ROW_HEIGHT,
 };
 pub use types::{
-    ActiveModal, ActiveSpecialView, BranchesTab, CloneStep, CloneWizardState, ContextMenuState,
-    ContextMenuTarget, FileSortColumn, FocusedPane, GitFlowActionKind, LogRefScope, PrefsTab,
-    RightLowerTab, ToastKind, ToastMessage, TopMenu, UpdateUiState, WorkflowNavTab,
+    ActiveModal, ActiveSpecialView, BlameHighlightMode, BranchesTab, CloneStep, CloneWizardState,
+    ContextMenuState, ContextMenuTarget, FileSortColumn, FocusedPane, GitFlowActionKind,
+    GutterHoverActionKind, HoveredGutterBlock, LogRefScope, PrefsTab, RepoSettingsDraft,
+    RepoSettingsTab, RightLowerTab, SplitFocusArea, ToastKind, ToastMessage, TopMenu,
+    UpdateUiState, WorkflowNavTab,
 };
 
 use gpui_kit::component::VirtualListScrollHandle;
@@ -60,11 +66,22 @@ pub struct PathFinderApp {
     pub active_repo_dirs_expanded: bool,
     pub perspective: Perspective,
     pub focused_pane: FocusedPane,
+    pub commit_inspector_focus: SplitFocusArea,
+    pub special_view_focus: SplitFocusArea,
     pub open_menu: Option<TopMenu>,
+    pub open_submenu: Option<String>,
     pub menu_scroll_offset: usize,
+    pub diff_hunk_cursor: usize,
     pub context_menu: Option<ContextMenuState>,
     pub context_menu_scroll_offset: usize,
     pub modal: ActiveModal,
+    pub repo_settings_tab: RepoSettingsTab,
+    pub repo_settings_draft: RepoSettingsDraft,
+    pub repo_settings_initial: RepoSettingsDraft,
+    pub global_config_entries: Vec<pathfinder_git::ConfigEntry>,
+    pub global_config_tab: RepoSettingsTab,
+    pub global_config_draft: RepoSettingsDraft,
+    pub global_config_initial: RepoSettingsDraft,
     pub update_state: UpdateUiState,
     pub toast: Option<ToastMessage>,
     pub last_window_title: String,
@@ -88,12 +105,28 @@ pub struct PathFinderApp {
     pub blame_file_filter_input: Entity<InputState>,
     pub blame_files_scroll_handle: VirtualListScrollHandle,
     pub blame_lines_scroll_handle: VirtualListScrollHandle,
+    pub blame_commit_picker_open: bool,
+    pub blame_highlight_mode: BlameHighlightMode,
+    pub blame_highlight_commit: Option<String>,
     pub file_compare_scroll_handle: VirtualListScrollHandle,
+    pub pending_file_compare_scroll:
+        std::rc::Rc<std::cell::Cell<Option<crate::ui::views::split_diff::PendingSplitScroll>>>,
+    pub file_compare_left_scroll_handle: VirtualListScrollHandle,
     pub conflict_solver_scroll_handle: VirtualListScrollHandle,
+    pub hovered_gutter_block: Option<HoveredGutterBlock>,
     pub prefs_scroll_handle: gpui_kit::ScrollHandle,
     pub error_dialog_scroll_handle: gpui_kit::ScrollHandle,
+    pub commit_inspector_files_scroll: gpui_kit::ScrollHandle,
+    pub log_commit_files_scroll: gpui_kit::ScrollHandle,
+    pub wf_commit_files_scroll: gpui_kit::ScrollHandle,
+    pub fh_list_scroll: gpui_kit::ScrollHandle,
+    pub cmp_files_scroll: gpui_kit::ScrollHandle,
+    pub reflog_scroll: gpui_kit::ScrollHandle,
+    pub repos_scroll: gpui_kit::ScrollHandle,
     pub last_viewport_width: f32,
     pub conflict_current_idx: usize,
+    pub conflict_manual_edit: bool,
+    pub(crate) conflict_editor_synced: bool,
     pub conflict_overview_ruler: std::rc::Rc<crate::ui::views::overview_ruler::OverviewRulerModel>,
     pub commit_message_input: Entity<TextareaState>,
     pub modal_input_1: Entity<InputState>,
@@ -103,6 +136,9 @@ pub struct PathFinderApp {
     pub pref_git_email_input: Entity<InputState>,
     pub pref_git_path_input: Entity<InputState>,
     pub code_editor_input: Entity<TextareaState>,
+    pub file_compare_line_input: Entity<InputState>,
+    pub file_compare_editing_line: Option<usize>,
+    pub(crate) syncing_fc_editor: bool,
 
     pub(super) _subscriptions: Vec<Subscription>,
 }

@@ -7,7 +7,7 @@ use gpui_kit::{
 use pathfinder_core::{Catalog, PathFinderPalette};
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn render_hunk_header_row(
+pub(crate) fn render_hunk_header_row(
     idx: usize,
     h_idx: usize,
     header: &str,
@@ -168,7 +168,7 @@ pub(super) fn render_hunk_header_row(
     hunk_bar.into_any_element()
 }
 
-pub(super) fn render_truncated_row(
+pub(crate) fn render_truncated_row(
     idx: usize,
     text: &str,
     p: &PathFinderPalette,

@@ -1,10 +1,19 @@
-use crate::conflict::ConflictDocument;
 use crate::error::GitResult;
 use crate::repo::{GitRepository, MergeMode, RebaseOptions, ResetMode};
 use crate::runner::GitCommandSpec;
-use std::fs;
 
 impl GitRepository {
+    fn is_merge_commit(&self, rev: &str) -> bool {
+        self.runner
+            .run_raw(
+                &GitCommandSpec::new(&self.root, ["rev-list", "--parents", "-n", "1", rev])
+                    .silent(),
+            )
+            .ok()
+            .filter(|o| o.success)
+            .is_some_and(|o| o.stdout_lossy().split_whitespace().count() > 2)
+    }
+
     pub fn merge(&self, branch: &str, mode: MergeMode, no_commit: bool) -> GitResult<()> {
         let mut args = vec!["merge".to_string()];
         match mode {
@@ -16,6 +25,7 @@ impl GitRepository {
         if no_commit && mode != MergeMode::Squash {
             args.push("--no-commit".to_string());
         }
+        args.push("--".to_string());
         args.push(branch.to_string());
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;
         Ok(())
@@ -105,6 +115,10 @@ impl GitRepository {
         if append_sha && !no_commit {
             args.push("-x".to_string());
         }
+        if commits.len() == 1 && self.is_merge_commit(&commits[0]) {
+            args.push("-m".to_string());
+            args.push("1".to_string());
+        }
         args.extend(commits.iter().cloned());
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;
         Ok(())
@@ -130,6 +144,10 @@ impl GitRepository {
             args.push("--no-commit".to_string());
         } else {
             args.push("--no-edit".to_string());
+        }
+        if self.is_merge_commit(commit) {
+            args.push("-m".to_string());
+            args.push("1".to_string());
         }
         args.push(commit.to_string());
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;
@@ -158,39 +176,6 @@ impl GitRepository {
         };
         self.runner
             .run(&GitCommandSpec::new(&self.root, ["reset", flag, target]))?;
-        Ok(())
-    }
-
-    pub fn load_conflict_document(&self, rel_path: &str) -> GitResult<ConflictDocument> {
-        let wt = fs::read_to_string(self.root.join(rel_path))?;
-        let base = self.read_git_object(&format!(":1:{rel_path}"));
-        let ours = self.read_git_object(&format!(":2:{rel_path}"));
-        let theirs = self.read_git_object(&format!(":3:{rel_path}"));
-        Ok(ConflictDocument::from_working_tree(
-            rel_path, &wt, base, ours, theirs,
-        ))
-    }
-
-    pub fn save_conflict_resolution(
-        &self,
-        rel_path: &str,
-        resolved_content: &str,
-        stage_as_resolved: bool,
-    ) -> GitResult<()> {
-        fs::write(self.root.join(rel_path), resolved_content)?;
-        if stage_as_resolved {
-            self.stage_files(&[rel_path.to_string()])?;
-        }
-        Ok(())
-    }
-
-    pub fn resolve_conflict_side(&self, rel_path: &str, use_theirs: bool) -> GitResult<()> {
-        let flag = if use_theirs { "--theirs" } else { "--ours" };
-        self.runner.run(&GitCommandSpec::new(
-            &self.root,
-            ["checkout", flag, "--", rel_path],
-        ))?;
-        self.stage_files(&[rel_path.to_string()])?;
         Ok(())
     }
 }

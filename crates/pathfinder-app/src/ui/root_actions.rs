@@ -125,18 +125,16 @@ pub(super) fn wire_workspace_actions(
             this.open_commit_dialog(cx);
         }))
         .on_action(cx.listener(|this, _: &FocusFileFilter, w, cx| {
-            this.set_perspective(Perspective::WorkingTree, cx);
+            if !matches!(
+                this.perspective,
+                Perspective::WorkingTree | Perspective::Review
+            ) {
+                this.set_perspective(Perspective::WorkingTree, cx);
+            }
             this.file_filter_input.update(cx, |s, cx| s.focus(w, cx));
         }))
         .on_action(cx.listener(|this, _: &OpenInteractiveRebase, _, cx| {
-            let base = this
-                .active_tab()
-                .and_then(|tab| {
-                    let len = tab.journal.len();
-                    let idx = len.saturating_sub(1).min(5);
-                    tab.journal.get(idx).map(|r| r.commit.hash.clone())
-                })
-                .unwrap_or_else(|| "HEAD~3".to_string());
+            let base = this.default_interactive_rebase_base();
             this.open_interactive_rebase(base, cx);
         }))
         .on_action(cx.listener(|this, _: &OpenBisect, w, cx| {

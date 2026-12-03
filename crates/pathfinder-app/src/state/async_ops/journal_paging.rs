@@ -31,14 +31,17 @@ impl PathFinderApp {
                     .await;
 
                 let _ = this.update(cx, |app, cx| {
-                    if my_gen == app.journal_load_gen
-                        && let Some(tab) = app
-                            .tabs
-                            .iter_mut()
-                            .find(|t| t.repo.root() == canonical_root.as_path())
+                    if let Some(tab) = app
+                        .tabs
+                        .iter_mut()
+                        .find(|t| t.repo.root() == canonical_root.as_path())
                     {
-                        let (rows, has_more) = result;
-                        tab.append_journal_page(rows, has_more);
+                        if my_gen == app.journal_load_gen {
+                            let (rows, has_more) = result;
+                            tab.append_journal_page(rows, has_more);
+                        } else {
+                            tab.journal_loading_more = false;
+                        }
                         cx.notify();
                     }
                 });

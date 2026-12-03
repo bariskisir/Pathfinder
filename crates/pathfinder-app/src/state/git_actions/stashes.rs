@@ -1,42 +1,80 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
-use gpui_kit::{AsyncApp, Context, WeakEntity};
+use crate::state::{ActiveModal, PathFinderApp, SplitFocusArea, ToastKind};
+use gpui_kit::{AsyncApp, Context, WeakEntity, point, px};
 use std::rc::Rc;
 
 impl PathFinderApp {
-    pub fn preview_stash_diff(&mut self, selector: &str, cx: &mut Context<Self>) {
-        let sel = selector.to_string();
-        let Some(tab) = self.active_tab_mut() else {
+    /// Selects a stash entry in the Stashes list without replacing or hijacking the Changes pane.
+    pub fn select_stash(&mut self, selector: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = self.active_tab_mut() {
+            tab.previewing_stash = Some(selector.to_string());
+        }
+        cx.notify();
+    }
+
+    /// Opens the full-window multi-file Stash Inspector popup for `selector`.
+    pub fn inspect_stash_popup(
+        &mut self,
+        selector: String,
+        message: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_menu = None;
+        self.menu_scroll_offset = 0;
+        self.context_menu = None;
+        self.context_menu_scroll_offset = 0;
+        self.commit_inspector_focus = SplitFocusArea::List;
+        self.commit_inspector_files_scroll
+            .set_offset(point(px(0.0), px(0.0)));
+
+        let Some((repo, canonical_root)) = self.active_tab_mut().map(|tab| {
+            tab.previewing_stash = Some(selector.clone());
+            tab.selected_stash_diffs = Rc::new(Vec::new());
+            tab.commit_diff_scroll_handle
+                .base_handle()
+                .set_offset(point(px(0.0), px(0.0)));
+            (tab.repo.clone(), tab.repo.root().to_path_buf())
+        }) else {
             return;
         };
-        tab.selected_diff_lines.clear();
-        tab.previewing_stash = Some(sel.clone());
-        let repo = tab.repo.clone();
-        let canonical_root = repo.root().to_path_buf();
 
-        self.diff_gen = self.diff_gen.wrapping_add(1);
-        let my_gen = self.diff_gen;
+        self.modal = ActiveModal::StashInspector {
+            selector: selector.clone(),
+            message,
+            selected_file_idx: 0,
+        };
+        self.commit_gen = self.commit_gen.wrapping_add(1);
+        let my_gen = self.commit_gen;
         cx.notify();
 
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
                 let diffs = cx
                     .background_executor()
-                    .spawn(async move { repo.show_stash_diff(&sel).unwrap_or_default() })
+                    .spawn(async move { repo.show_stash_diff(&selector).unwrap_or_default() })
                     .await;
                 let _ = this.update(cx, |app, cx| {
-                    if my_gen == app.diff_gen
+                    if my_gen == app.commit_gen
                         && let Some(tab) = app
                             .tabs
                             .iter_mut()
                             .find(|t| t.repo.root() == canonical_root.as_path())
                     {
-                        tab.current_diffs = Rc::new(diffs);
+                        tab.selected_stash_diffs = Rc::new(diffs);
                         cx.notify();
                     }
                 });
             },
         )
         .detach();
+    }
+
+    pub fn preview_stash_diff(&mut self, selector: &str, cx: &mut Context<Self>) {
+        let message = self
+            .active_tab()
+            .and_then(|t| t.stashes.iter().find(|s| s.selector == selector))
+            .map(|s| s.message.clone())
+            .unwrap_or_else(|| selector.to_string());
+        self.inspect_stash_popup(selector.to_string(), message, cx);
     }
 
     pub fn apply_stash(&mut self, selector: &str, cx: &mut Context<Self>) {

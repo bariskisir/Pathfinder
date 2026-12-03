@@ -1,10 +1,10 @@
-use crate::state::{BLAME_FILE_ROW_HEIGHT, PathFinderApp};
+use crate::state::{BLAME_FILE_ROW_HEIGHT, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::{Sizable, v_virtual_list};
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px, size,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
@@ -91,7 +91,9 @@ pub(super) fn render_blame_sidebar(
                             })
                             .text_color(if is_active { sel_fg } else { fg })
                             .hover(move |s| if is_active { s.bg(sel_bg) } else { s.bg(hover) })
-                            .on_click(cx.listener(move |this, _, _, cx| {
+                            .on_click(cx.listener(move |this, _, w, cx| {
+                                this.special_view_focus = SplitFocusArea::List;
+                                w.focus(&this.focus_handle, cx);
                                 this.open_blame(Some(fpath_click.clone()), None, cx);
                             }))
                             .child(
@@ -114,6 +116,13 @@ pub(super) fn render_blame_sidebar(
             .flex_1()
             .w_full()
             .overflow_hidden()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, w, cx| {
+                    this.special_view_focus = SplitFocusArea::List;
+                    w.focus(&this.focus_handle, cx);
+                }),
+            )
             .child(files_vlist)
             .vertical_scrollbar(&files_scroll_handle)
             .into_any_element()

@@ -26,7 +26,7 @@ impl GitRepository {
                     self.root.join(pb)
                 }
             })
-            .unwrap_or_else(|| self.git_dir.join("hooks"))
+            .unwrap_or_else(|| self.common_git_dir().join("hooks"))
     }
 
     pub fn list_hooks(&self) -> GitResult<Vec<GitHookInfo>> {

@@ -1,9 +1,10 @@
-use crate::state::{ActiveModal, PathFinderApp};
+use crate::state::{ActiveModal, ActiveSpecialView, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::{pill_btn, special_header};
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_git::{ReflogEntry, ResetMode};
 
@@ -11,7 +12,7 @@ use pathfinder_git::{ReflogEntry, ResetMode};
 pub fn render_reflog_view(
     app: &mut PathFinderApp,
     entries: Vec<ReflogEntry>,
-    _selected_idx: Option<usize>,
+    selected_idx: Option<usize>,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let p = app.palette.clone();
@@ -34,27 +35,52 @@ pub fn render_reflog_view(
     )
     .into_any_element();
 
+    let reflog_scroll = app.reflog_scroll.clone();
+    let sel_bg = color_to_hsla(p.list_active_selection_bg);
     let mut list = div()
         .id("reflog-scroll")
-        .flex_1()
-        .w_full()
-        .overflow_y_scrollbar()
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&reflog_scroll)
         .p(px(8.0))
+        .pr(px(14.0))
         .flex()
         .flex_col()
-        .gap(px(4.0));
+        .gap(px(4.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| w.focus(&this.focus_handle, cx)),
+        );
 
     for (idx, e) in entries.into_iter().enumerate() {
+        let is_sel = selected_idx == Some(idx);
         let h_co = e.hash.clone();
         let h_rst = e.hash.clone();
         list = list.child(
             div()
+                .id(SharedString::from(format!("rf-row-{idx}")))
                 .px(px(8.0))
                 .py(px(5.0))
                 .rounded(px(4.0))
-                .bg(color_to_hsla(p.sidebar_bg))
+                .bg(if is_sel {
+                    sel_bg
+                } else {
+                    color_to_hsla(p.sidebar_bg)
+                })
                 .border_1()
-                .border_color(border)
+                .border_color(if is_sel { accent } else { border })
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _, w, cx| {
+                    w.focus(&this.focus_handle, cx);
+                    if let Some(tab) = this.active_tab_mut()
+                        && let ActiveSpecialView::Reflog {
+                            selected_idx: cur, ..
+                        } = &mut tab.special_view
+                    {
+                        *cur = Some(idx);
+                    }
+                    cx.notify();
+                }))
                 .flex()
                 .items_center()
                 .justify_between()
@@ -124,5 +150,14 @@ pub fn render_reflog_view(
         .flex_col()
         .bg(bg)
         .child(special_header(title, &p, actions))
-        .child(list)
+        .child(
+            div()
+                .id("reflog-scroll-wrap")
+                .relative()
+                .flex_1()
+                .w_full()
+                .overflow_hidden()
+                .child(list)
+                .vertical_scrollbar(&reflog_scroll),
+        )
 }

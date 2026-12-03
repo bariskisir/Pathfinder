@@ -38,6 +38,7 @@ fn test_window_title_never_changes_with_perspective_or_special_views(cx: &mut Te
     );
     for persp in [
         Perspective::WorkingTree,
+        Perspective::Review,
         Perspective::Workflow,
         Perspective::LogGraph,
         Perspective::WorkingTree,

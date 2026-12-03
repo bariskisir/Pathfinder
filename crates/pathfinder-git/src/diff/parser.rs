@@ -41,8 +41,11 @@ pub fn parse_unified_diff_with_limit(
             }
         };
 
-    for raw_line in raw.lines() {
-        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+    for raw_line in raw.split('\n') {
+        let (line, has_cr) = match raw_line.strip_suffix('\r') {
+            Some(stripped) => (stripped, true),
+            None => (raw_line, false),
+        };
 
         if let Some(rest) = line.strip_prefix("diff --git ") {
             flush_file(&mut files, &mut current_file, &mut current_hunk);
@@ -139,6 +142,7 @@ pub fn parse_unified_diff_with_limit(
                     new_lineno: Some(new_line),
                     content: content.to_string(),
                     inline_spans: Vec::new(),
+                    has_cr,
                 });
                 new_line += 1;
                 file_kept_lines += 1;
@@ -149,6 +153,7 @@ pub fn parse_unified_diff_with_limit(
                     new_lineno: None,
                     content: content.to_string(),
                     inline_spans: Vec::new(),
+                    has_cr,
                 });
                 old_line += 1;
                 file_kept_lines += 1;
@@ -159,6 +164,7 @@ pub fn parse_unified_diff_with_limit(
                     new_lineno: Some(new_line),
                     content: content.to_string(),
                     inline_spans: Vec::new(),
+                    has_cr,
                 });
                 old_line += 1;
                 new_line += 1;
@@ -170,6 +176,7 @@ pub fn parse_unified_diff_with_limit(
                     new_lineno: None,
                     content: line.to_string(),
                     inline_spans: Vec::new(),
+                    has_cr: false,
                 });
             }
         }

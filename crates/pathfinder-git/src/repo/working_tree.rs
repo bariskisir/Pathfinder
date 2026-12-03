@@ -23,6 +23,16 @@ impl GitRepository {
         include_unchanged: bool,
         include_ignored: bool,
     ) -> GitResult<RepoStatusSnapshot> {
+        self.status_with_filters(include_unchanged, include_ignored, false, false)
+    }
+
+    pub fn status_with_filters(
+        &self,
+        include_unchanged: bool,
+        include_ignored: bool,
+        include_assume_unchanged: bool,
+        include_skipped: bool,
+    ) -> GitResult<RepoStatusSnapshot> {
         let ignored_flag = if include_ignored {
             "--ignored=matching"
         } else {
@@ -45,22 +55,28 @@ impl GitRepository {
         )?;
         let (branch, mut entries) = parse_porcelain_v2_z(&out.stdout);
 
+        if include_assume_unchanged {
+            let existing: HashSet<String> = entries.iter().map(|e| e.path.clone()).collect();
+            for path in self.list_assume_unchanged().unwrap_or_default() {
+                if !existing.contains(&path) {
+                    entries.push(synthetic_entry(path, FileChangeKind::AssumeUnchanged));
+                }
+            }
+        }
+        if include_skipped {
+            let existing: HashSet<String> = entries.iter().map(|e| e.path.clone()).collect();
+            for path in self.list_skip_worktree().unwrap_or_default() {
+                if !existing.contains(&path) {
+                    entries.push(synthetic_entry(path, FileChangeKind::SkipWorktree));
+                }
+            }
+        }
+
         if include_unchanged {
             let existing: HashSet<String> = entries.iter().map(|e| e.path.clone()).collect();
             for tracked in self.list_tracked_files()? {
                 if !existing.contains(&tracked) {
-                    entries.push(FileStatusEntry {
-                        path: tracked,
-                        orig_path: None,
-                        index: FileChangeKind::Unmodified,
-                        worktree: FileChangeKind::Unmodified,
-                        is_conflict: false,
-                        conflict_code: None,
-                        is_submodule: false,
-                        submodule: None,
-                        size_bytes: None,
-                        modified_unix: None,
-                    });
+                    entries.push(synthetic_entry(tracked, FileChangeKind::Unmodified));
                 }
             }
         }
@@ -107,5 +123,20 @@ impl GitRepository {
             &snapshot.entries,
             &tracked,
         ))
+    }
+}
+
+fn synthetic_entry(path: String, worktree: FileChangeKind) -> FileStatusEntry {
+    FileStatusEntry {
+        path,
+        orig_path: None,
+        index: FileChangeKind::Unmodified,
+        worktree,
+        is_conflict: false,
+        conflict_code: None,
+        is_submodule: false,
+        submodule: None,
+        size_bytes: None,
+        modified_unix: None,
     }
 }

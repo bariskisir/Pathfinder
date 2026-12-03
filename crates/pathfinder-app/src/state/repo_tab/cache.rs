@@ -45,20 +45,39 @@ impl RepoTabState {
 
         let sort_col = self.file_sort;
         let sort_asc = self.file_sort_asc;
+        let separate = filters.separate_working_tree_and_index;
         list.sort_by(|a, b| {
-            let ord = match sort_col {
-                FileSortColumn::Name => a.file_name().cmp(b.file_name()),
-                FileSortColumn::Directory => a
-                    .relative_dir()
-                    .cmp(b.relative_dir())
-                    .then_with(|| a.file_name().cmp(b.file_name())),
-                FileSortColumn::State => a
-                    .primary_change_kind()
-                    .short_badge()
-                    .cmp(b.primary_change_kind().short_badge())
-                    .then_with(|| a.path.cmp(&b.path)),
+            let group_ord = if separate {
+                let rank = |e: &FileStatusEntry| -> u8 {
+                    if e.is_conflict {
+                        0
+                    } else if e.is_staged() {
+                        1
+                    } else if e.is_unstaged() || e.is_untracked() {
+                        2
+                    } else {
+                        3
+                    }
+                };
+                rank(a).cmp(&rank(b))
+            } else {
+                std::cmp::Ordering::Equal
             };
-            if sort_asc { ord } else { ord.reverse() }
+            group_ord.then_with(|| {
+                let ord = match sort_col {
+                    FileSortColumn::Name => a.file_name().cmp(b.file_name()),
+                    FileSortColumn::Directory => a
+                        .relative_dir()
+                        .cmp(b.relative_dir())
+                        .then_with(|| a.file_name().cmp(b.file_name())),
+                    FileSortColumn::State => a
+                        .primary_change_kind()
+                        .short_badge()
+                        .cmp(b.primary_change_kind().short_badge())
+                        .then_with(|| a.path.cmp(&b.path)),
+                };
+                if sort_asc { ord } else { ord.reverse() }
+            })
         });
 
         let row_sizes = Rc::new(vec![size(px(0.0), px(FILE_ROW_HEIGHT)); list.len()]);

@@ -90,6 +90,7 @@ fn all_locales_have_placeholder_parity_native_git_terms_and_zero_forbidden_strin
                 "toolbar.stage",
                 "toolbar.unstage",
                 "perspective.working_tree",
+                "perspective.review",
                 "perspective.workflow",
                 "perspective.log_graph",
                 "menu.view",

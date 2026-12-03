@@ -76,6 +76,7 @@ impl PathFinderApp {
     pub fn set_open_menu(&mut self, menu: Option<TopMenu>, cx: &mut Context<Self>) {
         if self.open_menu != menu {
             self.menu_scroll_offset = 0;
+            self.open_submenu = None;
         }
         self.open_menu = menu;
         if menu.is_some() {
@@ -125,7 +126,7 @@ impl PathFinderApp {
     pub fn set_perspective(&mut self, perspective: Perspective, cx: &mut Context<Self>) {
         self.perspective = perspective;
         self.focused_pane = match perspective {
-            Perspective::WorkingTree => FocusedPane::Files,
+            Perspective::WorkingTree | Perspective::Review => FocusedPane::Files,
             Perspective::Workflow => FocusedPane::WorkflowGraph,
             Perspective::LogGraph => FocusedPane::LogGraph,
         };
@@ -140,7 +141,7 @@ impl PathFinderApp {
         self.persist_settings();
         if self.active_tab().is_some() {
             match perspective {
-                Perspective::WorkingTree => {
+                Perspective::WorkingTree | Perspective::Review => {
                     self.reload_active_diff_async(cx);
                     self.refresh_active_repo_with_recount(false, cx);
                 }

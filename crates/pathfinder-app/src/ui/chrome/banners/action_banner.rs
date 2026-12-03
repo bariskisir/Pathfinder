@@ -21,6 +21,7 @@ pub fn render_action_banner(
         let recheck = app.t("common.recheck").to_string();
         return Some(
             div()
+                .id("action-banner-git-missing")
                 .w_full()
                 .px(px(10.0))
                 .py(px(5.0))
@@ -75,6 +76,8 @@ pub fn render_action_banner(
         };
 
         let bar = div()
+            .id("action-banner-op")
+            .debug_selector(|| "action-banner-op".to_string())
             .w_full()
             .px(px(10.0))
             .py(px(5.0))
@@ -94,6 +97,46 @@ pub fn render_action_banner(
             ));
 
         return Some(bar);
+    }
+
+    if conflicts > 0 {
+        let warn_bg = color_to_hsla(p.status_bar_warning_bg);
+        let warn_fg = color_to_hsla(p.status_bar_warning_fg);
+        let cnt = conflicts.to_string();
+        let msg = app.tf("banner.unresolved_conflicts", &[("count", &cnt)]);
+        let resolve_lbl = app.t("banner.open_conflict_solver").to_string();
+        return Some(
+            div()
+                .id("action-banner-conflicts")
+                .debug_selector(|| "action-banner-conflicts".to_string())
+                .w_full()
+                .px(px(10.0))
+                .py(px(5.0))
+                .flex()
+                .items_center()
+                .justify_between()
+                .bg(warn_bg)
+                .text_color(warn_fg)
+                .text_xs()
+                .child(
+                    div()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .child(format!("⚠ {msg}")),
+                )
+                .child(
+                    div()
+                        .id("banner-resolve")
+                        .debug_selector(|| "banner-resolve".to_string())
+                        .px(px(8.0))
+                        .py(px(2.0))
+                        .rounded(px(3.0))
+                        .bg(color_to_hsla(p.accent_blue))
+                        .text_color(color_to_hsla(p.accent_blue_fg))
+                        .cursor_pointer()
+                        .on_click(cx.listener(|this, _, _, cx| this.open_conflict_solver(None, cx)))
+                        .child(resolve_lbl),
+                ),
+        );
     }
 
     None

@@ -20,6 +20,8 @@ impl PathFinderApp {
         let perspective = self.perspective;
         let include_unchanged = self.settings.file_filters.show_unchanged;
         let include_ignored = self.settings.file_filters.show_ignored;
+        let include_assume = self.settings.file_filters.show_assume_unchanged;
+        let include_skipped = self.settings.file_filters.show_skipped;
         let load_full_dir_tree = self.active_repo_dirs_expanded || tab.dir_tree_full_loaded;
         let diff_opts = self.diff_options();
         let log_query = self.current_log_query(cx);
@@ -46,6 +48,8 @@ impl PathFinderApp {
                             perspective,
                             include_unchanged,
                             include_ignored,
+                            include_assume,
+                            include_skipped,
                             load_full_dir_tree,
                             diff_opts,
                             log_query,

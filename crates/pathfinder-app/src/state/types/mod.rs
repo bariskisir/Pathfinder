@@ -1,10 +1,15 @@
 mod context_menu;
+mod diff_hover;
 mod modal;
+mod repo_settings;
+mod repo_settings_diff;
 mod special_view;
 
 pub use context_menu::{CloneStep, CloneWizardState, ContextMenuState, ContextMenuTarget};
+pub use diff_hover::{GutterHoverActionKind, HoveredGutterBlock};
 pub use modal::ActiveModal;
-pub use special_view::ActiveSpecialView;
+pub use repo_settings::{RepoSettingsDraft, RepoSettingsTab};
+pub use special_view::{ActiveSpecialView, BlameHighlightMode};
 
 use pathfinder_updater::ReleaseInfo;
 
@@ -13,8 +18,8 @@ pub enum TopMenu {
     Repository,
     Edit,
     View,
-    Local,
     Remote,
+    Local,
     Branch,
     Query,
     Tools,
@@ -27,8 +32,8 @@ impl TopMenu {
         TopMenu::Repository,
         TopMenu::Edit,
         TopMenu::View,
-        TopMenu::Local,
         TopMenu::Remote,
+        TopMenu::Local,
         TopMenu::Branch,
         TopMenu::Query,
         TopMenu::Tools,
@@ -77,11 +82,13 @@ pub enum WorkflowNavTab {
 pub enum PrefsTab {
     Appearance,
     Git,
+    GitConfig,
     Diff,
     Workspace,
     Updates,
     ExternalTools,
     Shortcuts,
+    LowLevel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +139,15 @@ pub enum FocusedPane {
     Journal,
     LogGraph,
     WorkflowGraph,
+    CommitFiles,
+    CommitDiff,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SplitFocusArea {
+    #[default]
+    List,
+    Code,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

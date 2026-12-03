@@ -48,7 +48,7 @@ pub fn extract_binary_from_archive(
                 .file_name()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            if base == binary_name {
+            if entry.header().entry_type().is_file() && base == binary_name {
                 let mut buf = Vec::new();
                 entry.read_to_end(&mut buf)?;
                 return Ok(buf);

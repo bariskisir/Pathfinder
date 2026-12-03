@@ -1,6 +1,7 @@
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{danger_btn, modal_field, primary_btn, secondary_btn};
+use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
     div, px,
@@ -37,6 +38,9 @@ pub(super) fn render_discard_confirm(
             )
             .child(
                 div()
+                    .id("disc-files-list")
+                    .max_h(px(160.0))
+                    .overflow_y_scrollbar()
                     .p(px(8.0))
                     .rounded(px(4.0))
                     .bg(btn_bg)

@@ -77,7 +77,7 @@ impl GitRepository {
             ));
         }
         let target = if local_exclude {
-            let info_dir = self.git_dir.join("info");
+            let info_dir = self.common_git_dir().join("info");
             fs::create_dir_all(&info_dir)?;
             info_dir.join("exclude")
         } else {
@@ -119,7 +119,7 @@ impl GitRepository {
     /// Reads `.gitignore` or `.git/info/exclude` content for direct editing.
     pub fn read_ignore_file(&self, local_exclude: bool) -> GitResult<String> {
         let target = if local_exclude {
-            self.git_dir.join("info").join("exclude")
+            self.common_git_dir().join("info").join("exclude")
         } else {
             self.root.join(".gitignore")
         };
@@ -132,7 +132,7 @@ impl GitRepository {
     /// Writes updated content back to `.gitignore` or `.git/info/exclude`.
     pub fn write_ignore_file(&self, content: &str, local_exclude: bool) -> GitResult<()> {
         let target = if local_exclude {
-            let info_dir = self.git_dir.join("info");
+            let info_dir = self.common_git_dir().join("info");
             fs::create_dir_all(&info_dir)?;
             info_dir.join("exclude")
         } else {

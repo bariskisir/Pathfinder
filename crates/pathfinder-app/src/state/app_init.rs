@@ -1,5 +1,8 @@
-use crate::state::app_init_subs::register_app_subscriptions;
-use crate::state::{ActiveModal, FocusedPane, PathFinderApp, UpdateUiState};
+use crate::state::app_init_subs::{open_startup_repositories, register_app_subscriptions};
+use crate::state::{
+    ActiveModal, BlameHighlightMode, FocusedPane, PathFinderApp, RepoSettingsDraft,
+    RepoSettingsTab, SplitFocusArea, UpdateUiState,
+};
 use crate::theme_bridge::{apply_appearance_preferences, apply_theme_preference};
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::input::{InputState, TextareaState};
@@ -50,6 +53,7 @@ impl PathFinderApp {
         let pref_git_email_input = cx.new(|cx| InputState::new(window, cx));
         let pref_git_path_input = cx.new(|cx| InputState::new(window, cx));
         let code_editor_input = cx.new(|cx| TextareaState::new(window, cx));
+        let file_compare_line_input = cx.new(|cx| InputState::new(window, cx));
 
         let subscriptions = register_app_subscriptions(
             &file_filter_input,
@@ -60,6 +64,8 @@ impl PathFinderApp {
             &modal_input_1,
             &modal_input_2,
             &modal_input_3,
+            &code_editor_input,
+            &file_compare_line_input,
             window,
             cx,
         );
@@ -92,11 +98,22 @@ impl PathFinderApp {
             active_repo_dirs_expanded: false,
             perspective: default_perspective,
             focused_pane: FocusedPane::Files,
+            commit_inspector_focus: SplitFocusArea::List,
+            special_view_focus: SplitFocusArea::List,
             open_menu: None,
+            open_submenu: None,
             menu_scroll_offset: 0,
+            diff_hunk_cursor: 0,
             context_menu: None,
             context_menu_scroll_offset: 0,
             modal: startup_modal,
+            repo_settings_tab: RepoSettingsTab::User,
+            repo_settings_draft: RepoSettingsDraft::default(),
+            repo_settings_initial: RepoSettingsDraft::default(),
+            global_config_entries: Vec::new(),
+            global_config_tab: RepoSettingsTab::User,
+            global_config_draft: RepoSettingsDraft::default(),
+            global_config_initial: RepoSettingsDraft::default(),
             update_state: UpdateUiState::Idle,
             toast: None,
             last_window_title: String::new(),
@@ -116,12 +133,27 @@ impl PathFinderApp {
             blame_file_filter_input,
             blame_files_scroll_handle: VirtualListScrollHandle::new(),
             blame_lines_scroll_handle: VirtualListScrollHandle::new(),
+            blame_commit_picker_open: false,
+            blame_highlight_mode: BlameHighlightMode::Off,
+            blame_highlight_commit: None,
             file_compare_scroll_handle: VirtualListScrollHandle::new(),
+            pending_file_compare_scroll: std::rc::Rc::new(std::cell::Cell::new(None)),
+            file_compare_left_scroll_handle: VirtualListScrollHandle::new(),
             conflict_solver_scroll_handle: VirtualListScrollHandle::new(),
+            hovered_gutter_block: None,
             prefs_scroll_handle: gpui_kit::ScrollHandle::new(),
             error_dialog_scroll_handle: gpui_kit::ScrollHandle::new(),
+            commit_inspector_files_scroll: gpui_kit::ScrollHandle::new(),
+            log_commit_files_scroll: gpui_kit::ScrollHandle::new(),
+            wf_commit_files_scroll: gpui_kit::ScrollHandle::new(),
+            fh_list_scroll: gpui_kit::ScrollHandle::new(),
+            cmp_files_scroll: gpui_kit::ScrollHandle::new(),
+            reflog_scroll: gpui_kit::ScrollHandle::new(),
+            repos_scroll: gpui_kit::ScrollHandle::new(),
             last_viewport_width: 1200.0,
             conflict_current_idx: 0,
+            conflict_manual_edit: false,
+            conflict_editor_synced: false,
             conflict_overview_ruler: std::rc::Rc::new(
                 crate::ui::views::overview_ruler::OverviewRulerModel::default(),
             ),
@@ -133,30 +165,20 @@ impl PathFinderApp {
             pref_git_email_input,
             pref_git_path_input,
             code_editor_input,
+            file_compare_line_input,
+            file_compare_editing_line: None,
+            syncing_fc_editor: false,
             _subscriptions: subscriptions,
         };
-
         if git_available {
-            if let Some(p) = initial_repo {
-                let _ = app.open_repository_path(p, cx);
-            } else {
-                let to_open = app.settings.open_tabs.clone();
-                for p in to_open {
-                    let _ = app.open_repository_path(p, cx);
-                }
-                if app.tabs.is_empty()
-                    && app.active_jobs == 0
-                    && let Ok(cwd) = std::env::current_dir()
-                {
-                    let _ = app.open_repository_path(cwd, cx);
-                }
-            }
+            open_startup_repositories(&mut app, initial_repo, cx);
         }
-
-        if auto_check_updates && !cfg!(test) {
+        if auto_check_updates && !cfg!(any(test, feature = "test-support")) {
             app.check_for_updates_async(false, cx);
         }
-
+        if !cfg!(any(test, feature = "test-support")) {
+            app.start_watcher_poll_loop(cx);
+        }
         window.focus(&app.focus_handle, cx);
         app
     }

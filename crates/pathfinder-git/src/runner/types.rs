@@ -96,3 +96,16 @@ pub trait CommandRunner: Send + Sync {
     fn git_executable(&self) -> &Path;
     fn output_log(&self) -> &OutputLog;
 }
+
+pub(super) fn format_command_display(args: &[String]) -> String {
+    let mut parts = Vec::with_capacity(args.len() + 1);
+    parts.push("git".to_string());
+    for a in args {
+        if a.contains(' ') || a.is_empty() {
+            parts.push(format!("\"{}\"", a.replace('"', "\\\"")));
+        } else {
+            parts.push(a.clone());
+        }
+    }
+    parts.join(" ")
+}

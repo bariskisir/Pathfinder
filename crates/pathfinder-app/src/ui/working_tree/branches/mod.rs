@@ -2,7 +2,7 @@ mod local_row;
 mod rows;
 mod tab_bar;
 
-use crate::state::{ActiveModal, BranchListRow, BranchesTab, PathFinderApp};
+use crate::state::{ActiveModal, BranchListRow, BranchesTab, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::pane_header_with_slot;
 use gpui_kit::assets::IconName;
@@ -10,8 +10,8 @@ use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::{Icon, Sizable, VirtualListScrollHandle, v_virtual_list};
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    Window, div, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use local_row::render_local_branch_row;
 use rows::{render_remote_branch_row, render_tag_row};
@@ -159,6 +159,10 @@ pub fn render_branches_pane(
             .w_full()
             .overflow_hidden()
             .bg(bg)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::Branches, w, cx)),
+            )
             .child(vlist)
             .vertical_scrollbar(&scroll_handle)
             .into_any_element()

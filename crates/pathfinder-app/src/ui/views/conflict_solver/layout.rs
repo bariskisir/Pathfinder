@@ -20,6 +20,9 @@ pub(super) enum ConflictVirtualRow {
         resolution: ConflictResolution,
     },
     ConflictLine {
+        block_id: usize,
+        is_block_start: bool,
+        is_block_end: bool,
         ordinal: usize,
         ours: Option<(u32, String)>,
         merged: Option<(u32, String)>,
@@ -148,31 +151,30 @@ pub(super) fn build_conflict_layout(doc: &ConflictDocument, word_wrap: bool) -> 
                     .max(1);
 
                 for i in 0..max_rows {
-                    let o = ours_lines.get(i).map(|s| {
-                        let n = ours_no;
-                        ours_no += 1;
-                        (n, s.clone())
-                    });
-                    let m = merged_lines.get(i).map(|s| {
-                        let n = merged_no;
-                        merged_no += 1;
-                        (n, s.clone())
-                    });
-                    let th = theirs_lines.get(i).map(|s| {
-                        let n = theirs_no;
-                        theirs_no += 1;
-                        (n, s.clone())
-                    });
-
-                    let max_chars = o
-                        .as_ref()
-                        .map(|(_, s)| display_char_len(s))
-                        .unwrap_or(0)
-                        .max(m.as_ref().map(|(_, s)| display_char_len(s)).unwrap_or(0))
-                        .max(th.as_ref().map(|(_, s)| display_char_len(s)).unwrap_or(0));
-                    let row_h = wrapped_line_height(max_chars, CS_PANE_WRAP_COLS, word_wrap);
-
+                    let take = |lines: &[String], no: &mut u32| {
+                        lines.get(i).map(|s| {
+                            let n = *no;
+                            *no += 1;
+                            (n, s.clone())
+                        })
+                    };
+                    let (o, m, th) = (
+                        take(ours_lines, &mut ours_no),
+                        take(&merged_lines, &mut merged_no),
+                        take(theirs_lines, &mut theirs_no),
+                    );
+                    let len = |v: &Option<(u32, String)>| {
+                        v.as_ref().map(|(_, s)| display_char_len(s)).unwrap_or(0)
+                    };
+                    let row_h = wrapped_line_height(
+                        len(&o).max(len(&m)).max(len(&th)),
+                        CS_PANE_WRAP_COLS,
+                        word_wrap,
+                    );
                     rows.push(ConflictVirtualRow::ConflictLine {
+                        block_id: *id,
+                        is_block_start: i == 0,
+                        is_block_end: i + 1 == max_rows,
                         ordinal: cur_ord,
                         ours: o,
                         merged: m,

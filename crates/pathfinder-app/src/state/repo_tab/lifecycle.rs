@@ -14,7 +14,7 @@ impl RepoTabState {
     pub fn release_inactive_perspective_data(&mut self, next: Perspective) {
         self.special_view = ActiveSpecialView::None;
         match next {
-            Perspective::WorkingTree => {
+            Perspective::WorkingTree | Perspective::Review => {
                 self.log_commits.clear();
                 self.log_commits.shrink_to_fit();
                 self.log_graph.clear();

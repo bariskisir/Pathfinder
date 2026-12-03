@@ -1,5 +1,5 @@
 use crate::state::{ContextMenuState, ContextMenuTarget, PathFinderApp};
-use gpui_kit::{Context, Pixels, Point};
+use gpui_kit::{AsyncApp, Context, Pixels, Point, WeakEntity};
 use pathfinder_core::Perspective;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -93,7 +93,7 @@ impl PathFinderApp {
             self.open_menu = None;
             self.menu_scroll_offset = 0;
             match self.perspective {
-                Perspective::WorkingTree => {
+                Perspective::WorkingTree | Perspective::Review => {
                     self.reload_active_diff_async(cx);
                     self.refresh_active_repo_with_recount(false, cx);
                 }
@@ -118,6 +118,23 @@ impl PathFinderApp {
         }
         self.open_repo_bookmark(path, cx);
         false
+    }
+
+    pub fn start_watcher_poll_loop(&self, cx: &mut Context<Self>) {
+        cx.spawn(
+            async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+                loop {
+                    cx.background_executor()
+                        .timer(Duration::from_millis(1_500))
+                        .await;
+                    let alive = this.update(cx, |app, cx| app.poll_watchers(cx)).is_ok();
+                    if !alive {
+                        break;
+                    }
+                }
+            },
+        )
+        .detach();
     }
 
     pub fn poll_watchers(&mut self, cx: &mut Context<Self>) {

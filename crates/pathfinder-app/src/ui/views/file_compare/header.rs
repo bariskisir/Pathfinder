@@ -1,9 +1,9 @@
 use super::FileCompareViewData;
 use super::action_bar::render_action_bar;
-use crate::state::PathFinderApp;
+use crate::state::{HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::views::{pill_btn, truncate_header_path};
-use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
+use crate::ui::views::{pill_btn, toggle_pill_btn, truncate_header_path};
+use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px};
 use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::DiffScope;
 
@@ -14,8 +14,11 @@ pub(super) fn render_top_header(
     deletions: usize,
     total_changes: usize,
     active_change_idx: usize,
+    can_edit_right: bool,
+    has_unsaved_edits: bool,
     ignore_ws: bool,
     no_changes_lbl: &str,
+    hovered: Option<&HoveredGutterBlock>,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -50,6 +53,17 @@ pub(super) fn render_top_header(
             cx.listener(|this, _, _, cx| this.file_compare_stage_file(cx)),
         )
         .into_any_element()
+    };
+
+    let edit_lbl = if data.editing_right {
+        cat.t("compare.btn").to_string()
+    } else {
+        cat.t("compare.edit_right").to_string()
+    };
+    let save_lbl = if has_unsaved_edits {
+        format!("• {}", cat.t("common.save"))
+    } else {
+        cat.t("common.save").to_string()
     };
 
     let title_bar = div()
@@ -115,6 +129,26 @@ pub(super) fn render_top_header(
                 .items_center()
                 .flex_shrink_0()
                 .gap(px(6.0))
+                .when(can_edit_right && data.editing_right, |el| {
+                    el.child(pill_btn(
+                        "fc-save-right".into(),
+                        save_lbl.clone(),
+                        accent,
+                        accent_fg,
+                        cx.listener(|this, _, _, cx| this.save_file_compare_right(cx)),
+                    ))
+                })
+                .when(can_edit_right, |el| {
+                    el.child(toggle_pill_btn(
+                        "fc-toggle-edit".into(),
+                        edit_lbl.clone(),
+                        data.editing_right,
+                        p,
+                        cx.listener(|this, _, window, cx| {
+                            this.toggle_file_compare_edit_right(window, cx);
+                        }),
+                    ))
+                })
                 .child(stage_action_btn)
                 .child(pill_btn(
                     "fc-close".into(),
@@ -132,6 +166,7 @@ pub(super) fn render_top_header(
         data.word_wrap,
         ignore_ws,
         no_changes_lbl,
+        hovered,
         p,
         cat,
         cx,

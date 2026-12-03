@@ -8,15 +8,27 @@ use std::path::PathBuf;
 impl GitRepository {
     /// Reads the configured `commit.template` file (or `.gitmessage` in repo root if present).
     pub fn read_commit_template(&self) -> Option<String> {
-        if let Ok(Some(tpl_path)) = self.config_get("commit.template") {
-            let path = PathBuf::from(&tpl_path);
-            let resolved = if path.is_absolute() {
-                path
-            } else {
-                self.root.join(path)
-            };
-            if let Ok(raw) = fs::read_to_string(resolved) {
-                return Some(raw);
+        let tpl_out = self
+            .runner
+            .run_raw(
+                &GitCommandSpec::new(&self.root, ["config", "--path", "--get", "commit.template"])
+                    .silent(),
+            )
+            .ok();
+        if let Some(out) = tpl_out
+            && out.success
+        {
+            let tpl_path = out.stdout_lossy().trim().to_string();
+            if !tpl_path.is_empty() {
+                let path = PathBuf::from(&tpl_path);
+                let resolved = if path.is_absolute() {
+                    path
+                } else {
+                    self.root.join(path)
+                };
+                if let Ok(raw) = fs::read_to_string(resolved) {
+                    return Some(raw);
+                }
             }
         }
         let repo_default = self.root.join(".gitmessage");
@@ -46,9 +58,12 @@ impl GitRepository {
             &GitCommandSpec::new(
                 &self.root,
                 [
+                    "--no-optional-locks",
                     "diff-tree",
                     "--no-commit-id",
                     "--name-status",
+                    "-m",
+                    "--first-parent",
                     "-r",
                     "--root",
                     "-M",

@@ -162,3 +162,34 @@ fn repo_registration_and_groups_work_cleanly() {
     assert_eq!(settings.recent_repos.len(), 1);
     assert_eq!(settings.open_tabs, vec![p2]);
 }
+
+#[test]
+fn ordered_repos_places_starred_first_then_insertion_order_with_newest_at_bottom() {
+    let mut settings = AppSettings::default();
+    let p1 = PathBuf::from("/repos/alpha");
+    let p2 = PathBuf::from("/repos/beta");
+    let p3 = PathBuf::from("/repos/gamma");
+
+    settings.register_repo(p1.clone());
+    settings.register_repo(p2.clone());
+    settings.register_repo(p3.clone());
+    // Re-opening an existing repo preserves its original insertion position.
+    settings.register_repo(p1.clone());
+
+    let paths = |s: &AppSettings| {
+        s.ordered_repos()
+            .into_iter()
+            .map(|r| r.path)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(paths(&settings), vec![p1.clone(), p2.clone(), p3.clone()]);
+
+    settings.toggle_favorite(&p3);
+    assert_eq!(paths(&settings), vec![p3.clone(), p1.clone(), p2.clone()]);
+
+    settings.toggle_favorite(&p2);
+    assert_eq!(paths(&settings), vec![p2.clone(), p3.clone(), p1.clone()]);
+
+    settings.toggle_favorite(&p3);
+    assert_eq!(paths(&settings), vec![p2, p1, p3]);
+}

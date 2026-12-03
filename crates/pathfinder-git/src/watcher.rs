@@ -1,5 +1,7 @@
 use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
@@ -9,21 +11,21 @@ pub enum WatchSignal {
 }
 
 /// Cross-platform debounced filesystem watcher for Git working trees.
-/// Filters out noisy build/dependency trees (`node_modules`, `target`, `dist`, etc.)
-/// and `.git/objects`, `.git/logs`, `*.lock` churn while preserving `.git/HEAD`,
-/// `.git/index`, `.git/refs`, and source working-tree edits.
+/// Filters out noisy build/dependency trees and `.git/objects`/`logs`/`*.lock` churn
+/// while preserving `.git/HEAD`, `.git/index`, `.git/refs`, and source edits.
 pub struct RepoWatcher {
     _watcher: RecommendedWatcher,
     rx: Receiver<WatchSignal>,
+    dirty: Arc<AtomicBool>,
 }
 
 impl RepoWatcher {
     pub fn watch(repo_root: impl Into<PathBuf>, debounce: Duration) -> notify::Result<Self> {
         let root = repo_root.into();
         let root_for_cb = root.clone();
-        // Bounded channel of size 1 collapses massive filesystem event bursts (e.g. build tools)
-        // into a single notification with zero unbounded queue growth.
         let (tx, rx) = mpsc::sync_channel(1);
+        let dirty = Arc::new(AtomicBool::new(false));
+        let dirty_cb = Arc::clone(&dirty);
         let last_emit = std::sync::Mutex::new(Instant::now() - debounce);
 
         let mut watcher = RecommendedWatcher::new(
@@ -36,6 +38,8 @@ impl RepoWatcher {
                     if !relevant {
                         return;
                     }
+                    // Record trailing burst events even inside the debounce window.
+                    dirty_cb.store(true, Ordering::Release);
                     let Ok(mut guard) = last_emit.try_lock() else {
                         return;
                     };
@@ -53,17 +57,19 @@ impl RepoWatcher {
         Ok(Self {
             _watcher: watcher,
             rx,
+            dirty,
         })
     }
 
     pub fn try_recv(&self) -> Option<WatchSignal> {
-        self.rx.try_recv().ok()
+        let sig = self.rx.try_recv().ok()?;
+        self.dirty.store(false, Ordering::Release);
+        Some(sig)
     }
 
-    /// Drains all queued change notifications in one pass so bursts of filesystem
-    /// events collapse into a single asynchronous repository refresh.
+    /// Drains all queued change notifications (including trailing burst events).
     pub fn drain_changed(&self) -> bool {
-        let mut changed = false;
+        let mut changed = self.dirty.swap(false, Ordering::AcqRel);
         while self.rx.try_recv().is_ok() {
             changed = true;
         }
@@ -71,7 +77,9 @@ impl RepoWatcher {
     }
 
     pub fn recv_timeout(&self, timeout: Duration) -> Option<WatchSignal> {
-        self.rx.recv_timeout(timeout).ok()
+        let sig = self.rx.recv_timeout(timeout).ok()?;
+        self.dirty.store(false, Ordering::Release);
+        Some(sig)
     }
 }
 
@@ -112,13 +120,23 @@ pub fn is_relevant_repo_path(repo_root: &Path, path: &Path) -> bool {
         let Some(second) = comps.next() else {
             return false;
         };
-        let second_str = second.as_os_str().to_string_lossy();
-        if second_str.ends_with(".lock") {
+        if path.extension().is_some_and(|ext| ext == "lock") {
             return false;
         }
+        let second_str = second.as_os_str().to_string_lossy();
         return matches!(
             second_str.as_ref(),
-            "HEAD" | "index" | "refs" | "MERGE_HEAD" | "REBASE_HEAD" | "packed-refs"
+            "HEAD"
+                | "index"
+                | "refs"
+                | "MERGE_HEAD"
+                | "REBASE_HEAD"
+                | "CHERRY_PICK_HEAD"
+                | "REVERT_HEAD"
+                | "BISECT_LOG"
+                | "rebase-merge"
+                | "rebase-apply"
+                | "packed-refs"
         );
     }
 
@@ -146,39 +164,28 @@ mod tests {
     #[test]
     fn filters_high_churn_build_and_git_internal_paths() {
         let root = Path::new("/repo");
-        // Noisy dirs MUST be ignored to keep CPU idle on large repos
-        assert!(!is_relevant_repo_path(
-            root,
-            Path::new("/repo/node_modules/pkg/index.js")
-        ));
-        assert!(!is_relevant_repo_path(
-            root,
-            Path::new("/repo/target/debug/build.o")
-        ));
-        assert!(!is_relevant_repo_path(
-            root,
-            Path::new("/repo/packages/web/.next/cache/chunk.js")
-        ));
-        assert!(!is_relevant_repo_path(
-            root,
-            Path::new("/repo/.git/objects/aa/123456")
-        ));
-        assert!(!is_relevant_repo_path(
-            root,
-            Path::new("/repo/.git/logs/HEAD")
-        ));
-        assert!(!is_relevant_repo_path(
-            root,
-            Path::new("/repo/.git/index.lock")
-        ));
-
-        // Relevant source & Git state paths MUST trigger refresh
-        assert!(is_relevant_repo_path(root, Path::new("/repo/src/main.rs")));
-        assert!(is_relevant_repo_path(root, Path::new("/repo/.git/HEAD")));
-        assert!(is_relevant_repo_path(root, Path::new("/repo/.git/index")));
-        assert!(is_relevant_repo_path(
-            root,
-            Path::new("/repo/.git/refs/heads/main")
-        ));
+        for noisy in [
+            "/repo/node_modules/pkg/index.js",
+            "/repo/target/debug/build.o",
+            "/repo/packages/web/.next/cache/chunk.js",
+            "/repo/.git/objects/aa/123456",
+            "/repo/.git/logs/HEAD",
+            "/repo/.git/index.lock",
+        ] {
+            assert!(!is_relevant_repo_path(root, Path::new(noisy)), "{noisy}");
+        }
+        for relevant in [
+            "/repo/src/main.rs",
+            "/repo/.git/HEAD",
+            "/repo/.git/index",
+            "/repo/.git/refs/heads/main",
+            "/repo/.git/CHERRY_PICK_HEAD",
+            "/repo/.git/rebase-merge/git-rebase-todo",
+        ] {
+            assert!(
+                is_relevant_repo_path(root, Path::new(relevant)),
+                "{relevant}"
+            );
+        }
     }
 }

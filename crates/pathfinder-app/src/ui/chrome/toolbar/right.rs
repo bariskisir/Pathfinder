@@ -31,6 +31,7 @@ pub(super) fn render_right_controls(
         let lbl = cat.t(persp.i18n_key()).to_string();
         div()
             .id(SharedString::from(format!("persp-{:?}", persp)))
+            .debug_selector(move || format!("persp-{:?}", persp))
             .px(px(6.0))
             .py(px(4.0))
             .rounded(px(3.0))
@@ -75,6 +76,7 @@ pub(super) fn render_right_controls(
                 .border_1()
                 .border_color(c.border)
                 .child(persp_btn(Perspective::WorkingTree, IconName::FolderOpen))
+                .child(persp_btn(Perspective::Review, IconName::GitCompareArrows))
                 .child(persp_btn(Perspective::Workflow, IconName::GitBranch))
                 .child(persp_btn(Perspective::LogGraph, IconName::GitGraph)),
         )

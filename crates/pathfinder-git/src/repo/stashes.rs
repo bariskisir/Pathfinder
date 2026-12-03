@@ -7,8 +7,16 @@ impl GitRepository {
     pub fn list_stashes(&self) -> GitResult<Vec<StashEntry>> {
         let fmt = "%gd\x1f%H\x1f%gs\x1f%ci\x1e";
         let out = self.runner.run(
-            &GitCommandSpec::new(&self.root, ["stash", "list", &format!("--format={fmt}")])
-                .silent(),
+            &GitCommandSpec::new(
+                &self.root,
+                [
+                    "--no-optional-locks",
+                    "stash",
+                    "list",
+                    &format!("--format={fmt}"),
+                ],
+            )
+            .silent(),
         )?;
         let raw = out.stdout_lossy();
         let mut stashes = Vec::new();
@@ -60,7 +68,15 @@ impl GitRepository {
         let out = self.runner.run(
             &GitCommandSpec::new(
                 &self.root,
-                ["stash", "show", "-p", "--include-untracked", selector],
+                [
+                    "--no-optional-locks",
+                    "stash",
+                    "show",
+                    "-p",
+                    "--no-ext-diff",
+                    "--include-untracked",
+                    selector,
+                ],
             )
             .silent(),
         )?;

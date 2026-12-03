@@ -1,68 +1,149 @@
-use super::menu_view_panes::pane_visibility_entries;
+use super::menu_view_panes::theme_submenu;
 use super::{MenuEntry, check, item};
 use crate::state::PathFinderApp;
-use pathfinder_core::{DiffViewMode, Perspective, ThemePreference};
+use pathfinder_core::{DiffViewMode, FileFilterSettings};
+
+fn flt_item(
+    id: &'static str,
+    on: bool,
+    label: String,
+    shortcut: String,
+    refresh_full: bool,
+    refresh_fast: bool,
+    toggle: fn(&mut FileFilterSettings),
+) -> MenuEntry {
+    item(
+        id,
+        check(on, label),
+        shortcut,
+        Box::new(move |a, _, cx| {
+            toggle(&mut a.settings.file_filters);
+            a.persist_settings();
+            if refresh_full {
+                a.refresh_active_repo(cx);
+            } else if refresh_fast {
+                a.refresh_active_repo_with_recount(false, cx);
+            } else {
+                cx.notify();
+            }
+        }),
+    )
+}
 
 pub(super) fn build_view_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
-    let cat = &app.catalog;
-    let t = |k: &str| cat.t(k).to_string();
+    let t = |k: &str| app.catalog.t(k).to_string();
     let ff = &app.settings.file_filters;
 
-    let mut out = vec![
+    vec![
         item(
-            "persp-wt",
-            check(
-                app.perspective == Perspective::WorkingTree,
-                t("menu.view.working_tree"),
-            ),
-            "Alt+1",
-            Box::new(|a, _, cx| a.set_perspective(Perspective::WorkingTree, cx)),
+            "prev-change",
+            t("menu.view.prev_change"),
+            "Shift+F6",
+            Box::new(|a, _, cx| a.navigate_diff_change(-1, cx)),
         ),
         item(
-            "persp-wf",
-            check(
-                app.perspective == Perspective::Workflow,
-                t("menu.view.workflow"),
-            ),
-            "Alt+2",
-            Box::new(|a, _, cx| a.set_perspective(Perspective::Workflow, cx)),
-        ),
-        item(
-            "persp-log",
-            check(
-                app.perspective == Perspective::LogGraph,
-                t("menu.view.log_graph"),
-            ),
-            "Alt+3",
-            Box::new(|a, _, cx| a.set_perspective(Perspective::LogGraph, cx)),
+            "next-change",
+            t("menu.view.next_change"),
+            "F6",
+            Box::new(|a, _, cx| a.navigate_diff_change(1, cx)),
         ),
         MenuEntry::Separator,
-    ];
-
-    out.extend(pane_visibility_entries(app, mod_key));
-
-    out.extend([
-        MenuEntry::Separator,
         item(
+            "refresh",
+            t("menu.repo.refresh"),
+            "F5",
+            Box::new(|a, _, cx| a.refresh_active_repo(cx)),
+        ),
+        item(
+            "show-toolbar",
+            check(app.settings.show_toolbar, t("menu.view.show_toolbar")),
+            "",
+            Box::new(|a, _, cx| a.toggle_show_toolbar(cx)),
+        ),
+        MenuEntry::Separator,
+        flt_item(
+            "sep-wt-idx",
+            ff.separate_working_tree_and_index,
+            t("menu.view.separate_wt_index"),
+            String::new(),
+            false,
+            false,
+            |f| f.separate_working_tree_and_index = !f.separate_working_tree_and_index,
+        ),
+        flt_item(
+            "flt-subdirs",
+            ff.recursive_subdirectories,
+            t("menu.view.files_from_subdirs"),
+            format!("{mod_key}+0"),
+            false,
+            false,
+            |f| f.recursive_subdirectories = !f.recursive_subdirectories,
+        ),
+        MenuEntry::Separator,
+        flt_item(
             "flt-unchanged",
-            check(ff.show_unchanged, t("menu.view.show_unchanged")),
-            "",
-            Box::new(|a, _, cx| {
-                a.settings.file_filters.show_unchanged = !a.settings.file_filters.show_unchanged;
-                a.persist_settings();
-                a.refresh_active_repo(cx);
-            }),
+            ff.show_unchanged,
+            t("menu.view.show_unchanged"),
+            format!("{mod_key}+1"),
+            true,
+            false,
+            |f| f.show_unchanged = !f.show_unchanged,
         ),
-        item(
+        flt_item(
+            "flt-untracked",
+            ff.show_untracked,
+            t("menu.view.show_untracked"),
+            format!("{mod_key}+2"),
+            false,
+            false,
+            |f| f.show_untracked = !f.show_untracked,
+        ),
+        flt_item(
             "flt-ignored",
-            check(ff.show_ignored, t("menu.view.show_ignored")),
-            "",
-            Box::new(|a, _, cx| {
-                a.settings.file_filters.show_ignored = !a.settings.file_filters.show_ignored;
-                a.persist_settings();
-                a.refresh_active_repo_with_recount(false, cx);
-            }),
+            ff.show_ignored,
+            t("menu.view.show_ignored"),
+            format!("{mod_key}+3"),
+            false,
+            true,
+            |f| f.show_ignored = !f.show_ignored,
         ),
+        flt_item(
+            "flt-assume",
+            ff.show_assume_unchanged,
+            t("menu.view.show_assume_unchanged"),
+            format!("{mod_key}+4"),
+            false,
+            true,
+            |f| f.show_assume_unchanged = !f.show_assume_unchanged,
+        ),
+        flt_item(
+            "flt-skipped",
+            ff.show_skipped,
+            t("menu.view.show_skipped"),
+            format!("{mod_key}+5"),
+            false,
+            true,
+            |f| f.show_skipped = !f.show_skipped,
+        ),
+        flt_item(
+            "flt-renames",
+            ff.show_rename_sources,
+            t("menu.view.show_rename_sources"),
+            format!("{mod_key}+6"),
+            false,
+            false,
+            |f| f.show_rename_sources = !f.show_rename_sources,
+        ),
+        flt_item(
+            "flt-submodules",
+            ff.show_submodules,
+            t("menu.view.show_submodules"),
+            format!("{mod_key}+7"),
+            false,
+            false,
+            |f| f.show_submodules = !f.show_submodules,
+        ),
+        MenuEntry::Separator,
         item(
             "diff-split",
             check(
@@ -91,46 +172,6 @@ pub(super) fn build_view_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEnt
             "",
             Box::new(|a, _, cx| a.toggle_diff_word_wrap(cx)),
         ),
-        MenuEntry::Separator,
-        item(
-            "theme-sys",
-            check(
-                app.settings.theme == ThemePreference::System,
-                t("menu.view.theme_system"),
-            ),
-            "",
-            Box::new(|a, w, cx| a.set_theme_preference(ThemePreference::System, Some(w), cx)),
-        ),
-        item(
-            "theme-dark",
-            check(
-                app.settings.theme == ThemePreference::Dark,
-                t("menu.view.theme_dark"),
-            ),
-            "",
-            Box::new(|a, w, cx| a.set_theme_preference(ThemePreference::Dark, Some(w), cx)),
-        ),
-        item(
-            "theme-light",
-            check(
-                app.settings.theme == ThemePreference::Light,
-                t("menu.view.theme_light"),
-            ),
-            "",
-            Box::new(|a, w, cx| a.set_theme_preference(ThemePreference::Light, Some(w), cx)),
-        ),
-        MenuEntry::Separator,
-        item(
-            "reset-layout",
-            t("menu.view.reset_layout"),
-            "",
-            Box::new(|a, _, cx| {
-                a.settings.reset_layout();
-                a.persist_settings();
-                cx.notify();
-            }),
-        ),
-    ]);
-
-    out
+        theme_submenu(app),
+    ]
 }

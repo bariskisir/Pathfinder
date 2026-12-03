@@ -23,6 +23,9 @@ gpui-kit.workspace = true
 chrono.workspace = true
 rfd.workspace = true
 
+[target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = "0.6"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui-kit = { workspace = true, features = ["x11"] }
 

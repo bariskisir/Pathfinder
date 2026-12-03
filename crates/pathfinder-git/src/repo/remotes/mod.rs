@@ -12,16 +12,16 @@ impl GitRepository {
         let mut map: std::collections::BTreeMap<String, (String, String)> =
             std::collections::BTreeMap::new();
         for line in out.stdout_lossy().lines() {
-            let parts: Vec<&str> = line.split_whitespace().collect();
-            if parts.len() >= 3 {
-                let entry = map
-                    .entry(parts[0].to_string())
-                    .or_insert_with(|| (String::new(), String::new()));
-                if parts[2] == "(fetch)" {
-                    entry.0 = parts[1].to_string();
-                } else if parts[2] == "(push)" {
-                    entry.1 = parts[1].to_string();
-                }
+            let Some((name, rest)) = line.split_once('\t') else {
+                continue;
+            };
+            let entry = map
+                .entry(name.to_string())
+                .or_insert_with(|| (String::new(), String::new()));
+            if let Some(url) = rest.strip_suffix(" (fetch)") {
+                entry.0 = url.to_string();
+            } else if let Some(url) = rest.strip_suffix(" (push)") {
+                entry.1 = url.to_string();
             }
         }
         Ok(map

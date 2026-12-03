@@ -1,5 +1,5 @@
 use super::meta::blame_row_meta;
-use crate::state::{ActiveSpecialView, ContextMenuTarget, PathFinderApp};
+use crate::state::{ActiveSpecialView, ContextMenuTarget, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::syntax_token_color;
 use gpui_kit::{
@@ -16,11 +16,13 @@ pub(super) fn render_blame_row(
     lines: &[BlameLine],
     idx: usize,
     is_sel: bool,
+    is_highlighted: bool,
     path_for_syntax: &str,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let bg = color_to_hsla(p.editor_bg);
+    let hl_bg = color_to_hsla(p.diff_inserted_line_bg);
     let fg = color_to_hsla(p.editor_fg);
     let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
@@ -87,10 +89,18 @@ pub(super) fn render_blame_row(
         .when(is_run_start && idx > 0, |el| {
             el.border_t_1().border_color(border)
         })
-        .bg(if is_sel { sel_bg } else { bg })
+        .bg(if is_sel {
+            sel_bg
+        } else if is_highlighted {
+            hl_bg
+        } else {
+            bg
+        })
         .text_color(if is_sel { sel_fg } else { fg })
         .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
-        .on_click(cx.listener(move |this, evt: &ClickEvent, _, cx| {
+        .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
+            this.special_view_focus = SplitFocusArea::Code;
+            w.focus(&this.focus_handle, cx);
             if let Some(tab) = this.active_tab_mut()
                 && let ActiveSpecialView::Blame { selected_line, .. } = &mut tab.special_view
             {

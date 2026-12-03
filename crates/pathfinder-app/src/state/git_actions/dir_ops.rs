@@ -38,7 +38,9 @@ impl PathFinderApp {
                     .entries
                     .iter()
                     .filter(|e| {
-                        !e.is_unchanged() && (prefix.is_empty() || e.path.starts_with(&prefix))
+                        !e.is_unchanged()
+                            && !e.is_ignored()
+                            && (prefix.is_empty() || e.path.starts_with(&prefix))
                     })
                     .map(|e| e.path.clone())
                     .collect()

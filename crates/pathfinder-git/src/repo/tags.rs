@@ -9,6 +9,7 @@ impl GitRepository {
             &GitCommandSpec::new(
                 &self.root,
                 [
+                    "--no-optional-locks",
                     "for-each-ref",
                     "--sort=-creatordate",
                     &format!("--format={fmt}"),

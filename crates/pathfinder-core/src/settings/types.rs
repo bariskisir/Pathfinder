@@ -7,6 +7,7 @@ use std::path::PathBuf;
 pub enum Perspective {
     #[default]
     WorkingTree,
+    Review,
     #[serde(alias = "standard")]
     Workflow,
     LogGraph,
@@ -16,6 +17,7 @@ impl Perspective {
     pub fn label(self) -> &'static str {
         match self {
             Perspective::WorkingTree => "Working Tree",
+            Perspective::Review => "Review",
             Perspective::Workflow => "Workflow",
             Perspective::LogGraph => "Log Graph",
         }
@@ -24,6 +26,7 @@ impl Perspective {
     pub fn i18n_key(self) -> &'static str {
         match self {
             Perspective::WorkingTree => "perspective.working_tree",
+            Perspective::Review => "perspective.review",
             Perspective::Workflow => "perspective.workflow",
             Perspective::LogGraph => "perspective.log_graph",
         }
@@ -55,6 +58,10 @@ pub struct FileFilterSettings {
     pub show_untracked: bool,
     pub recursive_subdirectories: bool,
     pub show_submodules: bool,
+    pub show_assume_unchanged: bool,
+    pub show_skipped: bool,
+    pub show_rename_sources: bool,
+    pub separate_working_tree_and_index: bool,
 }
 
 impl Default for FileFilterSettings {
@@ -65,6 +72,32 @@ impl Default for FileFilterSettings {
             show_untracked: true,
             recursive_subdirectories: true,
             show_submodules: true,
+            show_assume_unchanged: false,
+            show_skipped: false,
+            show_rename_sources: false,
+            separate_working_tree_and_index: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ToolbarGroupsVisibility {
+    pub sync: bool,
+    pub commit: bool,
+    pub stash: bool,
+    pub inspect: bool,
+    pub branch: bool,
+}
+
+impl Default for ToolbarGroupsVisibility {
+    fn default() -> Self {
+        Self {
+            sync: true,
+            commit: true,
+            stash: true,
+            inspect: true,
+            branch: true,
         }
     }
 }

@@ -83,7 +83,11 @@ pub fn apply_theme_with_system_hint(
     };
 
     // Step 1: Switch gpui-component's mode (loads matching syntax highlight & base appearance).
-    Theme::change(gpui_mode, window, cx);
+    let mut window = window;
+    Theme::change(gpui_mode, window.as_deref_mut(), cx);
+    if let Some(w) = window.as_deref() {
+        crate::native_titlebar::sync_native_window_titlebar(w, &palette);
+    }
 
     // Step 2: Apply PathFinder Dark / Light tokens cleanly via Theme::update.
     let p = palette.clone();

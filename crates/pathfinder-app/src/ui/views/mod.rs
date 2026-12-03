@@ -1,7 +1,9 @@
 pub mod blame;
+pub(crate) mod code_editor_pane;
 mod common;
 mod compare;
 pub(crate) mod conflict_solver;
+pub(crate) mod diff_gutter;
 pub(crate) mod file_compare;
 mod file_history;
 mod grep_search;
@@ -10,16 +12,18 @@ mod interactive_rebase;
 mod log_graph;
 pub mod overview_ruler;
 mod reflog;
+pub(crate) mod split_diff;
 mod styled_code;
 mod workflow;
+pub(crate) mod wrap;
 
-pub(crate) use common::{
-    display_char_len, pill_btn, special_header, toggle_pill_btn, truncate_header_path,
-    wrapped_line_height,
-};
+pub(crate) use common::{pill_btn, special_header, toggle_pill_btn, truncate_header_path};
 pub use log_graph::render_log_graph_perspective;
 pub(crate) use styled_code::render_styled_code_text;
 pub use workflow::render_workflow_perspective;
+pub(crate) use wrap::{
+    display_char_len, estimate_split_cols, wrapped_line_height, wrapped_text_height,
+};
 
 use crate::state::{ActiveSpecialView, PathFinderApp};
 use gpui_kit::{Context, IntoElement, Window};
@@ -28,9 +32,41 @@ use gpui_kit::{Context, IntoElement, Window};
 /// Blame, File History, Grep Search, Interactive Rebase, Reflog, Compare Refs).
 pub fn render_special_view(
     app: &mut PathFinderApp,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) -> Option<gpui_kit::AnyElement> {
+    let sync_conflict = app.conflict_manual_edit && !app.conflict_editor_synced;
+    let mut synced_editor_text: Option<(String, bool)> = None;
+    if let Some(tab) = app.active_tab_mut() {
+        match &mut tab.special_view {
+            ActiveSpecialView::FileCompare {
+                right_content,
+                editing_right,
+                editor_synced,
+                ..
+            } if *editing_right && !*editor_synced => {
+                *editor_synced = true;
+                synced_editor_text = Some((right_content.clone(), false));
+            }
+            ActiveSpecialView::ConflictSolver(doc) if sync_conflict => {
+                synced_editor_text = Some((doc.render_merged_result(), true));
+            }
+            _ => {}
+        }
+    }
+    if let Some((text, is_conflict)) = synced_editor_text {
+        if is_conflict {
+            app.conflict_editor_synced = true;
+            app.code_editor_input
+                .update(cx, |s, cx| s.set_value(text, window, cx));
+        } else {
+            app.syncing_fc_editor = true;
+            app.code_editor_input
+                .update(cx, |s, cx| s.set_value(text, window, cx));
+            app.syncing_fc_editor = false;
+            app.load_inline_line_at(0, 0, true, window, cx);
+        }
+    }
     let view = app.active_tab()?.special_view.clone();
     match view {
         ActiveSpecialView::None => None,
@@ -45,6 +81,8 @@ pub fn render_special_view(
             current_change_idx,
             compact,
             word_wrap,
+            editing_right,
+            editor_synced: _,
             overview_ruler,
         } => Some(
             file_compare::render_file_compare_view(
@@ -60,6 +98,7 @@ pub fn render_special_view(
                     current_change_idx,
                     compact,
                     word_wrap,
+                    editing_right,
                     overview_ruler,
                 },
                 cx,
@@ -83,9 +122,19 @@ pub fn render_special_view(
             lines,
             selected_line,
             tracked_files,
+            file_commits,
         } => Some(
-            blame::render_blame_view(app, path, revision, lines, selected_line, tracked_files, cx)
-                .into_any_element(),
+            blame::render_blame_view(
+                app,
+                path,
+                revision,
+                lines,
+                selected_line,
+                tracked_files,
+                file_commits,
+                cx,
+            )
+            .into_any_element(),
         ),
         ActiveSpecialView::FileHistory {
             path,

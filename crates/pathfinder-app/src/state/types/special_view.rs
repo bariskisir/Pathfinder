@@ -5,6 +5,14 @@ use pathfinder_git::{
 };
 use std::rc::Rc;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BlameHighlightMode {
+    #[default]
+    Off,
+    Commit,
+    ChangesSince,
+}
+
 #[derive(Debug, Clone)]
 pub enum ActiveSpecialView {
     None,
@@ -19,6 +27,8 @@ pub enum ActiveSpecialView {
         current_change_idx: usize,
         compact: bool,
         word_wrap: bool,
+        editing_right: bool,
+        editor_synced: bool,
         overview_ruler: Rc<OverviewRulerModel>,
     },
     ConflictSolver(ConflictDocument),
@@ -34,6 +44,7 @@ pub enum ActiveSpecialView {
         lines: Rc<Vec<BlameLine>>,
         selected_line: Option<usize>,
         tracked_files: Rc<Vec<String>>,
+        file_commits: Rc<Vec<CommitEntry>>,
     },
     FileHistory {
         path: String,

@@ -3,6 +3,10 @@ mod conflict_actions;
 mod conflict_solver;
 mod file_compare;
 mod file_compare_actions;
+mod file_compare_block_actions;
+mod file_compare_edit;
+mod file_compare_inline;
+mod file_compare_inline_keys;
 mod file_compare_nav;
 mod file_compare_reload;
 mod file_history;
@@ -53,6 +57,8 @@ impl PathFinderApp {
     }
 
     pub fn close_special_view(&mut self, cx: &mut Context<Self>) {
+        self.hovered_gutter_block = None;
+        self.file_compare_editing_line = None;
         self.conflict_overview_ruler = Rc::new(OverviewRulerModel::default());
         if let Some(tab) = self.active_tab_mut() {
             tab.special_view = ActiveSpecialView::None;

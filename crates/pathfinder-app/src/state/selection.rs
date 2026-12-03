@@ -23,6 +23,7 @@ impl PathFinderApp {
     }
 
     pub fn select_file(&mut self, path: String, multi: bool, cx: &mut Context<Self>) {
+        self.hovered_gutter_block = None;
         let mut root_opt = None;
         if let Some(tab) = self.active_tab_mut() {
             root_opt = Some(tab.repo.root().to_path_buf());
@@ -115,7 +116,7 @@ impl PathFinderApp {
             return;
         }
         let wt_files_visible = match self.perspective {
-            Perspective::WorkingTree => true,
+            Perspective::WorkingTree | Perspective::Review => true,
             Perspective::Workflow => self
                 .active_tab()
                 .is_some_and(|t| t.workflow_show_working_tree),

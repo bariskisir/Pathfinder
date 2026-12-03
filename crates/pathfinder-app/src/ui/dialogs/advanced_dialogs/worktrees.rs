@@ -1,12 +1,18 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, AsyncSuccessCallback, PathFinderApp, ToastKind};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{modal_field, modal_path_field, primary_btn, secondary_btn};
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    AnyWindowHandle, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
 use pathfinder_core::PathFinderPalette;
 use std::path::PathBuf;
+
+fn reload_worktrees_cb(wh: AnyWindowHandle) -> Option<AsyncSuccessCallback> {
+    Some(Box::new(move |app, cx| {
+        app.defer_in_window(wh, |a, w, cx| a.open_worktrees_modal(w, cx), cx);
+    }))
+}
 
 pub(super) fn render_worktrees_manager(
     app: &mut PathFinderApp,
@@ -70,14 +76,16 @@ pub(super) fn render_worktrees_manager(
                                     .id(SharedString::from(format!("wt-rm-{i}")))
                                     .cursor_pointer()
                                     .text_color(err_fg)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                    .on_click(cx.listener(move |this, _, w, cx| {
                                         let p = p_rm.clone();
+                                        let wh = w.window_handle();
                                         let busy = this.t("busy.removing_worktree").to_string();
                                         let ok = this.t("toast.removed_worktree").to_string();
-                                        this.run_async_git_op(
+                                        this.run_async_git_op_with_callback(
                                             busy,
                                             ok,
                                             move |repo| repo.remove_worktree(&p, false),
+                                            reload_worktrees_cb(wh),
                                             cx,
                                         );
                                     }))
@@ -122,10 +130,17 @@ pub(super) fn render_worktrees_manager(
                         t("worktrees.prune_stale"),
                         p,
                         cx,
-                        Box::new(|a, _, cx| {
+                        Box::new(|a, w, cx| {
+                            let wh = w.window_handle();
                             let busy = a.t("busy.pruning_worktrees").to_string();
                             let ok = a.t("toast.pruned_worktrees").to_string();
-                            a.run_async_git_op(busy, ok, |repo| repo.prune_worktrees(), cx);
+                            a.run_async_git_op_with_callback(
+                                busy,
+                                ok,
+                                |repo| repo.prune_worktrees(),
+                                reload_worktrees_cb(wh),
+                                cx,
+                            );
                         }),
                     ))
                     .child(
@@ -147,7 +162,7 @@ pub(super) fn render_worktrees_manager(
                                 t("worktrees.add_btn"),
                                 p,
                                 cx,
-                                Box::new(|a, _, cx| {
+                                Box::new(|a, w, cx| {
                                     let raw = a.modal_input_1.read(cx).value().trim().to_string();
                                     let base = a.modal_input_3.read(cx).value().trim().to_string();
                                     if raw.is_empty() || base.is_empty() {
@@ -159,12 +174,14 @@ pub(super) fn render_worktrees_manager(
                                     let new_br =
                                         a.modal_input_2.read(cx).value().trim().to_string();
                                     let nb = (!new_br.is_empty()).then_some(new_br);
+                                    let wh = w.window_handle();
                                     let busy = a.t("busy.adding_worktree").to_string();
                                     let ok = a.t("toast.added_worktree").to_string();
-                                    a.run_async_git_op(
+                                    a.run_async_git_op_with_callback(
                                         busy,
                                         ok,
                                         move |repo| repo.add_worktree(&path, &base, nb.as_deref()),
+                                        reload_worktrees_cb(wh),
                                         cx,
                                     );
                                 }),

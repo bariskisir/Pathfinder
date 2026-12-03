@@ -3,11 +3,40 @@ use gpui_kit::{AsyncApp, Context, WeakEntity};
 use pathfinder_git::{GitError, GitRepository, PushOptions};
 
 impl PathFinderApp {
+    /// Builds default push options: auto-publishes local branches without an upstream
+    /// using `--set-upstream <remote> <branch>` when a remote is configured.
+    pub fn default_push_options(&self) -> PushOptions {
+        let Some(tab) = self.active_tab() else {
+            return PushOptions::default();
+        };
+        if tab.status.branch.upstream.is_none()
+            && let Some(branch) = tab.status.branch.head_name.clone()
+            && let Some(remote) = tab
+                .remotes
+                .iter()
+                .find(|r| r.name == "origin")
+                .or_else(|| tab.remotes.first())
+                .map(|r| r.name.clone())
+        {
+            return PushOptions {
+                remote: Some(remote),
+                refspec: Some(branch),
+                set_upstream: true,
+                ..Default::default()
+            };
+        }
+        PushOptions::default()
+    }
+
     pub fn push_default(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             return;
         };
+        let opts = self.default_push_options();
+        let err_remote = opts.remote.clone();
+        let err_refspec = opts.refspec.clone();
+        let err_set_up = opts.set_upstream;
         let busy = self.t("busy.pushing").to_string();
         let ok_msg = self.t("toast.pushed").to_string();
         self.begin_job(busy, cx);
@@ -16,7 +45,7 @@ impl PathFinderApp {
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
                 let res = cx
                     .background_executor()
-                    .spawn(async move { repo.push(&PushOptions::default()) })
+                    .spawn(async move { repo.push(&opts) })
                     .await;
                 let _ = this.update(cx, |app, cx| {
                     app.end_job(cx);
@@ -27,7 +56,14 @@ impl PathFinderApp {
                         }
                         Err(err) => {
                             app.refresh_active_repo_with_recount(false, cx);
-                            app.handle_push_error(None, None, false, false, &err, cx);
+                            app.handle_push_error(
+                                err_remote,
+                                err_refspec,
+                                err_set_up,
+                                false,
+                                &err,
+                                cx,
+                            );
                         }
                     }
                 });
@@ -89,7 +125,7 @@ impl PathFinderApp {
         }
     }
 
-    fn open_force_push_confirm(
+    pub(crate) fn open_force_push_confirm(
         &mut self,
         remote: Option<String>,
         refspec: Option<String>,

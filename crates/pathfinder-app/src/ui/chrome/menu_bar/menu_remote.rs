@@ -1,19 +1,51 @@
+use super::menu_remote_sub::{
+    open_pull_options_modal, open_push_up_to_modal, submodule_submenu, subtree_submenu,
+};
 use super::{MenuEntry, item};
 use crate::state::{ActiveModal, PathFinderApp};
-use pathfinder_git::PullMode;
 
 pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
-    let cat = &app.catalog;
-    let t = |k: &str| cat.t(k).to_string();
+    let t = |k: &str| app.catalog.t(k).to_string();
 
     vec![
+        item(
+            "pull-dlg",
+            t("menu.remote.pull_options"),
+            format!("{mod_key}+P"),
+            Box::new(open_pull_options_modal),
+        ),
+        item(
+            "fetch-cur",
+            t("menu.remote.fetch_single"),
+            "",
+            Box::new(|a, _, cx| {
+                let prune = a.settings.fetch_prune;
+                let tags = a.settings.fetch_tags;
+                let remote = a
+                    .active_tab()
+                    .and_then(|tab| {
+                        tab.remotes
+                            .iter()
+                            .find(|r| r.name == "origin")
+                            .or_else(|| tab.remotes.first())
+                            .map(|r| r.name.clone())
+                    })
+                    .unwrap_or_else(|| "origin".to_string());
+                a.fetch_with_options(Some(remote), false, prune, tags, cx);
+            }),
+        ),
+        item(
+            "fetch",
+            t("menu.remote.fetch_all"),
+            format!("{mod_key}+Shift+F"),
+            Box::new(|a, _, cx| a.fetch_all(cx)),
+        ),
         item(
             "fetch-dlg",
             t("menu.remote.fetch_options"),
             "",
             Box::new(|a, w, cx| {
-                let prune = a.settings.fetch_prune;
-                let tags = a.settings.fetch_tags;
+                let (prune, tags) = (a.settings.fetch_prune, a.settings.fetch_tags);
                 a.open_modal_with_defaults(
                     ActiveModal::FetchOptions {
                         all_remotes: true,
@@ -28,56 +60,12 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
                 );
             }),
         ),
-        item(
-            "fetch",
-            t("menu.remote.fetch"),
-            format!("{mod_key}+Shift+F"),
-            Box::new(|a, _, cx| a.fetch_all(cx)),
-        ),
         MenuEntry::Separator,
         item(
-            "pull-dlg",
-            t("menu.remote.pull_options"),
-            format!("{mod_key}+P"),
-            Box::new(|a, w, cx| {
-                let br = a
-                    .active_tab()
-                    .and_then(|tab| tab.status.branch.head_name.clone())
-                    .unwrap_or_default();
-                let mode = a.default_pull_mode();
-                let autostash = a.settings.pull_autostash;
-                let prune = a.settings.fetch_prune;
-                a.open_modal_with_defaults(
-                    ActiveModal::PullOptions {
-                        mode,
-                        autostash,
-                        prune,
-                    },
-                    ("Remote", ""),
-                    ("Branch", &br),
-                    ("", ""),
-                    w,
-                    cx,
-                );
-            }),
-        ),
-        item(
-            "pull-merge",
-            t("menu.remote.pull_merge"),
-            "",
-            Box::new(|a, _, cx| a.pull_default(Some(PullMode::Merge), cx)),
-        ),
-        item(
-            "pull-rebase",
-            t("menu.remote.pull_rebase"),
-            "",
-            Box::new(|a, _, cx| a.pull_default(Some(PullMode::Rebase), cx)),
-        ),
-        item(
-            "pull-ff",
-            t("menu.remote.pull_ff"),
-            "",
-            Box::new(|a, _, cx| a.pull_default(Some(PullMode::FastForwardOnly), cx)),
+            "sync",
+            t("menu.remote.sync"),
+            format!("{mod_key}+Shift+U"),
+            Box::new(|a, _, cx| a.sync_repo(cx)),
         ),
         MenuEntry::Separator,
         item(
@@ -110,15 +98,46 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             }),
         ),
         item(
-            "sync",
-            t("menu.remote.sync"),
-            format!("{mod_key}+Shift+U"),
-            Box::new(|a, _, cx| a.sync_repo(cx)),
+            "push-up-to",
+            t("menu.remote.push_up_to"),
+            "",
+            Box::new(open_push_up_to_modal),
         ),
         MenuEntry::Separator,
         item(
-            "remotes",
+            "remote-add",
+            t("menu.remote.add"),
+            "",
+            Box::new(|a, w, cx| a.open_manage_remotes_modal(w, cx)),
+        ),
+        item(
+            "remote-manage",
             t("menu.remote.manage"),
+            "",
+            Box::new(|a, w, cx| a.open_manage_remotes_modal(w, cx)),
+        ),
+        MenuEntry::Separator,
+        submodule_submenu(app),
+        subtree_submenu(app),
+        MenuEntry::Separator,
+        item(
+            "set-depth",
+            t("menu.remote.set_depth"),
+            "",
+            Box::new(|a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::SetShallowDepth,
+                    ("Remote", "origin"),
+                    ("Depth", "50"),
+                    ("", ""),
+                    w,
+                    cx,
+                );
+            }),
+        ),
+        item(
+            "remote-props",
+            t("menu.remote.properties"),
             "",
             Box::new(|a, w, cx| a.open_manage_remotes_modal(w, cx)),
         ),

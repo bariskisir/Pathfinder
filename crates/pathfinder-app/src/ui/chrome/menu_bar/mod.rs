@@ -2,15 +2,21 @@ mod dropdown;
 mod dropdown_scroll;
 mod entries;
 mod menu_branch;
+mod menu_branch_commit;
 mod menu_branch_gitflow;
-mod menu_edit_window_help;
+mod menu_branch_rebase_bisect;
+mod menu_edit;
 mod menu_local;
-mod menu_local_files;
+mod menu_local_lfs;
+mod menu_local_sub;
 mod menu_query_tools;
 mod menu_remote;
+mod menu_remote_sub;
 mod menu_repo;
 mod menu_view;
 mod menu_view_panes;
+mod menu_window_help;
+mod submenu;
 
 use crate::state::{PathFinderApp, TopMenu};
 use crate::theme_bridge::color_to_hsla;
@@ -34,13 +40,18 @@ pub(super) enum MenuEntry {
         shortcut: String,
         action: AppActionFn,
     },
+    Submenu {
+        id: String,
+        label: String,
+        children: Vec<MenuEntry>,
+    },
     Separator,
 }
 
 impl MenuEntry {
     pub(super) fn height(&self) -> f32 {
         match self {
-            MenuEntry::Item { .. } => MENU_ITEM_HEIGHT,
+            MenuEntry::Item { .. } | MenuEntry::Submenu { .. } => MENU_ITEM_HEIGHT,
             MenuEntry::Separator => MENU_SEP_HEIGHT,
         }
     }
@@ -61,6 +72,18 @@ pub(super) fn item(
         label: label.into(),
         shortcut: shortcut.into(),
         action,
+    }
+}
+
+pub(super) fn submenu(
+    id: impl Into<String>,
+    label: impl Into<String>,
+    children: Vec<MenuEntry>,
+) -> MenuEntry {
+    MenuEntry::Submenu {
+        id: id.into(),
+        label: label.into(),
+        children,
     }
 }
 

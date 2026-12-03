@@ -1,5 +1,5 @@
-use super::{MenuEntry, item};
-use crate::state::{ActiveModal, PathFinderApp};
+use super::{MenuEntry, item, submenu};
+use crate::state::{ActiveModal, PathFinderApp, RepoSettingsTab};
 
 pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
     let cat = &app.catalog;
@@ -28,25 +28,6 @@ pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<M
             }),
         ),
         item(
-            "clone",
-            t("menu.repo.clone"),
-            format!("{mod_key}+Shift+O"),
-            Box::new(|a, w, cx| a.open_clone_wizard(w, cx)),
-        ),
-        item(
-            "scan-repos",
-            t("menu.repo.scan"),
-            "",
-            Box::new(|a, w, cx| a.open_scan_repos_modal(w, cx)),
-        ),
-        MenuEntry::Separator,
-        item(
-            "refresh",
-            t("menu.repo.refresh"),
-            "F5",
-            Box::new(|a, _, cx| a.refresh_active_repo(cx)),
-        ),
-        item(
             "groups",
             t("menu.repo.groups"),
             "",
@@ -62,44 +43,17 @@ pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<M
             }),
         ),
         item(
-            "fetch-all-tabs",
-            t("menu.repo.fetch_all_tabs"),
-            "",
-            Box::new(|a, _, cx| a.fetch_all_open_repos(cx)),
-        ),
-        MenuEntry::Separator,
-        item(
-            "repo-settings",
-            t("menu.repo.settings"),
-            format!("{mod_key}+Alt+,"),
-            Box::new(|a, w, cx| a.open_repo_settings_modal(w, cx)),
+            "clone",
+            t("menu.repo.clone"),
+            format!("{mod_key}+Shift+O"),
+            Box::new(|a, w, cx| a.open_clone_wizard(w, cx)),
         ),
         item(
-            "hooks",
-            t("menu.repo.hooks"),
+            "scan-repos",
+            t("menu.repo.scan"),
             "",
-            Box::new(|a, w, cx| a.open_hooks_manager(w, cx)),
+            Box::new(|a, w, cx| a.open_scan_repos_modal(w, cx)),
         ),
-        item(
-            "sparse",
-            t("menu.repo.sparse"),
-            "",
-            Box::new(|a, w, cx| a.open_sparse_checkout_manager(w, cx)),
-        ),
-        MenuEntry::Separator,
-        item(
-            "explorer",
-            t("menu.repo.explorer"),
-            "",
-            Box::new(|a, _, cx| a.open_in_explorer(cx)),
-        ),
-        item(
-            "terminal",
-            t("menu.repo.terminal"),
-            "",
-            Box::new(|a, _, cx| a.open_in_terminal(cx)),
-        ),
-        MenuEntry::Separator,
         item(
             "close-repo",
             t("menu.repo.close"),
@@ -109,6 +63,66 @@ pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<M
                 a.close_tab(idx, cx);
             }),
         ),
+        MenuEntry::Separator,
+        item(
+            "add-worktree",
+            t("menu.repo.add_worktree"),
+            "",
+            Box::new(|a, w, cx| a.open_worktrees_modal(w, cx)),
+        ),
+        item(
+            "remove-worktree",
+            t("menu.repo.remove_worktree"),
+            "",
+            Box::new(|a, w, cx| a.open_worktrees_modal(w, cx)),
+        ),
+        item(
+            "prune-worktrees",
+            t("menu.repo.prune_worktrees"),
+            "",
+            Box::new(|a, _, cx| a.prune_obsolete_worktrees_async(cx)),
+        ),
+        MenuEntry::Separator,
+        item(
+            "repo-settings",
+            t("menu.repo.settings"),
+            format!("{mod_key}+Alt+,"),
+            Box::new(|a, w, cx| a.open_repo_settings_modal(w, cx)),
+        ),
+        submenu(
+            "edit-git-config",
+            t("menu.repo.edit_git_config"),
+            vec![
+                item(
+                    "cfg-repo",
+                    t("menu.repo.edit_config_repo"),
+                    "",
+                    Box::new(|a, w, cx| {
+                        a.open_repo_settings_tab_modal(RepoSettingsTab::RawConfig, w, cx);
+                    }),
+                ),
+                item(
+                    "cfg-user",
+                    t("menu.repo.edit_config_user"),
+                    "",
+                    Box::new(|a, w, cx| a.open_user_git_config_modal(false, w, cx)),
+                ),
+                MenuEntry::Separator,
+                item(
+                    "hooks",
+                    t("menu.repo.hooks"),
+                    "",
+                    Box::new(|a, w, cx| a.open_hooks_manager(w, cx)),
+                ),
+                item(
+                    "sparse",
+                    t("menu.repo.sparse"),
+                    "",
+                    Box::new(|a, w, cx| a.open_sparse_checkout_manager(w, cx)),
+                ),
+            ],
+        ),
+        MenuEntry::Separator,
         item(
             "close-other-repos",
             t("menu.repo.close_others"),

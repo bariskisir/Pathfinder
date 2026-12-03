@@ -93,3 +93,37 @@ pub fn render_files_pane(
         .child(col_header)
         .child(rows_body)
 }
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn handle_file_row_click(
+    this: &mut PathFinderApp,
+    evt: &gpui_kit::ClickEvent,
+    path: &str,
+    is_conflict: bool,
+    is_staged: bool,
+    is_unstaged: bool,
+    w: &mut Window,
+    cx: &mut Context<PathFinderApp>,
+) {
+    this.focus_pane(crate::state::FocusedPane::Files, w, cx);
+    let mods = evt.modifiers();
+    let (shift, ctrl) = (mods.shift, mods.control || mods.platform);
+    if shift {
+        this.select_file_range(path.to_string(), ctrl, cx);
+    } else {
+        this.select_file(path.to_string(), ctrl, cx);
+    }
+    if evt.click_count() >= 2 && !shift && !ctrl {
+        if is_conflict {
+            this.open_conflict_solver(Some(path.to_string()), cx);
+        } else if this.settings.double_click_stages {
+            if is_staged && !is_unstaged {
+                this.unstage_selected_files(cx);
+            } else {
+                this.stage_selected_files(cx);
+            }
+        } else {
+            this.open_file_compare(Some(path.to_string()), cx);
+        }
+    }
+}

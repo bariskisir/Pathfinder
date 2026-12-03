@@ -14,10 +14,19 @@ impl PathFinderApp {
         {
             return;
         }
-        if self
-            .active_tab()
-            .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
+        if let Some(special) = self.active_tab().map(|t| t.special_view.clone())
+            && !matches!(special, ActiveSpecialView::None)
         {
+            if let ActiveSpecialView::Blame {
+                lines,
+                selected_line: Some(idx),
+                ..
+            } = special
+                && let Some(line) = lines.get(idx)
+                && !line.commit_hash.chars().all(|c| c == '0')
+            {
+                self.inspect_commit_popup(line.commit_hash.clone(), cx);
+            }
             return;
         }
 
@@ -133,7 +142,22 @@ impl PathFinderApp {
                 }
             }
 
-            FocusedPane::Changes => {}
+            FocusedPane::CommitFiles => {
+                if let Some((hash, fidx)) = self.active_tab().and_then(|t| {
+                    t.selected_commit_hash
+                        .clone()
+                        .map(|h| (h, t.selected_commit_file_idx))
+                }) {
+                    self.inspect_commit_popup(hash.clone(), cx);
+                    self.modal = ActiveModal::CommitInspector {
+                        hash,
+                        selected_file_idx: fidx,
+                    };
+                    cx.notify();
+                }
+            }
+
+            FocusedPane::Changes | FocusedPane::CommitDiff => {}
         }
     }
 }

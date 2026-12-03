@@ -16,10 +16,16 @@ pub(super) fn render_cs_pane_cell(
     muted: Hsla,
     word_wrap: bool,
     show_line_numbers: bool,
+    top_border: Option<Hsla>,
+    bottom_border: Option<Hsla>,
     p: &PathFinderPalette,
 ) -> impl IntoElement + use<> {
     let Some((lineno, content)) = line else {
-        return div().size_full().bg(empty_bg);
+        return div()
+            .size_full()
+            .bg(empty_bg)
+            .when_some(top_border, |el, c| el.border_t_2().border_color(c))
+            .when_some(bottom_border, |el, c| el.border_b_2().border_color(c));
     };
 
     let mut cell = div()
@@ -27,7 +33,9 @@ pub(super) fn render_cs_pane_cell(
         .min_w(px(0.0))
         .overflow_hidden()
         .flex()
-        .bg(cell_bg);
+        .bg(cell_bg)
+        .when_some(top_border, |el, c| el.border_t_2().border_color(c))
+        .when_some(bottom_border, |el, c| el.border_b_2().border_color(c));
     cell = if word_wrap {
         cell.items_stretch()
     } else {
@@ -73,13 +81,15 @@ pub(super) fn render_cs_pane_cell(
         )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn three_pane_row(
     id: SharedString,
     row_h: f32,
     bottom_border: Hsla,
-    col_border: Hsla,
     left: impl IntoElement,
+    left_gutter: impl IntoElement,
     mid: impl IntoElement,
+    right_gutter: impl IntoElement,
     right: impl IntoElement,
 ) -> gpui_kit::AnyElement {
     div()
@@ -100,20 +110,18 @@ pub(super) fn three_pane_row(
                 .min_w(px(0.0))
                 .h_full()
                 .overflow_hidden()
-                .border_r_1()
-                .border_color(col_border)
                 .child(left),
         )
+        .child(left_gutter)
         .child(
             div()
                 .flex_1()
                 .min_w(px(0.0))
                 .h_full()
                 .overflow_hidden()
-                .border_r_1()
-                .border_color(col_border)
                 .child(mid),
         )
+        .child(right_gutter)
         .child(
             div()
                 .flex_1()

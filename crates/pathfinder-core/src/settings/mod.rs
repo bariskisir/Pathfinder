@@ -8,7 +8,7 @@ mod tests;
 pub use layout::{LayoutRatios, PaneVisibility, WindowBoundsState};
 pub use types::{
     DefaultPullMode, DiffViewMode, FileFilterSettings, Perspective, RepoBookmark, RepoGroup,
-    UpdateSettings,
+    ToolbarGroupsVisibility, UpdateSettings,
 };
 
 use crate::external_tools::ExternalTool;
@@ -52,6 +52,12 @@ pub struct AppSettings {
     pub commit_subject_limit: usize,
     pub confirm_before_discard: bool,
     pub default_perspective: Perspective,
+    #[serde(default = "default_true")]
+    pub show_toolbar: bool,
+    #[serde(default)]
+    pub toolbar_groups: ToolbarGroupsVisibility,
+    #[serde(default)]
+    pub double_click_stages: bool,
     pub pane_visibility: PaneVisibility,
     pub layout_ratios: LayoutRatios,
     pub file_filters: FileFilterSettings,
@@ -92,6 +98,9 @@ impl Default for AppSettings {
             commit_subject_limit: 72,
             confirm_before_discard: true,
             default_perspective: Perspective::WorkingTree,
+            show_toolbar: true,
+            toolbar_groups: ToolbarGroupsVisibility::default(),
+            double_click_stages: false,
             pane_visibility: PaneVisibility::default(),
             layout_ratios: LayoutRatios::default(),
             file_filters: FileFilterSettings::default(),

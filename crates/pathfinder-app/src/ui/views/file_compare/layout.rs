@@ -1,22 +1,11 @@
 use crate::state::DIFF_HUNK_HEIGHT;
-use crate::ui::views::{display_char_len, wrapped_line_height};
+use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
+use crate::ui::views::split_diff::count_split_blocks;
+use crate::ui::views::{estimate_split_cols, wrapped_text_height};
 use gpui_kit::{Pixels, Size, px, size};
-use pathfinder_git::{DiffLine, DiffLineKind, DiffScope, FileDiff, to_split_rows};
+use pathfinder_git::FileDiff;
 
-const FC_SPLIT_WRAP_COLS: usize = 72;
-
-pub(super) enum FcVirtualRow {
-    HunkHeader {
-        h_idx: usize,
-        header: String,
-        is_untracked_file: bool,
-    },
-    SplitLine {
-        left: Option<DiffLine>,
-        right: Option<DiffLine>,
-        change_id: Option<usize>,
-        row_h: f32,
-    },
+pub(super) enum FcPlainRow {
     PlainSideBySide {
         line_no: u32,
         left_text: Option<String>,
@@ -29,125 +18,27 @@ pub(super) enum FcVirtualRow {
     },
 }
 
-pub(super) struct FileCompareLayout {
-    pub rows: Vec<FcVirtualRow>,
+#[derive(Default)]
+pub(super) struct PlainCompareLayout {
+    pub rows: Vec<FcPlainRow>,
     pub row_sizes: Vec<Size<Pixels>>,
-    pub change_row_indices: Vec<usize>,
 }
 
-impl FileCompareLayout {
-    pub(super) fn empty() -> Self {
-        Self {
-            rows: Vec::new(),
-            row_sizes: Vec::new(),
-            change_row_indices: Vec::new(),
-        }
-    }
-}
-
-/// Builds the synchronized 2-pane virtual row model and exact row index of every
-/// navigable change cluster (works identically in Compact and Full File modes).
-pub(super) fn build_file_compare_layout(
-    file_diff: Option<&FileDiff>,
+/// Builds the synchronized 2-pane row model when left and right have no diff hunks.
+pub(super) fn build_plain_compare_layout(
     left_content: &str,
     right_content: &str,
-    scope: &DiffScope,
     word_wrap: bool,
+    viewport_width: f32,
+    show_line_numbers: bool,
     no_changes_label: &str,
-    truncated_notice: Option<String>,
-) -> FileCompareLayout {
-    let mut rows = Vec::new();
-    let mut row_sizes = Vec::new();
-    let mut change_row_indices = Vec::new();
-
-    if let Some(fd) = file_diff
-        && !fd.hunks.is_empty()
-    {
-        let is_wt = *scope == DiffScope::WorkingTreeVsIndex;
-        let is_untracked = fd.is_new_file && fd.old_path == "/dev/null" && is_wt;
-        let split_rows_all = to_split_rows(fd);
-        let mut next_change_id = 0usize;
-
-        for (h_idx, hunk) in fd.hunks.iter().enumerate() {
-            rows.push(FcVirtualRow::HunkHeader {
-                h_idx,
-                header: hunk.header.clone(),
-                is_untracked_file: is_untracked,
-            });
-            row_sizes.push(size(px(0.0), px(DIFF_HUNK_HEIGHT)));
-
-            let mut in_change_block = false;
-            let mut active_block_id: Option<usize> = None;
-
-            for sr in split_rows_all
-                .iter()
-                .filter(|r| r.hunk_index == h_idx && r.hunk_header.is_none())
-            {
-                let is_diff_row = sr
-                    .left
-                    .as_ref()
-                    .is_some_and(|l| l.kind != DiffLineKind::Context)
-                    || sr
-                        .right
-                        .as_ref()
-                        .is_some_and(|r| r.kind != DiffLineKind::Context);
-
-                if is_diff_row {
-                    if !in_change_block {
-                        let cid = next_change_id;
-                        next_change_id += 1;
-                        change_row_indices.push(rows.len());
-                        active_block_id = Some(cid);
-                        in_change_block = true;
-                    }
-                } else {
-                    in_change_block = false;
-                    active_block_id = None;
-                }
-
-                let left_len = sr
-                    .left
-                    .as_ref()
-                    .map(|l| display_char_len(&l.content))
-                    .unwrap_or(0);
-                let right_len = sr
-                    .right
-                    .as_ref()
-                    .map(|r| display_char_len(&r.content))
-                    .unwrap_or(0);
-                let row_h =
-                    wrapped_line_height(left_len.max(right_len), FC_SPLIT_WRAP_COLS, word_wrap);
-
-                rows.push(FcVirtualRow::SplitLine {
-                    left: sr.left.clone(),
-                    right: sr.right.clone(),
-                    change_id: active_block_id,
-                    row_h,
-                });
-                row_sizes.push(size(px(0.0), px(row_h)));
-            }
-        }
-
-        if let Some(notice) = truncated_notice {
-            rows.push(FcVirtualRow::InfoBanner {
-                text: notice,
-                is_warning: true,
-            });
-            row_sizes.push(size(px(0.0), px(DIFF_HUNK_HEIGHT)));
-        }
-
-        return FileCompareLayout {
-            rows,
-            row_sizes,
-            change_row_indices,
-        };
-    }
-
-    rows.push(FcVirtualRow::InfoBanner {
+) -> PlainCompareLayout {
+    let mut rows = vec![FcPlainRow::InfoBanner {
         text: no_changes_label.to_string(),
         is_warning: false,
-    });
-    row_sizes.push(size(px(0.0), px(DIFF_HUNK_HEIGHT)));
+    }];
+    let mut row_sizes = vec![size(px(0.0), px(DIFF_HUNK_HEIGHT))];
+    let cols = estimate_split_cols(viewport_width, show_line_numbers, 44.0, DIFF_GUTTER_WIDTH);
 
     let left_lines: Vec<&str> = left_content.lines().collect();
     let right_lines: Vec<&str> = right_content.lines().collect();
@@ -159,13 +50,16 @@ pub(super) fn build_file_compare_layout(
         let r = right_lines
             .get(idx)
             .map(|s| s.strip_suffix('\r').unwrap_or(s).to_string());
-        let max_len = l
+        let lh = l
             .as_deref()
-            .map(display_char_len)
-            .unwrap_or(0)
-            .max(r.as_deref().map(display_char_len).unwrap_or(0));
-        let row_h = wrapped_line_height(max_len, FC_SPLIT_WRAP_COLS, word_wrap);
-        rows.push(FcVirtualRow::PlainSideBySide {
+            .map(|s| wrapped_text_height(s, cols, word_wrap))
+            .unwrap_or(19.0);
+        let rh = r
+            .as_deref()
+            .map(|s| wrapped_text_height(s, cols, word_wrap))
+            .unwrap_or(19.0);
+        let row_h = lh.max(rh);
+        rows.push(FcPlainRow::PlainSideBySide {
             line_no: (idx + 1) as u32,
             left_text: l,
             right_text: r,
@@ -173,20 +67,10 @@ pub(super) fn build_file_compare_layout(
         });
         row_sizes.push(size(px(0.0), px(row_h)));
     }
-
-    FileCompareLayout {
-        rows,
-        row_sizes,
-        change_row_indices,
-    }
+    PlainCompareLayout { rows, row_sizes }
 }
 
-/// Computes the exact virtual row index for each change cluster in `FileCompare`
-/// so `Prev Change` / `Next Change` can scroll directly to the active change.
-pub(crate) fn file_compare_change_row_indices(
-    file_diff: Option<&FileDiff>,
-    scope: &DiffScope,
-    word_wrap: bool,
-) -> Vec<usize> {
-    build_file_compare_layout(file_diff, "", "", scope, word_wrap, "", None).change_row_indices
+/// Returns the exact count of navigable zero-gap change blocks in `FileCompare`.
+pub(crate) fn file_compare_change_count(file_diff: Option<&FileDiff>) -> usize {
+    file_diff.map(count_split_blocks).unwrap_or(0)
 }

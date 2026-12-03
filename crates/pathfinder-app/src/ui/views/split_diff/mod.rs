@@ -1,0 +1,78 @@
+mod bezier;
+mod block_push;
+mod builder;
+mod buttons;
+mod cells;
+mod element;
+mod hunk_slice;
+mod model;
+mod palette;
+mod scroll_sync;
+#[cfg(test)]
+mod tests;
+mod viewport_render;
+
+pub(crate) use element::SplitDiffViewport;
+pub(crate) use model::count_split_blocks;
+
+use crate::state::PathFinderApp;
+use gpui_kit::component::VirtualListScrollHandle;
+use gpui_kit::{Context, ElementId, ScrollStrategy};
+use pathfinder_git::{DiffScope, FileDiff};
+use std::cell::Cell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SplitScrollTarget {
+    Top,
+    Hunk(usize),
+    Block(usize),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PendingSplitScroll {
+    pub target: SplitScrollTarget,
+    pub strategy: ScrollStrategy,
+}
+
+#[derive(Clone)]
+pub(crate) struct SplitDiffConfig {
+    pub prefix: &'static str,
+    pub file_path: String,
+    pub scope: DiffScope,
+    pub interactive: bool,
+    pub is_wt: bool,
+    pub is_staged: bool,
+    pub is_file_compare: bool,
+    pub can_edit_right: bool,
+    pub editing_right_line: Option<usize>,
+    pub word_wrap: bool,
+    pub sync_wrap_from_settings: bool,
+    pub active_change_idx: Option<usize>,
+    pub line_no_w: f32,
+}
+
+/// Builds a virtualized zero-gap side-by-side diff viewport with GPU Bezier connectors.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_zero_gap_split_diff(
+    id: impl Into<ElementId>,
+    file_diff: &FileDiff,
+    selected_lines: &HashSet<(usize, usize)>,
+    truncated_notice: Option<String>,
+    cfg: SplitDiffConfig,
+    scroll_handle: VirtualListScrollHandle,
+    pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
+    cx: &mut Context<PathFinderApp>,
+) -> SplitDiffViewport {
+    SplitDiffViewport::new(
+        id.into(),
+        cx.entity().clone(),
+        file_diff.clone(),
+        selected_lines.clone(),
+        truncated_notice,
+        cfg,
+        scroll_handle,
+        pending_scroll,
+    )
+}

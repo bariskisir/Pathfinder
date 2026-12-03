@@ -1,6 +1,10 @@
 mod launcher;
+mod launcher_ext;
 
 pub use launcher::{open_in_file_manager, open_in_terminal, open_url};
+pub use launcher_ext::{
+    open_file_default, open_in_editor, open_in_git_bash, open_in_powershell, reveal_in_file_manager,
+};
 
 use directories::ProjectDirs;
 use std::path::PathBuf;

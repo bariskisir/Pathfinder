@@ -1,33 +1,9 @@
-use crate::state::DIFF_LINE_HEIGHT;
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
     Styled, Window, div, px,
 };
 use pathfinder_core::PathFinderPalette;
-
-/// Visual column count of a line (counting tabs as 4 columns).
-pub(crate) fn display_char_len(s: &str) -> usize {
-    s.chars().map(|c| if c == '\t' { 4 } else { 1 }).sum()
-}
-
-/// Computes dynamic row height for virtualized diff/conflict rows so wrapped lines
-/// never clip or overlap adjacent rows.
-pub(crate) fn wrapped_line_height(char_count: usize, cols_per_line: usize, word_wrap: bool) -> f32 {
-    if !word_wrap {
-        return DIFF_LINE_HEIGHT;
-    }
-    let cols = cols_per_line.max(16);
-    if char_count <= cols {
-        DIFF_LINE_HEIGHT
-    } else {
-        // Reserve ~18% slack because word wrapping breaks at whitespace boundaries
-        // before reaching the exact right margin.
-        let effective_cols = (cols * 82 / 100).max(16);
-        let lines = char_count.div_ceil(effective_cols).clamp(1, 24);
-        (lines as f32) * 18.0 + 4.0
-    }
-}
 
 /// Shortens long relative paths from the left (`…/dir/file.rs`) so header controls never overflow.
 pub(crate) fn truncate_header_path(path: &str, max_chars: usize) -> String {

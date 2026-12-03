@@ -1,3 +1,6 @@
+mod commit_bar;
+mod commit_picker;
+mod line_history;
 mod lines;
 mod meta;
 mod row;
@@ -12,11 +15,12 @@ use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::{pill_btn, special_header};
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px};
-use pathfinder_git::BlameLine;
+use pathfinder_git::{BlameLine, CommitEntry};
 use std::rc::Rc;
 
-/// Blame / Annotate Viewer with a searchable virtualized tracked-file selector
-/// sidebar, virtualized blame lines, and parent-commit history navigation.
+/// Blame / Annotate Viewer with searchable tracked-file sidebar, `View Commit` file history
+/// selector, highlight bar, virtualized blame lines, and bottom `History of current line` panel.
+#[allow(clippy::too_many_arguments)]
 pub fn render_blame_view(
     app: &mut PathFinderApp,
     path: String,
@@ -24,6 +28,7 @@ pub fn render_blame_view(
     lines: Rc<Vec<BlameLine>>,
     selected_line: Option<usize>,
     tracked_files: Rc<Vec<String>>,
+    file_commits: Rc<Vec<CommitEntry>>,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let p = app.palette.clone();
@@ -77,7 +82,43 @@ pub fn render_blame_view(
         .into_any_element();
 
     let files_sidebar = sidebar::render_blame_sidebar(app, &path, &tracked_files, &p, &cat, cx);
-    let lines_body = lines::render_blame_lines(app, &path, lines, &p, &cat, cx);
+    let top_commit_bar = commit_bar::render_blame_commit_bar(
+        app,
+        &path,
+        revision.as_deref(),
+        &file_commits,
+        &p,
+        &cat,
+        cx,
+    );
+    let lines_body = lines::render_blame_lines(
+        app,
+        &path,
+        revision.as_deref(),
+        lines.clone(),
+        file_commits.clone(),
+        &p,
+        &cat,
+        cx,
+    );
+    let bottom_hist = line_history::render_blame_line_history(
+        &path,
+        &lines,
+        selected_line,
+        &file_commits,
+        &p,
+        &cat,
+        cx,
+    );
+
+    let right_panel = div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .overflow_hidden()
+        .when(has_path, |el| el.child(top_commit_bar))
+        .child(div().flex_1().w_full().overflow_hidden().child(lines_body))
+        .when(has_path && !lines.is_empty(), |el| el.child(bottom_hist));
 
     let header_title = if path.is_empty() {
         title
@@ -107,7 +148,7 @@ pub fn render_blame_view(
                             .size_range(px(160.0)..px(480.0))
                             .child(files_sidebar),
                     )
-                    .child(resizable_panel().child(lines_body)),
+                    .child(resizable_panel().child(right_panel)),
             ),
         )
 }

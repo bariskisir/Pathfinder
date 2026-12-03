@@ -1,7 +1,5 @@
 use super::{OverviewMarker, OverviewMarkerKind, OverviewRulerModel};
-use pathfinder_git::{
-    ConflictBlock, ConflictDocument, ConflictResolution, DiffLineKind, FileDiff, to_split_rows,
-};
+use pathfinder_git::{ConflictBlock, ConflictDocument, ConflictResolution, DiffLineKind, FileDiff};
 
 const MAX_OVERVIEW_MARKERS: usize = 160;
 
@@ -63,23 +61,7 @@ fn coalesce_blocks(raw: Vec<RawBlock>, total_rows: usize) -> OverviewRulerModel 
     }
 }
 
-fn push_active(raw: &mut Vec<RawBlock>, active: &mut Option<(usize, usize, usize, bool, bool)>) {
-    if let Some((start_row, end_row, change_idx, has_add, has_del)) = active.take() {
-        let kind = match (has_add, has_del) {
-            (true, false) => OverviewMarkerKind::Added,
-            (false, true) => OverviewMarkerKind::Removed,
-            _ => OverviewMarkerKind::Modified,
-        };
-        raw.push(RawBlock {
-            start_row,
-            end_row,
-            change_idx,
-            kind,
-        });
-    }
-}
-
-/// Precomputes proportional change markers once per `FileDiff` for File Compare.
+/// Precomputes proportional change markers once per `FileDiff` matching zero-gap split blocks 1:1.
 pub fn compute_diff_overview_ruler(file_diff: Option<&FileDiff>) -> OverviewRulerModel {
     let Some(fd) = file_diff else {
         return OverviewRulerModel::default();
@@ -88,50 +70,71 @@ pub fn compute_diff_overview_ruler(file_diff: Option<&FileDiff>) -> OverviewRule
         return OverviewRulerModel::default();
     }
 
-    let split_rows = to_split_rows(fd);
     let mut raw = Vec::new();
     let mut row_cursor = 0usize;
     let mut next_change_idx = 0usize;
 
-    for h_idx in 0..fd.hunks.len() {
-        row_cursor += 1; // HunkHeader row
-        let mut active: Option<(usize, usize, usize, bool, bool)> = None;
-        for sr in split_rows
-            .iter()
-            .filter(|r| r.hunk_index == h_idx && r.hunk_header.is_none())
-        {
-            let has_del = sr
-                .left
-                .as_ref()
-                .is_some_and(|l| l.kind != DiffLineKind::Context);
-            let has_add = sr
-                .right
-                .as_ref()
-                .is_some_and(|r| r.kind != DiffLineKind::Context);
-            if has_del || has_add {
-                match &mut active {
-                    Some(b) => {
-                        b.1 = row_cursor + 1;
-                        b.3 |= has_add;
-                        b.4 |= has_del;
+    for hunk in &fd.hunks {
+        row_cursor += 1; // HunkHeader
+        let (mut i, n) = (0, hunk.lines.len());
+        while i < n {
+            match hunk.lines[i].kind {
+                DiffLineKind::NoNewline => i += 1,
+                DiffLineKind::Context => {
+                    row_cursor += 1;
+                    i += 1;
+                }
+                DiffLineKind::Deletion | DiffLineKind::Addition => {
+                    let (mut dels, mut adds) = (0usize, 0usize);
+                    while i < n
+                        && matches!(
+                            hunk.lines[i].kind,
+                            DiffLineKind::Deletion | DiffLineKind::Addition
+                        )
+                    {
+                        if hunk.lines[i].kind == DiffLineKind::Deletion {
+                            dels += 1;
+                        } else {
+                            adds += 1;
+                        }
+                        i += 1;
                     }
-                    None => {
-                        active = Some((
-                            row_cursor,
-                            row_cursor + 1,
-                            next_change_idx,
-                            has_add,
-                            has_del,
-                        ));
+                    let common = dels.min(adds);
+                    if common > 0 {
+                        raw.push(RawBlock {
+                            start_row: row_cursor,
+                            end_row: row_cursor + common,
+                            change_idx: next_change_idx,
+                            kind: OverviewMarkerKind::Modified,
+                        });
                         next_change_idx += 1;
+                        row_cursor += common;
+                    }
+                    if adds > common {
+                        let span = adds - common;
+                        raw.push(RawBlock {
+                            start_row: row_cursor,
+                            end_row: row_cursor + span,
+                            change_idx: next_change_idx,
+                            kind: OverviewMarkerKind::Added,
+                        });
+                        next_change_idx += 1;
+                        row_cursor += span;
+                    }
+                    if dels > common {
+                        let span = dels - common;
+                        raw.push(RawBlock {
+                            start_row: row_cursor,
+                            end_row: row_cursor + span,
+                            change_idx: next_change_idx,
+                            kind: OverviewMarkerKind::Removed,
+                        });
+                        next_change_idx += 1;
+                        row_cursor += span;
                     }
                 }
-            } else {
-                push_active(&mut raw, &mut active);
             }
-            row_cursor += 1;
         }
-        push_active(&mut raw, &mut active);
     }
     if fd.truncated {
         row_cursor += 1;
@@ -156,7 +159,7 @@ pub fn compute_conflict_overview_ruler(doc: &ConflictDocument) -> OverviewRulerM
                 ..
             } => {
                 let start_row = row_cursor;
-                row_cursor += 1; // ConflictHeader row
+                row_cursor += 1;
                 let merged_len = match resolution {
                     ConflictResolution::Ours => ours_lines.len(),
                     ConflictResolution::Theirs => theirs_lines.len(),

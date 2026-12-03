@@ -7,6 +7,7 @@ mod info_dialogs;
 mod local_dialogs;
 mod message_dialog;
 mod modal_overlay;
+pub(crate) mod palette_dialogs;
 mod preferences;
 mod repo_dialogs;
 mod updater;
@@ -57,6 +58,7 @@ pub fn render_active_modal(
         | ActiveModal::CherryPickOptions { .. }
         | ActiveModal::RevertOptions { .. }
         | ActiveModal::CommitInspector { .. }
+        | ActiveModal::StashInspector { .. }
         | ActiveModal::RebaseReword { .. } => workflow_popups::render(app, modal_kind, &p, cx),
 
         ActiveModal::CloneRepo(_)
@@ -133,6 +135,13 @@ pub fn render_active_modal(
         ActiveModal::MessageDialog { kind, message } => {
             message_dialog::render(app, kind, message, &p, cx)
         }
+
+        ActiveModal::CommandPalette
+        | ActiveModal::FindObject { .. }
+        | ActiveModal::ConfigureToolbar
+        | ActiveModal::SetShallowDepth
+        | ActiveModal::FixCaseChange { .. }
+        | ActiveModal::UserGitConfig { .. } => palette_dialogs::render(app, modal_kind, &p, cx),
 
         ActiveModal::DiagnosticsDialog | ActiveModal::AboutDialog => {
             info_dialogs::render(app, modal_kind, &p, cx)

@@ -1,4 +1,3 @@
-use super::syntax::render_split_cell;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::render_styled_code_text;
@@ -38,7 +37,7 @@ pub(super) fn render_unified_line_row(
         DiffLineKind::Addition => (add_bg, add_gutter, "+", add_word_bg),
         DiffLineKind::Deletion => (del_bg, del_gutter, "-", del_word_bg),
         DiffLineKind::Context => (bg, gpui_kit::transparent_black(), " ", bg),
-        DiffLineKind::NoNewline => (bg, gpui_kit::transparent_black(), "\\", bg),
+        DiffLineKind::NoNewline => (bg, gpui_kit::transparent_black(), " ", bg),
     };
     let old_no = line.old_lineno.map(|n| n.to_string()).unwrap_or_default();
     let new_no = line.new_lineno.map(|n| n.to_string()).unwrap_or_default();
@@ -106,86 +105,5 @@ pub(super) fn render_unified_line_row(
             live_wrap,
             p,
         ))
-        .into_any_element()
-}
-
-#[allow(clippy::too_many_arguments)]
-pub(super) fn render_split_line_row(
-    idx: usize,
-    file_path: &str,
-    left: Option<&DiffLine>,
-    right: Option<&DiffLine>,
-    row_h: f32,
-    live_wrap: bool,
-    show_line_numbers: bool,
-    p: &PathFinderPalette,
-) -> gpui_kit::AnyElement {
-    let bg = color_to_hsla(p.editor_bg);
-    let empty_cell_bg = color_to_hsla(p.sidebar_bg);
-    let fg = color_to_hsla(p.editor_fg);
-    let muted = color_to_hsla(p.muted_fg);
-    let border = color_to_hsla(p.border);
-
-    let left_cell = render_split_cell(
-        file_path,
-        left,
-        true,
-        bg,
-        empty_cell_bg,
-        color_to_hsla(p.diff_removed_line_bg),
-        color_to_hsla(p.diff_removed_word_bg),
-        color_to_hsla(p.gutter_deleted),
-        fg,
-        muted,
-        live_wrap,
-        show_line_numbers,
-        p,
-    );
-    let right_cell = render_split_cell(
-        file_path,
-        right,
-        false,
-        bg,
-        empty_cell_bg,
-        color_to_hsla(p.diff_inserted_line_bg),
-        color_to_hsla(p.diff_inserted_word_bg),
-        color_to_hsla(p.gutter_added),
-        fg,
-        muted,
-        live_wrap,
-        show_line_numbers,
-        p,
-    );
-
-    div()
-        .id(SharedString::from(format!("ds-{idx}")))
-        .h(px(row_h))
-        .w_full()
-        .pr(px(12.0))
-        .overflow_hidden()
-        .flex()
-        .items_stretch()
-        .font_family("Consolas")
-        .text_xs()
-        .border_b_1()
-        .border_color(empty_cell_bg)
-        .child(
-            div()
-                .w_1_2()
-                .min_w(px(0.0))
-                .h_full()
-                .overflow_hidden()
-                .border_r_1()
-                .border_color(border)
-                .child(left_cell),
-        )
-        .child(
-            div()
-                .w_1_2()
-                .min_w(px(0.0))
-                .h_full()
-                .overflow_hidden()
-                .child(right_cell),
-        )
         .into_any_element()
 }

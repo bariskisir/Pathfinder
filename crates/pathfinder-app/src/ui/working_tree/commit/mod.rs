@@ -40,7 +40,11 @@ pub fn render_commit_pane(
         .unwrap_or((0, false, false, false, false));
 
     let msg_val = app.commit_message_input.read(cx).value().to_string();
-    let first_line_len = msg_val.lines().next().map(str::len).unwrap_or(0);
+    let first_line_len = msg_val
+        .lines()
+        .next()
+        .map(|l| l.chars().count())
+        .unwrap_or(0);
     let subject_limit = app.settings.commit_subject_limit.max(20);
     let ruler_color = if first_line_len > subject_limit {
         color_to_hsla(p.warning_fg)

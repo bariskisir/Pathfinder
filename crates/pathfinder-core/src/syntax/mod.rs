@@ -115,4 +115,13 @@ mod tests {
         assert!(is_image_path("assets/photo.JPG"));
         assert!(!is_image_path("src/main.rs"));
     }
+
+    #[test]
+    fn escapes_multibyte_utf8_in_strings_without_panicking() {
+        let toks = highlight_line("src/lib.rs", "let s = \"\\ü\\ş\\ğ\";");
+        assert!(
+            toks.iter()
+                .any(|(k, t)| *k == SyntaxTokenKind::StringLit && t == "\"\\ü\\ş\\ğ\"")
+        );
+    }
 }

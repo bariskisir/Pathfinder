@@ -7,15 +7,15 @@ mod snapshot;
 
 pub(crate) use canvas::paint_graph_lane_cell;
 
-use crate::state::PathFinderApp;
+use crate::state::{FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::{
     render_branches_pane, render_diff_body, render_repositories_pane, wrap_with_optional_output,
 };
 use gpui_kit::component::resizable::{h_resizable, resizable_panel, v_resizable};
 use gpui_kit::{
-    Context, IntoElement, ParentElement, SharedString, Styled, Window, div,
-    prelude::FluentBuilder as _, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString, Styled,
+    Window, div, prelude::FluentBuilder as _, px,
 };
 use pathfinder_git::DiffScope;
 use std::collections::HashSet;
@@ -58,6 +58,7 @@ pub fn render_log_graph_perspective(
         snap.commit_note,
         &snap.commit_files,
         snap.selected_file_idx,
+        app.log_commit_files_scroll.clone(),
         &p,
         &cat,
         cx,
@@ -97,10 +98,19 @@ pub fn render_log_graph_perspective(
         .child(
             resizable_panel().child(
                 div()
+                    .id("lg-commit-diff")
+                    .debug_selector(|| "lg-commit-diff".to_string())
                     .size_full()
                     .bg(bg)
                     .flex()
                     .flex_col()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _, window, cx| {
+                            this.focus_pane(FocusedPane::CommitDiff, window, cx);
+                            cx.notify();
+                        }),
+                    )
                     .when_some(selected_file_actions, |el, bar| el.child(bar))
                     .child(commit_diff_view),
             ),

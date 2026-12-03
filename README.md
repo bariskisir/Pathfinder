@@ -32,9 +32,13 @@
 
 ## Install
 
-1. Download the latest release for your platform from [Releases](https://github.com/bariskisir/pathfinder/releases/latest).
-2. Install or extract the package.
-3. Run **Pathfinder** (uses your system Git installation).
+Download the latest setup package for your platform from [Releases](https://github.com/bariskisir/pathfinder/releases/latest):
+
+- **Windows (`x64`, `arm64`)**: Run `pathfinder-<version>-windows-<arch>-setup.exe`.
+- **macOS (`arm64`, `x64`)**: Open `pathfinder-<version>-macos-<arch>.dmg` and drag **Pathfinder** into **Applications** (`.tar.gz` also provided).
+- **Linux (`x86_64`, `aarch64`)**: Install `pathfinder-<version>-linux-<amd64|arm64>.deb`, run the portable `pathfinder-<version>-linux-<arch>.AppImage`, or extract `.tar.gz` and run `./install.sh`.
+
+Pathfinder uses your system Git installation.
 
 ## Development
 

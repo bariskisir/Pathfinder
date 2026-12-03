@@ -19,7 +19,10 @@ pub(super) fn wrap_modal(
     let card_bg = color_to_hsla(p.widget_bg);
     let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
-    let is_fullscreen = matches!(app.modal, ActiveModal::CommitInspector { .. });
+    let is_fullscreen = matches!(
+        app.modal,
+        ActiveModal::CommitInspector { .. } | ActiveModal::StashInspector { .. }
+    );
     let modal_focus = app.modal_focus_handle.clone();
     let modal_focus_key = modal_focus.clone();
     let editor_bg = color_to_hsla(p.editor_bg);
@@ -126,11 +129,22 @@ pub(super) fn wrap_modal(
             .on_mouse_move(|_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Middle, |_, _, cx| cx.stop_propagation())
-            .on_key_down(move |evt, window, cx| {
-                if evt.keystroke.key == "tab" || modal_focus_key.is_focused(window) {
-                    cx.stop_propagation();
-                }
-            })
+            .on_key_down(
+                cx.listener(move |this, evt: &gpui_kit::KeyDownEvent, window, cx| {
+                    if matches!(
+                        this.modal,
+                        ActiveModal::CommitInspector { .. } | ActiveModal::StashInspector { .. }
+                    ) && !this.is_modal_input_focused(window, cx)
+                        && this.handle_commit_inspector_key(&evt.keystroke.key, cx)
+                    {
+                        cx.stop_propagation();
+                        return;
+                    }
+                    if evt.keystroke.key == "tab" || modal_focus_key.is_focused(window) {
+                        cx.stop_propagation();
+                    }
+                }),
+            )
             .when(!is_fullscreen, |el| {
                 el.on_click(cx.listener(|this, _, _, cx| {
                     this.modal = ActiveModal::None;

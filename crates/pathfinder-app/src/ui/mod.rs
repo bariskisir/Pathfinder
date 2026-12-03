@@ -42,14 +42,20 @@ impl Render for PathFinderApp {
         let root_fg = color_to_hsla(p.editor_fg);
 
         let menu_bar = chrome::render_menu_bar(self, window, cx);
-        let toolbar = chrome::render_toolbar(self, window, cx);
+        let toolbar = self
+            .settings
+            .show_toolbar
+            .then(|| chrome::render_toolbar(self, window, cx));
         let action_banner = chrome::render_action_banner(self, window, cx);
         let bottom_notification = chrome::render_bottom_notification_bar(self, window, cx);
         let status_bar = chrome::render_status_bar(self, window, cx);
         let context_menu_overlay = chrome::render_context_menu(self, window, cx);
         let modal_overlay = dialogs::render_active_modal(self, window, cx);
 
-        let main_workspace: gpui_kit::AnyElement = if self.active_tab().is_none() {
+        let show_welcome = self.active_tab().is_none()
+            && self.settings.recent_repos.is_empty()
+            && self.active_jobs == 0;
+        let main_workspace: gpui_kit::AnyElement = if show_welcome {
             welcome::render_welcome_screen(self, window, cx).into_any_element()
         } else if let Some(special) = views::render_special_view(self, window, cx) {
             special
@@ -58,6 +64,9 @@ impl Render for PathFinderApp {
                 Perspective::WorkingTree => {
                     working_tree::render_working_tree_perspective(self, window, cx)
                         .into_any_element()
+                }
+                Perspective::Review => {
+                    working_tree::render_review_perspective(self, window, cx).into_any_element()
                 }
                 Perspective::Workflow => {
                     views::render_workflow_perspective(self, window, cx).into_any_element()
@@ -87,7 +96,7 @@ impl Render for PathFinderApp {
         let root = root_nav_actions::wire_navigation_actions(root, cx);
 
         root.child(menu_bar)
-            .child(toolbar)
+            .when_some(toolbar, |el, tb| el.child(tb))
             .when_some(action_banner, |el, b| el.child(b))
             .child(
                 div()

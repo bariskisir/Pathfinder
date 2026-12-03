@@ -1,17 +1,20 @@
-use crate::state::{ActiveModal, PathFinderApp};
+use crate::state::{ActiveModal, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, ScrollHandle,
+    SharedString, StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::CommitFileChange;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_files_list(
     hash: &str,
     files: &[CommitFileChange],
     selected_file_idx: usize,
+    is_focused: bool,
+    scroll_handle: ScrollHandle,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -26,16 +29,23 @@ pub(super) fn render_files_list(
 
     let mut flist = div()
         .id("ci-files")
-        .w(px(280.0))
-        .flex_shrink_0()
-        .h_full()
-        .overflow_y_scrollbar()
-        .pr(px(6.0))
-        .border_r_1()
-        .border_color(border)
+        .debug_selector(|| "ci-files".to_string())
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&scroll_handle)
+        .p(px(4.0))
+        .pr(px(12.0))
         .flex()
         .flex_col()
-        .gap(px(2.0));
+        .gap(px(2.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, window, cx| {
+                this.commit_inspector_focus = SplitFocusArea::List;
+                window.focus(&this.modal_focus_handle, cx);
+                cx.notify();
+            }),
+        );
     const MAX_RENDERED_FILES: usize = 500;
     for (i, f) in files.iter().take(MAX_RENDERED_FILES).enumerate() {
         let on = i == selected_file_idx;
@@ -43,6 +53,7 @@ pub(super) fn render_files_list(
         flist = flist.child(
             div()
                 .id(SharedString::from(format!("ci-f-{i}")))
+                .debug_selector(move || format!("ci-f-{i}"))
                 .px(px(6.0))
                 .py(px(3.0))
                 .rounded(px(3.0))
@@ -58,11 +69,18 @@ pub(super) fn render_files_list(
                 })
                 .text_color(if on { sel_fg } else { fg })
                 .hover(move |s| if on { s.bg(sel_bg) } else { s.bg(hover) })
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.commit_inspector_focus = SplitFocusArea::List;
+                    window.focus(&this.modal_focus_handle, cx);
                     this.modal = ActiveModal::CommitInspector {
                         hash: h_sel.clone(),
                         selected_file_idx: i,
                     };
+                    if let Some(tab) = this.active_tab() {
+                        tab.commit_diff_scroll_handle
+                            .base_handle()
+                            .set_offset(gpui_kit::point(px(0.0), px(0.0)));
+                    }
                     this.select_commit_file_async(i, cx);
                 }))
                 .child(
@@ -90,5 +108,20 @@ pub(super) fn render_files_list(
                 )),
         );
     }
-    flist
+    div()
+        .id("ci-files-wrap")
+        .relative()
+        .w(px(280.0))
+        .flex_shrink_0()
+        .h_full()
+        .overflow_hidden()
+        .rounded(px(3.0))
+        .border_1()
+        .border_color(if is_focused {
+            color_to_hsla(p.focus_border)
+        } else {
+            border
+        })
+        .child(flist)
+        .vertical_scrollbar(&scroll_handle)
 }

@@ -52,6 +52,10 @@ pub struct DiffLine {
     pub new_lineno: Option<u32>,
     pub content: String,
     pub inline_spans: Vec<InlineHighlightSpan>,
+    /// True when the source line in Git diff output ended with `\r\n` (CRLF).
+    /// Preserved so partial hunk/line patches apply cleanly on CRLF files.
+    #[serde(default)]
+    pub has_cr: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,4 +104,6 @@ pub struct SplitDiffRow {
     pub hunk_header: Option<String>,
     pub left: Option<DiffLine>,
     pub right: Option<DiffLine>,
+    pub left_line_idx: Option<usize>,
+    pub right_line_idx: Option<usize>,
 }

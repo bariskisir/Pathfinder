@@ -1,6 +1,8 @@
 use crate::state::repo_tab::compute_file_diff;
 use crate::state::{ActiveSpecialView, PathFinderApp, ToastKind};
+use crate::ui::views::file_compare::file_compare_change_count;
 use crate::ui::views::overview_ruler::compute_diff_overview_ruler;
+use crate::ui::views::split_diff::{PendingSplitScroll, SplitScrollTarget};
 use gpui_kit::{AsyncApp, Context, ScrollStrategy, WeakEntity};
 use pathfinder_git::{DiffOptions, DiffScope};
 use std::rc::Rc;
@@ -58,14 +60,15 @@ impl PathFinderApp {
         };
 
         let Some((repo, initial_scope)) = self.active_tab().map(|tab| {
-            let purely_staged = tab
-                .status
-                .entries
-                .iter()
-                .find(|e| e.path == rel_path)
-                .is_some_and(|e| e.is_staged() && !e.is_unstaged());
+            let entry = tab.status.entries.iter().find(|e| e.path == rel_path);
+            let purely_staged = entry.is_some_and(|e| e.is_staged() && !e.is_unstaged());
+            let has_unstaged = entry.is_some_and(|e| e.is_unstaged());
             let scope = if purely_staged {
                 DiffScope::IndexVsHead
+            } else if has_unstaged && tab.diff_scope == DiffScope::WorkingTreeVsHead {
+                DiffScope::WorkingTreeVsHead
+            } else if has_unstaged {
+                DiffScope::WorkingTreeVsIndex
             } else if matches!(
                 tab.diff_scope,
                 DiffScope::WorkingTreeVsIndex
@@ -130,6 +133,14 @@ impl PathFinderApp {
                         file_compare_pane_labels(&effective_scope, &index_lbl, &wt_lbl);
                     let (left_content, right_content) =
                         file_compare_side_contents(&effective_scope, head, index, worktree);
+                    let is_binary = diffs.first().is_some_and(|d| d.is_binary);
+                    let has_changes = !is_binary && file_compare_change_count(diffs.first()) > 0;
+                    let editing_right = !is_binary
+                        && diffs.is_empty()
+                        && matches!(
+                            effective_scope,
+                            DiffScope::WorkingTreeVsIndex | DiffScope::WorkingTreeVsHead
+                        );
                     if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == root) {
                         tab.special_view = ActiveSpecialView::FileCompare {
                             path: rel_path,
@@ -142,11 +153,26 @@ impl PathFinderApp {
                             current_change_idx: 0,
                             compact,
                             word_wrap,
+                            editing_right,
+                            editor_synced: false,
                             overview_ruler: Rc::new(overview_ruler),
                         };
                     }
-                    app.file_compare_scroll_handle
-                        .scroll_to_item(0, ScrollStrategy::Top);
+                    if has_changes {
+                        app.pending_file_compare_scroll
+                            .set(Some(PendingSplitScroll {
+                                target: SplitScrollTarget::Block(0),
+                                strategy: ScrollStrategy::Center,
+                            }));
+                    } else {
+                        app.pending_file_compare_scroll
+                            .set(Some(PendingSplitScroll {
+                                target: SplitScrollTarget::Top,
+                                strategy: ScrollStrategy::Top,
+                            }));
+                        app.file_compare_scroll_handle
+                            .scroll_to_item(0, ScrollStrategy::Top);
+                    }
                     cx.notify();
                 });
             },

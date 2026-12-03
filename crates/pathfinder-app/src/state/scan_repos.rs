@@ -158,6 +158,14 @@ impl PathFinderApp {
         self.menu_scroll_offset = 0;
         self.context_menu = None;
         self.context_menu_scroll_offset = 0;
+        self.commit_inspector_focus = crate::state::SplitFocusArea::List;
+        self.commit_inspector_files_scroll
+            .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
+        if let Some(tab) = self.active_tab() {
+            tab.commit_diff_scroll_handle
+                .base_handle()
+                .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
+        }
         self.modal = ActiveModal::CommitInspector {
             hash: hash.clone(),
             selected_file_idx: 0,

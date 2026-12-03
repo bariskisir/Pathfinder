@@ -11,7 +11,6 @@ impl PathFinderApp {
             return;
         };
         tab.selected_diff_lines.clear();
-        tab.previewing_stash = None;
         let Some(first_file) = tab.selected_files.first().cloned() else {
             tab.current_diffs = Rc::new(Vec::new());
             cx.notify();
@@ -46,7 +45,6 @@ impl PathFinderApp {
                             .tabs
                             .iter_mut()
                             .find(|t| t.repo.root() == canonical_root.as_path())
-                        && tab.previewing_stash.is_none()
                     {
                         tab.diff_scope = resolved_scope;
                         tab.current_diffs = Rc::new(diffs);

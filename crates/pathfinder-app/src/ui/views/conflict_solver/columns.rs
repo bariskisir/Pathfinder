@@ -1,10 +1,11 @@
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
 use crate::ui::views::overview_ruler::OVERVIEW_RULER_WIDTH;
 use gpui_kit::{Hsla, IntoElement, ParentElement, Styled, div, px};
 use pathfinder_core::{Catalog, PathFinderPalette};
 
-fn pane_col_header(title: String, dot: Hsla, fg: Hsla, border: Option<Hsla>) -> impl IntoElement {
-    let mut el = div()
+fn pane_col_header(title: String, dot: Hsla, fg: Hsla) -> impl IntoElement {
+    div()
         .flex_1()
         .min_w(px(0.0))
         .h_full()
@@ -12,26 +13,23 @@ fn pane_col_header(title: String, dot: Hsla, fg: Hsla, border: Option<Hsla>) -> 
         .flex()
         .items_center()
         .gap(px(6.0))
-        .overflow_hidden();
-    if let Some(b) = border {
-        el = el.border_r_1().border_color(b);
-    }
-    el.child(
-        div()
-            .w(px(8.0))
-            .h(px(8.0))
-            .rounded(px(4.0))
-            .flex_shrink_0()
-            .bg(dot),
-    )
-    .child(
-        div()
-            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-            .text_color(fg)
-            .overflow_hidden()
-            .whitespace_nowrap()
-            .child(title),
-    )
+        .overflow_hidden()
+        .child(
+            div()
+                .w(px(8.0))
+                .h(px(8.0))
+                .rounded(px(4.0))
+                .flex_shrink_0()
+                .bg(dot),
+        )
+        .child(
+            div()
+                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .text_color(fg)
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .child(title),
+        )
 }
 
 pub(super) fn render_col_headers(
@@ -65,6 +63,16 @@ pub(super) fn render_col_headers(
         color_to_hsla(p.gutter_added)
     };
 
+    let spacer = |b: Hsla, bg: Hsla| {
+        div()
+            .w(px(DIFF_GUTTER_WIDTH))
+            .h_full()
+            .flex_shrink_0()
+            .border_x_1()
+            .border_color(b)
+            .bg(bg)
+    };
+
     div()
         .h(px(26.0))
         .w_full()
@@ -75,17 +83,9 @@ pub(super) fn render_col_headers(
         .border_b_1()
         .border_color(border)
         .text_xs()
-        .child(pane_col_header(
-            ours_col_title,
-            ours_accent,
-            fg,
-            Some(border),
-        ))
-        .child(pane_col_header(
-            merged_col_title,
-            merged_accent,
-            fg,
-            Some(border),
-        ))
-        .child(pane_col_header(theirs_col_title, theirs_accent, fg, None))
+        .child(pane_col_header(ours_col_title, ours_accent, fg))
+        .child(spacer(border, panel_bg))
+        .child(pane_col_header(merged_col_title, merged_accent, fg))
+        .child(spacer(border, panel_bg))
+        .child(pane_col_header(theirs_col_title, theirs_accent, fg))
 }

@@ -23,24 +23,29 @@ impl FilesystemLocaleSource {
         }
     }
 
-    /// Builds the standard cross-platform search path list for `locales/`:
-    /// 1. `PATHFINDER_LOCALES_DIR` environment override (if set)
-    /// 2. `<executable_dir>/locales` (packaged Windows/Linux/macOS release bundles)
-    /// 3. `<executable_dir>/../Resources/locales` (macOS `.app` bundle)
-    /// 4. `<executable_dir>/../share/pathfinder/locales` (Linux system installs)
-    /// 5. `<cwd>/locales` (running from workspace root)
-    /// 6. `<config_dir>/locales` (user custom override directory)
-    /// 7. Compile-time workspace fallback `<CARGO_MANIFEST_DIR>/../../locales`
-    pub fn discover() -> Self {
+    /// Builds the ordered locale search path list for Windows, macOS `.app`, Linux `.deb`,
+    /// Linux AppImage (`$APPDIR`), portable archives, and development runs.
+    pub fn build_search_dirs(
+        env_override: Option<PathBuf>,
+        appdir: Option<PathBuf>,
+        exe_path: Option<PathBuf>,
+        cwd: Option<PathBuf>,
+        config_dir: PathBuf,
+    ) -> Vec<PathBuf> {
         let mut dirs = Vec::new();
-
-        if let Ok(env_dir) = std::env::var("PATHFINDER_LOCALES_DIR")
-            && !env_dir.trim().is_empty()
-        {
-            dirs.push(PathBuf::from(env_dir));
+        if let Some(env_dir) = env_override {
+            dirs.push(env_dir);
         }
-
-        if let Ok(exe) = std::env::current_exe()
+        if let Some(app_root) = appdir {
+            dirs.push(
+                app_root
+                    .join("usr")
+                    .join("share")
+                    .join("pathfinder")
+                    .join("locales"),
+            );
+        }
+        if let Some(exe) = exe_path
             && let Some(exe_dir) = exe.parent()
         {
             dirs.push(exe_dir.join("locales"));
@@ -53,20 +58,41 @@ impl FilesystemLocaleSource {
                     .join("locales"),
             );
         }
-
-        if let Ok(cwd) = std::env::current_dir() {
-            dirs.push(cwd.join("locales"));
+        #[cfg(target_os = "linux")]
+        {
+            dirs.push(PathBuf::from("/usr/share/pathfinder/locales"));
+            dirs.push(PathBuf::from("/usr/local/share/pathfinder/locales"));
         }
+        if let Some(cur) = cwd {
+            dirs.push(cur.join("locales"));
+        }
+        dirs.push(config_dir.join("locales"));
+        dirs.push(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("..")
+                .join("locales"),
+        );
+        dirs
+    }
 
-        dirs.push(platform::config_dir().join("locales"));
-
-        let manifest_locales = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join("..")
-            .join("locales");
-        dirs.push(manifest_locales);
-
-        Self { search_dirs: dirs }
+    pub fn discover() -> Self {
+        let env_override = std::env::var("PATHFINDER_LOCALES_DIR")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .map(PathBuf::from);
+        let appdir = std::env::var("APPDIR")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .map(PathBuf::from);
+        let search_dirs = Self::build_search_dirs(
+            env_override,
+            appdir,
+            std::env::current_exe().ok(),
+            std::env::current_dir().ok(),
+            platform::config_dir(),
+        );
+        Self { search_dirs }
     }
 
     fn resolve_active_dir(&self) -> Option<PathBuf> {
@@ -118,5 +144,38 @@ impl LocaleSource for FilesystemLocaleSource {
 
     fn locale_directory(&self) -> Option<PathBuf> {
         self.resolve_active_dir()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_dirs_cover_macos_app_bundle_and_linux_install_layouts() {
+        let mac_dirs = FilesystemLocaleSource::build_search_dirs(
+            None,
+            None,
+            Some(PathBuf::from(
+                "/Applications/Pathfinder.app/Contents/MacOS/pathfinder",
+            )),
+            None,
+            PathBuf::from("/tmp/cfg"),
+        );
+        assert!(mac_dirs.contains(&PathBuf::from(
+            "/Applications/Pathfinder.app/Contents/MacOS/../Resources/locales"
+        )));
+
+        let linux_dirs = FilesystemLocaleSource::build_search_dirs(
+            None,
+            Some(PathBuf::from("/tmp/mount_appdir")),
+            Some(PathBuf::from("/usr/bin/pathfinder")),
+            None,
+            PathBuf::from("/tmp/cfg"),
+        );
+        assert!(linux_dirs.contains(&PathBuf::from(
+            "/tmp/mount_appdir/usr/share/pathfinder/locales"
+        )));
+        assert!(linux_dirs.contains(&PathBuf::from("/usr/bin/../share/pathfinder/locales")));
     }
 }

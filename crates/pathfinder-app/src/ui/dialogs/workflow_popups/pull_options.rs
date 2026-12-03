@@ -130,8 +130,20 @@ pub(super) fn render(
                         Box::new(move |a, _, cx| {
                             let r = a.modal_input_1.read(cx).value().trim().to_string();
                             let b = a.modal_input_2.read(cx).value().trim().to_string();
-                            let remote = (!r.is_empty()).then_some(r);
                             let branch = (!b.is_empty()).then_some(b);
+                            let remote = if !r.is_empty() {
+                                Some(r)
+                            } else if branch.is_some() {
+                                a.active_tab().and_then(|t| {
+                                    t.remotes
+                                        .iter()
+                                        .find(|rem| rem.name == "origin")
+                                        .or_else(|| t.remotes.first())
+                                        .map(|rem| rem.name.clone())
+                                })
+                            } else {
+                                None
+                            };
                             a.modal = ActiveModal::None;
                             a.pull_with_options(remote, branch, mode, autostash, prune, cx);
                         }),

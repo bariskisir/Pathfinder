@@ -1,14 +1,18 @@
-use crate::state::PathFinderApp;
+use crate::state::{HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::views::diff_gutter::render_gutter_hover_hint;
 use crate::ui::views::{pill_btn, toggle_pill_btn};
-use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px};
 use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::ConflictResolution;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_action_bar(
     total_conflicts: usize,
     active_conflict_idx: usize,
     word_wrap: bool,
+    manual_edit: bool,
+    hovered: Option<&HoveredGutterBlock>,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -74,6 +78,25 @@ pub(super) fn render_action_bar(
         )
         .child(
             div()
+                .flex_1()
+                .min_w(px(0.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .overflow_hidden()
+                .when_some(
+                    render_gutter_hover_hint(
+                        hovered,
+                        &["cs", "cs_ed"],
+                        "cs-gutter-hover-hint",
+                        p,
+                        cat,
+                    ),
+                    |el, pill| el.child(pill),
+                ),
+        )
+        .child(
+            div()
                 .flex()
                 .items_center()
                 .flex_shrink_0()
@@ -104,6 +127,13 @@ pub(super) fn render_action_bar(
                     cx.listener(|this, _, _, cx| {
                         this.resolve_all_conflicts(ConflictResolution::BothOursFirst, cx);
                     }),
+                ))
+                .child(toggle_pill_btn(
+                    "cs-edit-result".into(),
+                    cat.t("conflict.edit_result").to_string(),
+                    manual_edit,
+                    p,
+                    cx.listener(|this, _, _, cx| this.toggle_conflict_manual_edit(cx)),
                 ))
                 .child(toggle_pill_btn(
                     "cs-wrap".into(),

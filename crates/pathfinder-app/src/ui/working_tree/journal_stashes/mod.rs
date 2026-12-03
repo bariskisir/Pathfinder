@@ -7,8 +7,8 @@ use crate::ui::working_tree::pane_header_with_slot;
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    Window, div, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use std::rc::Rc;
 
@@ -148,7 +148,11 @@ pub fn render_journal_stashes_pane(
                 .p(px(4.0))
                 .flex()
                 .flex_col()
-                .gap(px(2.0));
+                .gap(px(2.0))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::Journal, w, cx)),
+                );
             stashes::append_stash_rows(
                 stash_body,
                 &stash_rows,

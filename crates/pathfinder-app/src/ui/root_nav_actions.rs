@@ -11,6 +11,9 @@ pub(super) fn wire_navigation_actions(
     root.on_action(cx.listener(|this, _: &OpenWorkingTreePerspective, _, cx| {
         this.set_perspective(Perspective::WorkingTree, cx);
     }))
+    .on_action(cx.listener(|this, _: &OpenReviewPerspective, _, cx| {
+        this.set_perspective(Perspective::Review, cx);
+    }))
     .on_action(cx.listener(|this, _: &OpenWorkflowPerspective, _, cx| {
         this.set_perspective(Perspective::Workflow, cx);
     }))
@@ -114,5 +117,48 @@ pub(super) fn wire_navigation_actions(
     }))
     .on_action(cx.listener(|this, _: &ExtendSelectionDown, _, cx| {
         this.extend_file_selection(1, cx);
+    }))
+    .on_action(cx.listener(|this, _: &OpenCommandPalette, w, cx| {
+        this.open_command_palette(w, cx);
+    }))
+    .on_action(cx.listener(|this, _: &OpenFindObject, w, cx| {
+        this.open_find_object(w, cx);
+    }))
+    .on_action(cx.listener(|this, _: &PrevDiffChange, _, cx| {
+        this.navigate_diff_change(-1, cx);
+    }))
+    .on_action(cx.listener(|this, _: &NextDiffChange, _, cx| {
+        this.navigate_diff_change(1, cx);
+    }))
+    .on_action(cx.listener(|this, _: &OpenAddTag, w, cx| {
+        this.open_modal_with_defaults(
+            ActiveModal::CreateTag {
+                target: None,
+                annotated: true,
+                gpg_sign: false,
+            },
+            ("Tag", "v0.1.0"),
+            ("Message", ""),
+            ("Target", "HEAD"),
+            w,
+            cx,
+        );
+    }))
+    .on_action(cx.listener(|this, _: &ClearOutputLog, _, cx| {
+        this.clear_output_log(cx);
+    }))
+    .on_action(cx.listener(|this, _: &SaveActiveEditor, _, cx| {
+        let view = this.active_tab().map(|t| t.special_view.clone());
+        match view {
+            Some(ActiveSpecialView::FileCompare {
+                editing_right: true,
+                ..
+            }) => this.save_file_compare_right(cx),
+            Some(ActiveSpecialView::IndexEditor { .. }) => this.save_index_editor(cx),
+            Some(ActiveSpecialView::ConflictSolver(_)) if this.conflict_manual_edit => {
+                this.save_conflict_solver(false, cx);
+            }
+            _ => {}
+        }
     }))
 }

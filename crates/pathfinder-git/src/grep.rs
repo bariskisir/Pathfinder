@@ -1,4 +1,4 @@
-use crate::error::GitResult;
+use crate::error::{GitError, GitResult};
 use crate::repo::GitRepository;
 use crate::runner::GitCommandSpec;
 use serde::{Deserialize, Serialize};
@@ -49,7 +49,14 @@ impl GitRepository {
             .run_raw(&GitCommandSpec::new(&self.root, args).silent())?;
         // Exit code 1 means "no matches found" in git grep, which is not an error.
         if !out.success {
-            return Ok(Vec::new());
+            if out.exit_code == Some(1) {
+                return Ok(Vec::new());
+            }
+            return Err(GitError::CommandFailed {
+                command: "git grep".to_string(),
+                exit_code: out.exit_code,
+                stderr: out.stderr_lossy(),
+            });
         }
 
         let mut matches = Vec::new();

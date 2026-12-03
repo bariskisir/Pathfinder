@@ -51,10 +51,10 @@ pub fn verify_overflow_and_notifications(
         "Clicking ▲ must scroll menu back up"
     );
 
-    // 6. Verify clicking View -> Output Console toggles output pane live!
-    let view_btn = cx.debug_bounds("menu-btn-View").unwrap();
-    cx.simulate_mouse_down(view_btn.center(), MouseButton::Left, Default::default());
-    cx.simulate_mouse_up(view_btn.center(), MouseButton::Left, Default::default());
+    // 6. Verify clicking Window -> Output Console toggles output pane live!
+    let win_btn = cx.debug_bounds("menu-btn-Window").unwrap();
+    cx.simulate_mouse_down(win_btn.center(), MouseButton::Left, Default::default());
+    cx.simulate_mouse_up(win_btn.center(), MouseButton::Left, Default::default());
     cx.run_until_parked();
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
@@ -63,7 +63,7 @@ pub fn verify_overflow_and_notifications(
     assert!(!app_entity.read_with(cx, |app, _| app.settings.pane_visibility.output));
     let out_item = cx
         .debug_bounds("mi-pane-output")
-        .expect("View -> Output menu item bounds must exist");
+        .expect("Window -> Output menu item bounds must exist");
     cx.simulate_mouse_move(out_item.center(), None, Default::default());
     cx.simulate_click(out_item.center(), Default::default());
     cx.run_until_parked();

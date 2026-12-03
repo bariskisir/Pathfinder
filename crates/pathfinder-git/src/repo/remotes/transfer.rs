@@ -85,6 +85,22 @@ impl GitRepository {
         Ok(())
     }
 
+    /// Adjusts shallow clone depth (`--depth=N`) or converts to a full clone (`--unshallow`).
+    pub fn fetch_set_depth(&self, remote: Option<&str>, depth: Option<u32>) -> GitResult<()> {
+        let mut args = vec!["fetch".to_string()];
+        match depth {
+            Some(n) if n > 0 => args.push(format!("--depth={n}")),
+            _ => args.push("--unshallow".to_string()),
+        }
+        if let Some(r) = remote
+            && !r.trim().is_empty()
+        {
+            args.push(r.trim().to_string());
+        }
+        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        Ok(())
+    }
+
     /// Detects whether raw `git push` stderr indicates a non-fast-forward or
     /// diverged remote branch rejection (such as after amend, rebase, or remote
     /// divergence) where `--force-with-lease` applies.

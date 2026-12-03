@@ -1,25 +1,30 @@
 mod action_bar;
 mod block_actions;
 mod block_header;
+mod body;
 mod cell;
 mod columns;
+mod edit_body;
+mod gutters;
 mod header;
 mod layout;
 mod line_rows;
+mod styles;
 
 pub(crate) use layout::conflict_header_row_indices;
 
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::views::overview_ruler::{compute_conflict_overview_ruler, render_overview_ruler};
-use gpui_kit::component::scroll::ScrollableElement;
-use gpui_kit::component::v_virtual_list;
-use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
+use crate::ui::views::overview_ruler::compute_conflict_overview_ruler;
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, ParentElement, Styled, div,
+    prelude::FluentBuilder as _,
+};
 use pathfinder_git::{ConflictBlock, ConflictDocument};
 use std::rc::Rc;
 
 /// Full-Screen 3-Pane Side-by-Side Conflict Solver (`Ours | Merged Result | Theirs`)
-/// sharing the exact unified header, column-header, and virtualized code layout of File Compare.
+/// with block resolution actions, manual result editing, multi-file switcher, and overview ruler.
 pub fn render_conflict_solver(
     app: &mut PathFinderApp,
     doc: ConflictDocument,
@@ -30,7 +35,12 @@ pub fn render_conflict_solver(
     let bg = color_to_hsla(p.editor_bg);
 
     let word_wrap = app.settings.diff_word_wrap;
+    let manual_edit = app.conflict_manual_edit;
     let scroll_handle = app.conflict_solver_scroll_handle.clone();
+    let conflict_paths = app
+        .active_tab()
+        .map(|t| t.status.conflict_paths())
+        .unwrap_or_default();
     if app.conflict_overview_ruler.total_rows == 0 && !doc.blocks.is_empty() {
         app.conflict_overview_ruler = Rc::new(compute_conflict_overview_ruler(&doc));
     }
@@ -61,109 +71,38 @@ pub fn render_conflict_solver(
         })
         .unwrap_or_default();
 
-    let layout = layout::build_conflict_layout(&doc, word_wrap);
     let top_header = header::render_top_header(
         &doc.path,
         total_conflicts,
         unresolved,
         active_conflict_idx,
         word_wrap,
+        manual_edit,
+        app.hovered_gutter_block.as_ref(),
         &p,
         &cat,
         cx,
     );
+    let files_bar = edit_body::render_conflict_files_bar(&doc.path, &conflict_paths, &p, cx);
     let col_headers =
         columns::render_col_headers(&first_ours_lbl, &first_theirs_lbl, unresolved, &p, &cat);
 
-    let rows_rc = Rc::new(layout.rows);
-    let row_sizes_rc = Rc::new(layout.row_sizes);
-    let file_path_rc = Rc::new(doc.path.clone());
-
-    let vlist = v_virtual_list(
-        cx.entity().clone(),
-        "conflict-solver-vlist",
-        row_sizes_rc,
-        move |this, range, _window, cx| {
-            let show_line_numbers = this.settings.show_line_numbers;
-            let p = this.palette.clone();
-            let cat_v = this.catalog.clone();
-            let end = range.end.min(rows_rc.len());
-            let mut out = Vec::with_capacity(end.saturating_sub(range.start));
-
-            for (idx, row) in rows_rc.iter().enumerate().take(end).skip(range.start) {
-                let row_el = match row {
-                    layout::ConflictVirtualRow::ContextLine {
-                        ours_no,
-                        merged_no,
-                        theirs_no,
-                        text,
-                        row_h,
-                    } => line_rows::render_context_line_row(
-                        idx,
-                        &file_path_rc,
-                        *ours_no,
-                        *merged_no,
-                        *theirs_no,
-                        text,
-                        *row_h,
-                        word_wrap,
-                        show_line_numbers,
-                        &p,
-                    ),
-                    layout::ConflictVirtualRow::ConflictHeader {
-                        block_id,
-                        ordinal,
-                        has_base,
-                        resolution,
-                    } => block_header::render_conflict_header_row(
-                        *block_id,
-                        *ordinal,
-                        *has_base,
-                        resolution,
-                        *ordinal == active_conflict_idx,
-                        &p,
-                        &cat_v,
-                        cx,
-                    ),
-                    layout::ConflictVirtualRow::ConflictLine {
-                        ordinal,
-                        ours,
-                        merged,
-                        theirs,
-                        is_resolved,
-                        row_h,
-                    } => line_rows::render_conflict_line_row(
-                        idx,
-                        &file_path_rc,
-                        ours.as_ref().map(|(n, s)| (*n, s.as_str())),
-                        merged.as_ref().map(|(n, s)| (*n, s.as_str())),
-                        theirs.as_ref().map(|(n, s)| (*n, s.as_str())),
-                        *is_resolved,
-                        *ordinal == active_conflict_idx,
-                        *row_h,
-                        word_wrap,
-                        show_line_numbers,
-                        &p,
-                    ),
-                };
-                out.push(row_el);
-            }
-            out
-        },
-    )
-    .track_scroll(&scroll_handle);
-
-    let ruler = render_overview_ruler(
-        "conflict-solver-overview-ruler",
-        "cs-ruler-marker",
-        &ruler_model,
-        (total_conflicts > 0).then_some(active_conflict_idx),
-        &p,
-        |this, target_row, conflict_idx, cx| {
-            this.jump_to_conflict_marker(target_row, conflict_idx, cx);
-        },
-        cx,
-    );
+    let body_el = if manual_edit {
+        edit_body::render_manual_edit_body(app, &doc, word_wrap, &p, cx)
+    } else {
+        let layout_data = layout::build_conflict_layout(&doc, word_wrap);
+        body::render_conflict_vlist_body(
+            layout_data,
+            doc.path,
+            total_conflicts,
+            active_conflict_idx,
+            word_wrap,
+            &ruler_model,
+            scroll_handle,
+            &p,
+            cx,
+        )
+    };
 
     div()
         .id("conflict-solver-view")
@@ -173,26 +112,7 @@ pub fn render_conflict_solver(
         .flex_col()
         .bg(bg)
         .child(top_header)
+        .when_some(files_bar, |el, bar| el.child(bar))
         .child(col_headers)
-        .child(
-            div()
-                .id("conflict-solver-body-wrap")
-                .flex_1()
-                .w_full()
-                .overflow_hidden()
-                .flex()
-                .bg(bg)
-                .child(
-                    div()
-                        .id("conflict-solver-scroll-area")
-                        .relative()
-                        .flex_1()
-                        .min_w(px(0.0))
-                        .h_full()
-                        .overflow_hidden()
-                        .child(vlist)
-                        .vertical_scrollbar(&scroll_handle),
-                )
-                .child(ruler),
-        )
+        .child(body_el)
 }

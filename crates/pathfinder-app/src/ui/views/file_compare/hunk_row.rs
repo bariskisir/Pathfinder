@@ -8,7 +8,7 @@ use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::DiffScope;
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn render_fc_hunk_row(
+pub(crate) fn render_fc_hunk_row(
     idx: usize,
     h_idx: usize,
     header: &str,
@@ -96,7 +96,7 @@ pub(super) fn render_fc_hunk_row(
         .into_any_element()
 }
 
-pub(super) fn render_fc_info_row(
+pub(crate) fn render_fc_info_row(
     idx: usize,
     text: &str,
     is_warning: bool,

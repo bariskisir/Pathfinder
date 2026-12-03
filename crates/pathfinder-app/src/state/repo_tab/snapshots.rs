@@ -90,8 +90,7 @@ pub struct FullRefreshSnapshot {
     pub tags: Vec<TagInfo>,
     pub remotes: Vec<RemoteInfo>,
     pub stashes: Vec<StashEntry>,
-    pub journal: Vec<GraphRow>,
-    pub journal_has_more: bool,
+    pub journal: Option<(Vec<GraphRow>, bool)>,
     pub log_page: Option<(usize, Vec<CommitEntry>, Vec<GraphRow>, bool)>,
     pub diff_update: Option<(DiffScope, Vec<FileDiff>, Option<&'static str>)>,
 }
@@ -105,8 +104,8 @@ pub struct CommitDetailSnapshot {
     pub diffs: Vec<FileDiff>,
 }
 
-/// Pure background helper to compute the diff for a file, falling back from
-/// `WorkingTreeVsIndex` to `IndexVsHead` when the file is purely staged.
+/// Pure background helper to compute the diff for a file, falling back symmetrically
+/// between `WorkingTreeVsIndex` and `IndexVsHead` when a file only has changes in the other scope.
 pub fn compute_file_diff(
     repo: &GitRepository,
     file: Option<&str>,
@@ -119,12 +118,19 @@ pub fn compute_file_diff(
     let diffs = repo
         .diff(&requested_scope, Some(first), diff_opts)
         .unwrap_or_default();
-    if diffs.is_empty() && requested_scope == DiffScope::WorkingTreeVsIndex {
-        let staged = repo
-            .diff(&DiffScope::IndexVsHead, Some(first), diff_opts)
-            .unwrap_or_default();
-        if !staged.is_empty() {
-            return (DiffScope::IndexVsHead, staged);
+    if diffs.is_empty() {
+        let fallback = match requested_scope {
+            DiffScope::WorkingTreeVsIndex => Some(DiffScope::IndexVsHead),
+            DiffScope::IndexVsHead => Some(DiffScope::WorkingTreeVsIndex),
+            _ => None,
+        };
+        if let Some(fb_scope) = fallback {
+            let fb_diffs = repo
+                .diff(&fb_scope, Some(first), diff_opts)
+                .unwrap_or_default();
+            if !fb_diffs.is_empty() {
+                return (fb_scope, fb_diffs);
+            }
         }
     }
     (requested_scope, diffs)

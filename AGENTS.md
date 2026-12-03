@@ -54,5 +54,5 @@ cargo build --release --package pathfinder-app --target x86_64-pc-windows-msvc
 
 ## 5. CI/CD Workflows
 
-- [.github/workflows/release.yml](.github/workflows/release.yml) triggers **only on `v*` tag pushes** (plus `workflow_dispatch`) to build and publish Windows x64 (`x86_64-pc-windows-msvc`) and Windows arm64 (`aarch64-pc-windows-msvc`) NSIS setup installers; Linux and macOS targets remain commented out until cross-platform builds are re-enabled.
+- [.github/workflows/release.yml](.github/workflows/release.yml) triggers **only on `v*` tag pushes** (plus `workflow_dispatch`) to build and publish native setups for Windows (`x64` and `arm64` NSIS `.exe`), macOS (`arm64` and `x64` `.dmg` + `.tar.gz`), and Linux (`x86_64` and `aarch64` `.deb`, `.AppImage`, and `.tar.gz` with `install.sh`), along with `SHA256SUMS.txt`.
 - [.github/workflows/ci.yml](.github/workflows/ci.yml) is manual-only (`workflow_dispatch`); automated tests and lints are run locally rather than on GitHub Actions.

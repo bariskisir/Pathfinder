@@ -1,17 +1,22 @@
 use super::row::{BLAME_LINE_ROW_HEIGHT, render_blame_row};
-use crate::state::{ActiveSpecialView, PathFinderApp};
+use crate::state::{ActiveSpecialView, BlameHighlightMode, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::v_virtual_list;
-use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, div, px, size};
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div, px, size,
+};
 use pathfinder_core::{Catalog, PathFinderPalette};
-use pathfinder_git::BlameLine;
+use pathfinder_git::{BlameLine, CommitEntry};
 use std::rc::Rc;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_blame_lines(
     app: &PathFinderApp,
     path: &str,
+    revision: Option<&str>,
     lines: Rc<Vec<BlameLine>>,
+    file_commits: Rc<Vec<CommitEntry>>,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -42,6 +47,15 @@ pub(super) fn render_blame_lines(
     let col_date = cat.t("log.col_date").to_string();
     let path_hdr = path.to_string();
     let path_for_syntax = path.to_string();
+    let target_commit_opt = revision
+        .map(ToString::to_string)
+        .or_else(|| file_commits.first().map(|c| c.hash.clone()));
+    let target_ts_opt = target_commit_opt.as_deref().and_then(|rev| {
+        file_commits
+            .iter()
+            .find(|c| c.hash == rev || c.hash.starts_with(rev))
+            .map(|c| c.author_timestamp)
+    });
 
     let lines_vlist = v_virtual_list(
         cx.entity().clone(),
@@ -53,13 +67,28 @@ pub(super) fn render_blame_lines(
                 ActiveSpecialView::Blame { selected_line, .. } => *selected_line,
                 _ => None,
             });
+            let hl_mode = this.blame_highlight_mode;
+            let sel_hash = sel_idx.and_then(|i| lines.get(i).map(|l| l.commit_hash.as_str()));
             let end = range.end.min(lines.len());
             let mut out = Vec::with_capacity(end.saturating_sub(range.start));
             for idx in range.start..end {
+                let line_ref = &lines[idx];
+                let is_hl = match hl_mode {
+                    BlameHighlightMode::Off => false,
+                    BlameHighlightMode::Commit => {
+                        sel_hash.or(target_commit_opt.as_deref()).is_some_and(|h| {
+                            line_ref.commit_hash == h || line_ref.commit_hash.starts_with(h)
+                        })
+                    }
+                    BlameHighlightMode::ChangesSince => {
+                        target_ts_opt.is_some_and(|ts| line_ref.author_time >= ts)
+                    }
+                };
                 out.push(render_blame_row(
                     &lines,
                     idx,
                     sel_idx == Some(idx),
+                    is_hl,
                     &path_for_syntax,
                     &p,
                     cx,
@@ -119,6 +148,13 @@ pub(super) fn render_blame_lines(
                 .w_full()
                 .overflow_hidden()
                 .bg(bg)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, w, cx| {
+                        this.special_view_focus = SplitFocusArea::Code;
+                        w.focus(&this.focus_handle, cx);
+                    }),
+                )
                 .child(lines_vlist)
                 .vertical_scrollbar(&lines_scroll_handle),
         )

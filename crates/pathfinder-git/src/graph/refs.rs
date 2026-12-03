@@ -13,8 +13,9 @@ pub fn parse_ref_decorations(raw: &str) -> Vec<RefDecoration> {
             continue;
         }
         if let Some(branch) = token.strip_prefix("HEAD -> ") {
+            let name = branch.strip_prefix("refs/heads/").unwrap_or(branch);
             out.push(RefDecoration {
-                name: branch.to_string(),
+                name: name.to_string(),
                 kind: RefKind::LocalBranch,
                 is_current: true,
             });
@@ -25,13 +26,32 @@ pub fn parse_ref_decorations(raw: &str) -> Vec<RefDecoration> {
                 is_current: true,
             });
         } else if let Some(tag) = token.strip_prefix("tag: ") {
+            let name = tag.strip_prefix("refs/tags/").unwrap_or(tag);
+            out.push(RefDecoration {
+                name: name.to_string(),
+                kind: RefKind::Tag,
+                is_current: false,
+            });
+        } else if let Some(local) = token.strip_prefix("refs/heads/") {
+            out.push(RefDecoration {
+                name: local.to_string(),
+                kind: RefKind::LocalBranch,
+                is_current: false,
+            });
+        } else if let Some(remote) = token.strip_prefix("refs/remotes/") {
+            out.push(RefDecoration {
+                name: remote.to_string(),
+                kind: RefKind::RemoteBranch,
+                is_current: false,
+            });
+        } else if let Some(tag) = token.strip_prefix("refs/tags/") {
             out.push(RefDecoration {
                 name: tag.to_string(),
                 kind: RefKind::Tag,
                 is_current: false,
             });
         } else if token.contains('/') && !token.starts_with("refs/") {
-            // Heuristic: `origin/main` is remote unless explicitly local; refined with ref list when needed.
+            // Short-form fallback for callers without `--decorate=full`.
             out.push(RefDecoration {
                 name: token.to_string(),
                 kind: RefKind::RemoteBranch,

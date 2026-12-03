@@ -91,7 +91,10 @@ pub struct RepoTabState {
     pub current_diffs: Rc<Vec<FileDiff>>,
     pub current_file_eol: Option<&'static str>,
     pub diff_scroll_handle: VirtualListScrollHandle,
+    pub pending_diff_scroll:
+        std::rc::Rc<std::cell::Cell<Option<crate::ui::views::split_diff::PendingSplitScroll>>>,
     pub previewing_stash: Option<String>,
+    pub selected_stash_diffs: Rc<Vec<FileDiff>>,
     pub selected_diff_lines: HashSet<(usize, usize)>,
     pub commit_checked_files: HashSet<String>,
     pub branches: Rc<Vec<BranchInfo>>,

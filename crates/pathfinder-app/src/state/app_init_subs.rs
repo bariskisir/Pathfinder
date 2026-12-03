@@ -16,6 +16,8 @@ pub(super) fn register_app_subscriptions(
     modal_input_1: &Entity<InputState>,
     modal_input_2: &Entity<InputState>,
     modal_input_3: &Entity<InputState>,
+    code_editor_input: &Entity<TextareaState>,
+    file_compare_line_input: &Entity<InputState>,
     window: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) -> Vec<Subscription> {
@@ -34,6 +36,9 @@ pub(super) fn register_app_subscriptions(
                 cx,
             );
             cx.notify();
+        } else {
+            // Re-assert Pathfinder's explicit Light/Dark native title bar if the OS theme changes.
+            crate::native_titlebar::sync_native_window_titlebar(window, &this.palette);
         }
     }));
 
@@ -125,6 +130,53 @@ pub(super) fn register_app_subscriptions(
             }
         }),
     );
+    subscriptions.push(cx.subscribe_in(
+        code_editor_input,
+        window,
+        |this, _input, event: &InputEvent, window, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.on_file_compare_full_editor_changed(window, cx);
+                cx.notify();
+            }
+        },
+    ));
+    subscriptions.push(cx.subscribe_in(
+        file_compare_line_input,
+        window,
+        |this, _input, event: &InputEvent, window, cx| match event {
+            InputEvent::Change => this.on_file_compare_inline_line_changed(window, cx),
+            InputEvent::PressEnter { .. } => this.on_file_compare_inline_enter(window, cx),
+            _ => {}
+        },
+    ));
 
     subscriptions
+}
+
+/// Opens initial CLI repo, previously open tabs, or the top saved repository on startup.
+pub(super) fn open_startup_repositories(
+    app: &mut PathFinderApp,
+    initial_repo: Option<std::path::PathBuf>,
+    cx: &mut Context<PathFinderApp>,
+) {
+    if let Some(p) = initial_repo {
+        app.selected_repo_path = Some(p.clone());
+        let _ = app.open_repository_path(p, cx);
+        return;
+    }
+    let open_list = app.settings.open_tabs.clone();
+    if let Some(first) = open_list.first() {
+        app.selected_repo_path = Some(first.clone());
+    }
+    for p in open_list {
+        let _ = app.open_repository_path(p, cx);
+    }
+    if app.tabs.is_empty() && app.active_jobs == 0 {
+        if let Some(first_saved) = app.settings.ordered_repos().first() {
+            app.selected_repo_path = Some(first_saved.path.clone());
+            let _ = app.open_repository_path(first_saved.path.clone(), cx);
+        } else if let Ok(cwd) = std::env::current_dir() {
+            let _ = app.open_repository_path(cwd, cx);
+        }
+    }
 }

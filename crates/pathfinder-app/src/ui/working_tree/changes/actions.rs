@@ -60,13 +60,12 @@ pub(super) fn render_trailing_actions(
                             text.push_str(&h.header);
                             text.push('\n');
                             for l in &h.lines {
-                                let pfx = match l.kind {
-                                    DiffLineKind::Addition => '+',
-                                    DiffLineKind::Deletion => '-',
-                                    DiffLineKind::Context => ' ',
-                                    DiffLineKind::NoNewline => '\\',
-                                };
-                                text.push(pfx);
+                                match l.kind {
+                                    DiffLineKind::Addition => text.push('+'),
+                                    DiffLineKind::Deletion => text.push('-'),
+                                    DiffLineKind::Context => text.push(' '),
+                                    DiffLineKind::NoNewline => {}
+                                }
                                 text.push_str(&l.content);
                                 text.push('\n');
                             }
@@ -107,5 +106,91 @@ pub(super) fn render_trailing_actions(
                 .text_color(fg)
                 .on_click(cx.listener(|this, _, _, cx| this.open_file_compare(None, cx)))
                 .child(t("compare.btn")),
+        )
+}
+
+/// Prominent conflict action strip shown inside the Changes pane when the selected
+/// file has unresolved merge conflicts.
+pub(super) fn render_conflict_file_strip(
+    path: String,
+    p: &PathFinderPalette,
+    cat: &Catalog,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let t = |k: &str| cat.t(k).to_string();
+    let warn_bg = color_to_hsla(p.status_bar_warning_bg);
+    let warn_fg = color_to_hsla(p.status_bar_warning_fg);
+    let accent = color_to_hsla(p.accent_blue);
+    let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let widget_bg = color_to_hsla(p.editor_bg);
+    let fg = color_to_hsla(p.editor_fg);
+
+    div()
+        .id("changes-conflict-strip")
+        .debug_selector(|| "changes-conflict-strip".to_string())
+        .w_full()
+        .px(px(8.0))
+        .py(px(5.0))
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .bg(warn_bg)
+        .text_color(warn_fg)
+        .text_xs()
+        .child(
+            div()
+                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .child(format!("⚠ {}", t("conflict.file_banner"))),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(5.0))
+                .child(
+                    div()
+                        .id("changes-open-conflict-solver")
+                        .debug_selector(|| "changes-open-conflict-solver".to_string())
+                        .px(px(8.0))
+                        .py(px(2.0))
+                        .rounded(px(3.0))
+                        .cursor_pointer()
+                        .bg(accent)
+                        .text_color(accent_fg)
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.open_conflict_solver(Some(path.clone()), cx);
+                        }))
+                        .child(t("banner.open_conflict_solver")),
+                )
+                .child(
+                    div()
+                        .id("changes-resolve-ours")
+                        .px(px(7.0))
+                        .py(px(2.0))
+                        .rounded(px(3.0))
+                        .cursor_pointer()
+                        .bg(widget_bg)
+                        .text_color(fg)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.resolve_selected_conflict_side(false, cx);
+                        }))
+                        .child(t("conflict.take_ours")),
+                )
+                .child(
+                    div()
+                        .id("changes-resolve-theirs")
+                        .px(px(7.0))
+                        .py(px(2.0))
+                        .rounded(px(3.0))
+                        .cursor_pointer()
+                        .bg(widget_bg)
+                        .text_color(fg)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.resolve_selected_conflict_side(true, cx);
+                        }))
+                        .child(t("conflict.take_theirs")),
+                ),
         )
 }

@@ -97,6 +97,11 @@ impl GitRepository {
         let oldest_sha = self.resolve_full_sha(oldest_rev)?;
         let base = self.rebase_base_for_commit(&oldest_sha)?;
         let mut items = self.prepare_interactive_rebase(&base)?;
+        if !items.iter().any(|i| i.hash == oldest_sha) {
+            return Err(GitError::InvalidInput(format!(
+                "commit `{oldest_rev}` is not on current branch history"
+            )));
+        }
         if items.len() < 2 {
             return Err(GitError::InvalidInput(
                 "select at least two commits to squash".to_string(),

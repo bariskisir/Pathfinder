@@ -90,7 +90,9 @@ impl TargetPlatform {
 
     pub fn arch_aliases(self) -> &'static [&'static str] {
         match self {
-            Self::WindowsX86_64 | Self::LinuxX86_64 | Self::MacOsX86_64 => &["x86_64", "x64"],
+            Self::WindowsX86_64 | Self::LinuxX86_64 | Self::MacOsX86_64 => {
+                &["x86_64", "x64", "amd64"]
+            }
             Self::WindowsAarch64 | Self::LinuxAarch64 | Self::MacOsAarch64 => &["aarch64", "arm64"],
         }
     }
