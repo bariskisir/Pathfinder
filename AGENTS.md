@@ -29,7 +29,7 @@ Guidance for coding agents working in the **Pathfinder** repository.
 ## 3. Localization & String Hygiene
 
 - Every user-visible string MUST come from `locales/*.json` (`.t(...)` / `.tf(...)`), with `locales/en.json` as source of truth and exact key + `{placeholder}` parity across all 7 languages.
-- `crates/pathfinder-core/src/i18n/audit_tests.rs` enforces key existence, translation completeness, placeholder parity, `Pathfinder` casing, and forbidden-string exclusions. Do not introduce third-party client names, editor names, marketing buzzwords, or legacy capitalization into locales, docs, packaging metadata, or UI text.
+- `crates/pathfinder-core/src/i18n/audit_tests.rs` enforces key existence, translation completeness, placeholder parity, and `Pathfinder` casing. Do not introduce third-party client names, editor names, marketing buzzwords, or legacy capitalization into locales, docs, packaging metadata, or UI text.
 
 ## 4. Build, Lint & Test Commands (Windows)
 

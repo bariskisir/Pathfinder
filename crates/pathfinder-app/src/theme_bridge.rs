@@ -104,7 +104,11 @@ pub fn apply_theme_with_system_hint(
         c.border = color_to_hsla(p.border);
         c.ring = color_to_hsla(p.focus_border);
         c.input = color_to_hsla(p.input_border);
-        c.caret = color_to_hsla(p.editor_fg);
+        c.caret = color_to_hsla(if p.mode.is_dark() {
+            p.info_fg
+        } else {
+            p.accent_blue
+        });
         c.selection = color_to_hsla(p.editor_selection_bg);
 
         c.title_bar = color_to_hsla(p.title_bar_bg);

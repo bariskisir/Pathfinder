@@ -6,8 +6,8 @@ use crate::state::{PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::render_diff_body;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div,
-    prelude::FluentBuilder as _, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
 use pathfinder_core::PathFinderPalette;
 use pathfinder_git::DiffScope;
@@ -114,6 +114,37 @@ pub(super) fn render(
         &hash[..hash.len().min(10)]
     );
     let meta_card = render_commit_meta_card(hash, commit_opt.as_ref(), sig, note, p, &cat);
+    let meta_open = app.ci_meta_expanded;
+    let toggle_tab = div()
+        .id("ci-meta-toggle")
+        .debug_selector(|| "ci-meta-toggle".to_string())
+        .flex_shrink_0()
+        .h(px(20.0))
+        .px(px(8.0))
+        .rounded(px(4.0))
+        .border_1()
+        .border_color(border)
+        .bg(color_to_hsla(p.widget_bg))
+        .flex()
+        .items_center()
+        .gap(px(6.0))
+        .text_xs()
+        .text_color(color_to_hsla(p.muted_fg))
+        .cursor_pointer()
+        .hover(|s| s.text_color(color_to_hsla(p.editor_fg)))
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.ci_meta_expanded = !this.ci_meta_expanded;
+            cx.notify();
+        }))
+        .child(if meta_open { "▾" } else { "▸" })
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .child(subject.clone()),
+        );
 
     (
         title,
@@ -124,7 +155,8 @@ pub(super) fn render(
             .flex_col()
             .gap(px(8.0))
             .overflow_hidden()
-            .child(meta_card)
+            .child(toggle_tab)
+            .when(meta_open, |el| el.child(meta_card))
             .child(
                 div()
                     .flex_1()

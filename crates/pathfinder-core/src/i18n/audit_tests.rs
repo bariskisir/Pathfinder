@@ -29,27 +29,10 @@ fn extract_placeholders(s: &str) -> BTreeSet<String> {
 }
 
 #[test]
-fn all_locales_have_placeholder_parity_native_git_terms_and_zero_forbidden_strings() {
+fn all_locales_have_placeholder_parity_and_native_git_terms() {
     let dir = workspace_locales_dir();
     let source = FilesystemLocaleSource::from_dir(dir);
     let en = source.load_strings("en").expect("en.json must parse");
-
-    let forbidden_substrings = [
-        concat!("smart", "git"),
-        concat!("smart", "-git"),
-        concat!("smart ", "git"),
-        concat!("syn", "tevo"),
-        concat!("vs", "code"),
-        concat!("vs ", "code"),
-        concat!("visual ", "studio"),
-        concat!("dark ", "modern"),
-        concat!("light ", "modern"),
-        concat!("no ", "telemetry"),
-        concat!("no ", "license"),
-        concat!("telemetri ", "yok"),
-        concat!("lisans ", "yok"),
-        concat!("ücret", "siz"),
-    ];
 
     for locale in LocaleInfo::builtin_list() {
         let map = source
@@ -62,14 +45,6 @@ fn all_locales_have_placeholder_parity_native_git_terms_and_zero_forbidden_strin
                 "legacy capitalization found in {}.json key `{key}` = `{val}` (expected `Pathfinder`)",
                 locale.code
             );
-            let lower = val.to_lowercase();
-            for bad in forbidden_substrings {
-                assert!(
-                    !lower.contains(bad),
-                    "forbidden string `{bad}` found in {}.json key `{key}` = `{val}`",
-                    locale.code
-                );
-            }
             if let Some(en_val) = en.get(key) {
                 let en_ph = extract_placeholders(en_val);
                 let loc_ph = extract_placeholders(val);

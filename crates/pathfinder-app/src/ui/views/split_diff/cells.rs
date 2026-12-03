@@ -7,8 +7,8 @@ use crate::ui::views::diff_gutter::SplitBlockKind;
 use crate::ui::views::render_styled_code_text;
 use gpui_kit::component::input::InputState;
 use gpui_kit::{
-    Context, Entity, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    SharedString, Styled, div, prelude::FluentBuilder as _, px,
+    Context, Entity, Hsla, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement, SharedString, Styled, div, prelude::FluentBuilder as _, px,
 };
 use pathfinder_core::PathFinderPalette;
 use pathfinder_git::DiffLineKind;
@@ -20,6 +20,7 @@ pub(crate) fn render_side_line_cell(
     item: &SplitSideLine,
     top_px: f32,
     scroll_x: f32,
+    right_code_origin_x: f32,
     is_left: bool,
     prefix: &'static str,
     active_change_idx: Option<usize>,
@@ -92,6 +93,25 @@ pub(crate) fn render_side_line_cell(
         .or(item.line.old_lineno)
         .map(|n| n as usize);
     let is_inline = editing_line_input.is_some();
+    let row_bg = if is_inline && !is_changed {
+        color_to_hsla(if p.mode.is_dark() {
+            p.list_hover_bg
+        } else {
+            p.quick_input_bg
+        })
+    } else {
+        bg
+    };
+    let row_bar = if is_inline && !is_changed {
+        color_to_hsla(p.focus_border)
+    } else {
+        bar
+    };
+    let line_no_fg = if is_inline {
+        color_to_hsla(p.line_number_active_fg)
+    } else {
+        muted
+    };
 
     let mut cell = div()
         .id(SharedString::from(row_key.clone()))
@@ -103,25 +123,27 @@ pub(crate) fn render_side_line_cell(
         .h(px(item.height))
         .overflow_hidden()
         .flex()
-        .bg(bg)
-        .when(is_inline, |el| {
-            el.border_y_1().border_color(color_to_hsla(p.focus_border))
-        })
-        .when(!is_inline, |el| {
-            el.when_some(top_border, |e2, c| e2.border_t_1().border_color(c))
-                .when_some(bot_border, |e2, c| e2.border_b_1().border_color(c))
-        });
-    cell = if word_wrap && !is_inline {
-        cell.items_stretch()
+        .bg(row_bg)
+        .when_some(top_border, |e2, c| e2.border_t_1().border_color(c))
+        .when_some(bot_border, |e2, c| e2.border_b_1().border_color(c));
+    cell = if word_wrap || is_inline {
+        cell.items_start()
     } else {
         cell.items_center()
     };
     if can_edit_right && !is_left && !is_inline {
         cell = cell.cursor_text().on_mouse_down(
             MouseButton::Left,
-            cx.listener(move |this, _, window, cx| {
+            cx.listener(move |this, evt: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
-                this.start_file_compare_edit_at_line(target_line, window, cx);
+                let click_x = (f32::from(evt.position.x) - right_code_origin_x + scroll_x).max(0.0);
+                this.start_file_compare_edit_at_line_x(
+                    target_line,
+                    Some(click_x),
+                    scroll_x,
+                    window,
+                    cx,
+                );
             }),
         );
     }
@@ -155,7 +177,7 @@ pub(crate) fn render_side_line_cell(
             .into_any_element()
     };
 
-    cell.child(div().w(px(2.0)).h_full().flex_shrink_0().bg(bar))
+    cell.child(div().w(px(2.0)).h_full().flex_shrink_0().bg(row_bar))
         .when(show_line_numbers, |el| {
             el.child(
                 div()
@@ -164,7 +186,7 @@ pub(crate) fn render_side_line_cell(
                     .flex_shrink_0()
                     .line_height(px(18.0))
                     .text_right()
-                    .text_color(muted)
+                    .text_color(line_no_fg)
                     .child(no),
             )
         })

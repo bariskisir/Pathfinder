@@ -48,6 +48,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 pub struct PathFinderApp {
+    pub(crate) ci_meta_expanded: bool,
     pub focus_handle: FocusHandle,
     pub modal_focus_handle: FocusHandle,
     pub(crate) last_modal_open: bool,

@@ -10,48 +10,77 @@ use gpui_kit::{
     ParentElement, Styled, div, px,
 };
 
-pub(super) fn render_inline_line_input(
+pub(crate) fn render_inline_line_input(
     line_input: &Entity<InputState>,
     fg: Hsla,
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
+    let input = Input::new(line_input)
+        .appearance(false)
+        .bordered(false)
+        .focus_bordered(false)
+        .p_0()
+        .w_full()
+        .font_family("Consolas")
+        .text_xs()
+        .line_height(px(18.0))
+        .text_color(fg);
+    let input = Styled::h(input, px(18.0));
     div()
         .id("fc-right-editor")
         .debug_selector(|| "fc-right-editor".to_string())
         .flex_1()
         .min_w(px(0.0))
-        .h_full()
+        .h(px(18.0))
+        .pr(px(6.0))
         .overflow_hidden()
-        .font_family("Consolas")
-        .text_xs()
-        .text_color(fg)
+        .flex()
+        .items_center()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_key_down(cx.listener(|this, evt: &KeyDownEvent, window, cx| {
             this.handle_file_compare_inline_key(evt, window, cx);
         }))
-        .child(
-            Input::new(line_input)
-                .appearance(false)
-                .bordered(false)
-                .focus_bordered(false)
-                .h_full(),
-        )
+        .child(input)
         .into_any_element()
 }
 
+pub(super) struct SplitViewportMetrics {
+    pub scroll_x: f32,
+    pub scroll_y: f32,
+    pub viewport_h: f32,
+    pub bounds_x: f32,
+    pub vw: f32,
+    pub word_wrap: bool,
+    pub show_line_numbers: bool,
+}
+
 /// Renders ONLY the visible hunks, headers, line slices, and Bezier connectors for the current viewport.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn render_visible_split_viewport(
     doc: &SplitDiffDoc,
-    scroll_x: f32,
-    scroll_y: f32,
-    viewport_h: f32,
-    word_wrap: bool,
-    show_line_numbers: bool,
+    m: SplitViewportMetrics,
     cfg: &SplitDiffConfig,
     this: &mut PathFinderApp,
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
+    let SplitViewportMetrics {
+        scroll_x,
+        scroll_y,
+        viewport_h,
+        bounds_x,
+        vw,
+        word_wrap,
+        show_line_numbers,
+    } = m;
+    let gutter_w = crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
+    let right_code_origin_x = bounds_x
+        + ((vw - 12.0 - gutter_w) * 0.5).max(0.0)
+        + gutter_w
+        + 2.0
+        + if show_line_numbers {
+            cfg.line_no_w
+        } else {
+            6.0
+        };
     let p = this.palette.clone();
     let cat = this.catalog.clone();
     let hovered = this.hovered_gutter_block.clone();
@@ -118,6 +147,7 @@ pub(crate) fn render_visible_split_viewport(
                 vis_end - vis_start,
                 vis_start - hunk.body_y_top,
                 scroll_x,
+                right_code_origin_x,
                 word_wrap,
                 show_line_numbers,
                 cfg,

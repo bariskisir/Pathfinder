@@ -1,7 +1,8 @@
+use super::file_compare_inline_keys::{click_x_to_col, first_non_ws_col};
 use crate::state::{ActiveSpecialView, PathFinderApp};
 use crate::ui::views::overview_ruler::compute_diff_overview_ruler;
 use gpui_kit::component::input::Position;
-use gpui_kit::{Context, Window};
+use gpui_kit::{Context, Window, point, px};
 use pathfinder_git::diff_texts_in_memory;
 use std::rc::Rc;
 
@@ -73,15 +74,51 @@ impl PathFinderApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.load_inline_line_inner(line_idx, Some(col), None, 0.0, focus, window, cx);
+    }
+
+    pub(crate) fn load_inline_line_at_x(
+        &mut self,
+        line_idx: usize,
+        click_x: Option<f32>,
+        scroll_x: f32,
+        focus: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.load_inline_line_inner(line_idx, None, click_x, scroll_x, focus, window, cx);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn load_inline_line_inner(
+        &mut self,
+        line_idx: usize,
+        explicit_col: Option<u32>,
+        click_x: Option<f32>,
+        scroll_x: f32,
+        focus: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let full = self.code_editor_input.read(cx).value().to_string();
         let (lines, _, _) = split_lines_keep_meta(&full);
         let idx = line_idx.min(lines.len().saturating_sub(1));
         let text = lines[idx].clone();
-        let clamped_col = col.min(text.chars().count() as u32);
+        let raw_col = if let Some(c) = explicit_col {
+            c
+        } else if let Some(x) = click_x {
+            click_x_to_col(&text, x, window)
+        } else {
+            first_non_ws_col(&text)
+        };
+        let clamped_col = raw_col.min(text.chars().count() as u32);
         self.file_compare_editing_line = Some(idx);
         self.syncing_fc_editor = true;
         self.file_compare_line_input.update(cx, |s, cx| {
             s.set_value(text, window, cx);
+            if scroll_x > 0.0 {
+                s.set_scroll_offset(point(px(-scroll_x), px(0.0)), cx);
+            }
             s.set_cursor_position(Position::new(0, clamped_col), window, cx);
             if focus {
                 s.focus(window, cx);

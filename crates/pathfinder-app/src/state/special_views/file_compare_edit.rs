@@ -1,6 +1,7 @@
+use super::file_compare_inline_keys::active_change_right_line;
 use crate::state::{ActiveSpecialView, PathFinderApp, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity, Window};
-use pathfinder_git::{DiffLineKind, DiffScope, FileDiff};
+use pathfinder_git::DiffScope;
 
 pub(crate) fn file_compare_scope_editable(scope: &DiffScope) -> bool {
     matches!(
@@ -9,42 +10,23 @@ pub(crate) fn file_compare_scope_editable(scope: &DiffScope) -> bool {
     )
 }
 
-fn active_change_right_line(diffs: &[FileDiff], current_change_idx: usize) -> Option<usize> {
-    let fd = diffs.first()?;
-    let mut cluster_idx = 0usize;
-    let mut first_found = None;
-    for hunk in &fd.hunks {
-        let mut in_cluster = false;
-        for line in &hunk.lines {
-            let changed = line.kind != DiffLineKind::Context;
-            if changed && !in_cluster {
-                let target = line
-                    .new_lineno
-                    .or(line.old_lineno)
-                    .map(|n| n as usize)
-                    .unwrap_or(1);
-                if first_found.is_none() {
-                    first_found = Some(target);
-                }
-                if cluster_idx == current_change_idx {
-                    return Some(target);
-                }
-                cluster_idx += 1;
-                in_cluster = true;
-            } else if !changed {
-                in_cluster = false;
-            }
-        }
-    }
-    first_found
-}
-
 impl PathFinderApp {
     /// Activates in-place live right-pane editing directly on the clicked line inside the
-    /// diff view, keeping all syntax colors, diff highlights, Bezier connectors, and ruler intact.
+    /// diff view, placing the caret at the exact clicked character (or smart indent start).
     pub fn start_file_compare_edit_at_line(
         &mut self,
         target_line_1based: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.start_file_compare_edit_at_line_x(target_line_1based, None, 0.0, window, cx);
+    }
+
+    pub fn start_file_compare_edit_at_line_x(
+        &mut self,
+        target_line_1based: Option<usize>,
+        click_x: Option<f32>,
+        scroll_x: f32,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -85,7 +67,7 @@ impl PathFinderApp {
             self.syncing_fc_editor = false;
         }
         let zero_line = line_1b.saturating_sub(1);
-        self.load_inline_line_at(zero_line, 0, true, window, cx);
+        self.load_inline_line_at_x(zero_line, click_x, scroll_x, true, window, cx);
         cx.notify();
     }
 

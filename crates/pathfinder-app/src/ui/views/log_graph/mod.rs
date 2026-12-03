@@ -1,4 +1,5 @@
-mod canvas;
+﻿mod canvas;
+mod col_header;
 mod details_files;
 mod file_actions;
 mod graph_list;
@@ -49,7 +50,7 @@ pub fn render_log_graph_perspective(
         &cat,
         cx,
     );
-    let col_header = search_bar::render_col_header(&p, &cat);
+    let col_header = col_header::render_col_header(&p, &cat);
     let graph_list_el = graph_list::render_graph_list(snap.row_sizes, snap.scroll_handle, &p, cx);
     let files_col = details_files::render_commit_files_column(
         snap.selected_hash.as_deref(),

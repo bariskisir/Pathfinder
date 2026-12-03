@@ -143,6 +143,7 @@ impl RepoTabState {
             log_first_parent: false,
             log_date_order: false,
             log_ref_scope: LogRefScope::AllRefs,
+            log_checked_refs: Vec::new(),
             selected_commit_hash: None,
             selected_commit_sig: None,
             selected_commit_note: None,

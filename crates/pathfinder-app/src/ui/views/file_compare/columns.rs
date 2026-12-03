@@ -99,9 +99,7 @@ pub(super) fn render_col_headers(
     div()
         .h(px(26.0))
         .w_full()
-        .when(!is_binary && !data.editing_right, |el| {
-            el.pr(px(OVERVIEW_RULER_WIDTH))
-        })
+        .when(!is_binary, |el| el.pr(px(OVERVIEW_RULER_WIDTH + 12.0)))
         .flex()
         .items_center()
         .bg(panel_bg)

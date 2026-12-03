@@ -158,7 +158,12 @@ pub(super) fn render_diff_body(
                 .overflow_hidden()
                 .on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(|this, _, w, cx| w.focus(&this.focus_handle, cx)),
+                    cx.listener(|this, _, w, cx| {
+                        if this.file_compare_editing_line.take().is_some() {
+                            cx.notify();
+                        }
+                        w.focus(&this.focus_handle, cx);
+                    }),
                 )
                 .child(scroll_content)
                 .vertical_scrollbar(&scroll_handle)

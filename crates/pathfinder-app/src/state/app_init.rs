@@ -79,6 +79,7 @@ impl PathFinderApp {
         };
 
         let mut app = Self {
+            ci_meta_expanded: false,
             focus_handle: cx.focus_handle(),
             modal_focus_handle: cx.focus_handle(),
             last_modal_open: false,

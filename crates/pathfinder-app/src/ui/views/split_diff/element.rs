@@ -1,5 +1,5 @@
 use super::scroll_sync::{cached_split_doc, compute_split_scroll_extents, sync_scroll_offsets};
-use super::viewport_render::render_visible_split_viewport;
+use super::viewport_render::{SplitViewportMetrics, render_visible_split_viewport};
 use super::{PendingSplitScroll, SplitDiffConfig};
 use crate::state::PathFinderApp;
 use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
@@ -8,7 +8,7 @@ use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, ContentMask, Div, Element, ElementId, Entity,
     GlobalElementId, Hitbox, InspectorElementId, InteractiveElement, LayoutId, Pixels, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, px, size,
+    Window, px, size,
 };
 use pathfinder_git::FileDiff;
 use std::cell::Cell;
@@ -19,50 +19,17 @@ pub(crate) struct SplitViewportFrameState {
     root: Option<AnyElement>,
 }
 
-/// Custom virtualized GPUI element rendering zero-gap side-by-side diffs with live
-/// pane-width word wrapping, horizontal + vertical scroll, piecewise-linear scroll sync,
-/// and GPU Bezier connectors.
+/// Virtualized zero-gap split diff element with live wrap, 2D scroll, and Bezier ribbons.
 pub(crate) struct SplitDiffViewport {
-    id: ElementId,
-    base: Stateful<Div>,
-    app: Entity<PathFinderApp>,
-    file_diff: FileDiff,
-    selected_lines: HashSet<(usize, usize)>,
-    truncated_notice: Option<String>,
-    cfg: SplitDiffConfig,
-    scroll_handle: VirtualListScrollHandle,
-    pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
-}
-
-impl SplitDiffViewport {
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn new(
-        id: ElementId,
-        app: Entity<PathFinderApp>,
-        file_diff: FileDiff,
-        selected_lines: HashSet<(usize, usize)>,
-        truncated_notice: Option<String>,
-        cfg: SplitDiffConfig,
-        scroll_handle: VirtualListScrollHandle,
-        pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
-    ) -> Self {
-        let base = div()
-            .id(id.clone())
-            .size_full()
-            .overflow_scroll()
-            .track_scroll(scroll_handle.base_handle());
-        Self {
-            id,
-            base,
-            app,
-            file_diff,
-            selected_lines,
-            truncated_notice,
-            cfg,
-            scroll_handle,
-            pending_scroll,
-        }
-    }
+    pub(super) id: ElementId,
+    pub(super) base: Stateful<Div>,
+    pub(super) app: Entity<PathFinderApp>,
+    pub(super) file_diff: FileDiff,
+    pub(super) selected_lines: HashSet<(usize, usize)>,
+    pub(super) truncated_notice: Option<String>,
+    pub(super) cfg: SplitDiffConfig,
+    pub(super) scroll_handle: VirtualListScrollHandle,
+    pub(super) pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
 }
 
 impl Element for SplitDiffViewport {
@@ -146,6 +113,15 @@ impl Element for SplitDiffViewport {
         );
         let content_size = size(px(vw + extra_x), px(doc.total_height.max(eff_vh)));
 
+        let metrics = SplitViewportMetrics {
+            scroll_x,
+            scroll_y,
+            viewport_h: eff_vh,
+            bounds_x: f32::from(bounds.origin.x),
+            vw,
+            word_wrap: live_wrap,
+            show_line_numbers: show_ln,
+        };
         self.base.interactivity().prepaint(
             global_id,
             inspector_id,
@@ -155,9 +131,7 @@ impl Element for SplitDiffViewport {
             cx,
             |_, _, hitbox, window, cx| {
                 let mut root = self.app.update(cx, |this, cx| {
-                    render_visible_split_viewport(
-                        &doc, scroll_x, scroll_y, eff_vh, live_wrap, show_ln, &self.cfg, this, cx,
-                    )
+                    render_visible_split_viewport(&doc, metrics, &self.cfg, this, cx)
                 });
                 window.with_content_mask(Some(ContentMask { bounds }), |window| {
                     let avail = size(

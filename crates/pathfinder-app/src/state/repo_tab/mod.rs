@@ -132,6 +132,7 @@ pub struct RepoTabState {
     pub log_first_parent: bool,
     pub log_date_order: bool,
     pub log_ref_scope: LogRefScope,
+    pub log_checked_refs: Vec<String>,
     pub selected_commit_hash: Option<String>,
     pub selected_commit_sig: Option<CommitSignatureInfo>,
     pub selected_commit_note: Option<String>,

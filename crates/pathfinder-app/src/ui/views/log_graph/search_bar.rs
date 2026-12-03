@@ -1,4 +1,4 @@
-use crate::state::{LOG_PAGE_SIZE, LogRefScope, PathFinderApp};
+﻿use crate::state::{LOG_PAGE_SIZE, LogRefScope, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::pill_btn;
 use gpui_kit::assets::IconName;
@@ -40,8 +40,9 @@ pub(super) fn render_search_bar(
         )
     };
     let page_sz_s = LOG_PAGE_SIZE.to_string();
-    let is_all_refs = *ref_scope == LogRefScope::AllRefs;
-    let is_head_only = *ref_scope == LogRefScope::CurrentBranch;
+    let checked_count = app.active_tab().map_or(0, |t| t.log_checked_refs.len());
+    let is_all_refs = *ref_scope == LogRefScope::AllRefs && checked_count == 0;
+    let is_head_only = *ref_scope == LogRefScope::CurrentBranch && checked_count == 0;
     let selected_ref_name = match ref_scope {
         LogRefScope::SelectedRef(r) => Some(r.clone()),
         _ => None,
@@ -92,10 +93,19 @@ pub(super) fn render_search_bar(
             if is_head_only { accent_fg } else { muted },
             cx.listener(|this, _, _, cx| this.set_log_ref_scope(LogRefScope::CurrentBranch, cx)),
         ))
+        .when(checked_count > 0, |el| {
+            el.child(pill_btn(
+                "log-scope-checked".into(),
+                format!("â˜‘ {checked_count} âœ•"),
+                accent,
+                accent_fg,
+                cx.listener(|this, _, _, cx| this.set_log_ref_scope(LogRefScope::AllRefs, cx)),
+            ))
+        })
         .when_some(selected_ref_name, |el, rname| {
             el.child(pill_btn(
                 "log-scope-custom".into(),
-                format!("⎇ {rname} ✕"),
+                format!("âŽ‡ {rname} âœ•"),
                 accent,
                 accent_fg,
                 cx.listener(|this, _, _, cx| this.set_log_ref_scope(LogRefScope::AllRefs, cx)),
@@ -105,7 +115,7 @@ pub(super) fn render_search_bar(
             "log-first-parent".into(),
             format!(
                 "{} {}",
-                if first_parent { "☑" } else { "☐" },
+                if first_parent { "â˜‘" } else { "â˜" },
                 cat.t("log.first_parent")
             ),
             if first_parent {
@@ -140,7 +150,7 @@ pub(super) fn render_search_bar(
         .when(page_offset > 0, |el| {
             el.child(pill_btn(
                 "log-page-first".into(),
-                "« 1".to_string(),
+                "Â« 1".to_string(),
                 color_to_hsla(p.widget_bg),
                 if loading_more { muted } else { fg },
                 cx.listener(|this, _, _, cx| this.load_first_log_page(cx)),
@@ -167,31 +177,4 @@ pub(super) fn render_search_bar(
             ))
         })
         .child(div().text_xs().text_color(muted).child(range_text))
-}
-
-pub(super) fn render_col_header(p: &PathFinderPalette, cat: &Catalog) -> impl IntoElement + use<> {
-    let border = color_to_hsla(p.border);
-    let muted = color_to_hsla(p.muted_fg);
-
-    div()
-        .h(px(22.0))
-        .w_full()
-        .px(px(8.0))
-        .flex()
-        .items_center()
-        .gap(px(8.0))
-        .bg(color_to_hsla(p.widget_bg))
-        .border_b_1()
-        .border_color(border)
-        .text_xs()
-        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-        .text_color(muted)
-        .child(div().flex_1().child(cat.t("log.col_graph_msg").to_string()))
-        .child(
-            div()
-                .w(px(110.0))
-                .child(cat.t("log.col_author").to_string()),
-        )
-        .child(div().w(px(62.0)).child(cat.t("log.col_commit").to_string()))
-        .child(div().w(px(108.0)).child(cat.t("log.col_date").to_string()))
 }

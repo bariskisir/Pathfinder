@@ -32,6 +32,8 @@ impl GitRepository {
         }
         if query.all_refs {
             args.push("--all".to_string());
+        } else if !query.extra_refs.is_empty() {
+            args.extend(query.extra_refs.iter().map(|r| r.trim().to_string()));
         } else if let Some(r) = &query.branch_or_ref
             && !r.trim().is_empty()
         {
