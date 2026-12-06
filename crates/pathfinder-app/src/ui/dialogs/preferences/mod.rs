@@ -1,4 +1,5 @@
 mod appearance;
+mod appearance_scale;
 mod appearance_theme;
 mod controls;
 mod diff_tab;

@@ -2,7 +2,7 @@ use crate::state::{BranchesTab, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, ScrollStrategy,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, div, px, rems,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
 
@@ -20,7 +20,7 @@ pub(super) fn render_branches_tab_bar(
     let (local_cnt, remote_cnt, tags_cnt) = counts;
 
     div()
-        .h(px(24.0))
+        .min_h(rems(1.5))
         .w_full()
         .px(px(4.0))
         .flex()
@@ -76,7 +76,7 @@ fn tab_pill(
         .py(px(1.5))
         .rounded(px(3.0))
         .cursor_pointer()
-        .text_size(px(10.5))
+        .text_size(rems(0.65625))
         .overflow_hidden()
         .whitespace_nowrap()
         .bg(if is_active {

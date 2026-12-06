@@ -49,7 +49,7 @@ pub fn render_reflog_view(
         .gap(px(4.0))
         .on_mouse_down(
             MouseButton::Left,
-            cx.listener(|this, _, w, cx| w.focus(&this.focus_handle, cx)),
+            cx.listener(|this, _, w, cx| this.focus_special_view_root(w, cx)),
         );
 
     for (idx, e) in entries.into_iter().enumerate() {
@@ -71,7 +71,7 @@ pub fn render_reflog_view(
                 .border_color(if is_sel { accent } else { border })
                 .cursor_pointer()
                 .on_click(cx.listener(move |this, _, w, cx| {
-                    w.focus(&this.focus_handle, cx);
+                    this.focus_special_view_root(w, cx);
                     if let Some(tab) = this.active_tab_mut()
                         && let ActiveSpecialView::Reflog {
                             selected_idx: cur, ..

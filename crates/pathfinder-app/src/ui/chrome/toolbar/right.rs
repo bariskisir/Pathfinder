@@ -6,7 +6,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::Icon;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, div, px, rems,
 };
 use pathfinder_core::{Catalog, PathFinderPalette, Perspective};
 
@@ -25,19 +25,20 @@ pub(super) fn render_right_controls(
 
     let persp_btn = |persp: Perspective, icon: IconName| {
         let active = app.perspective == persp
-            && app
-                .active_tab()
-                .is_none_or(|tab| matches!(tab.special_view, ActiveSpecialView::None));
+            && (app.detail_windows.enabled
+                || app
+                    .active_tab()
+                    .is_none_or(|tab| matches!(tab.special_view, ActiveSpecialView::None)));
         let lbl = cat.t(persp.i18n_key()).to_string();
         div()
             .id(SharedString::from(format!("persp-{:?}", persp)))
             .debug_selector(move || format!("persp-{:?}", persp))
-            .px(px(6.0))
-            .py(px(4.0))
+            .px(rems(0.375))
+            .py(rems(0.25))
             .rounded(px(3.0))
             .flex()
             .items_center()
-            .gap(px(3.0))
+            .gap(rems(0.1875))
             .cursor_pointer()
             .text_xs()
             .whitespace_nowrap()
@@ -54,7 +55,7 @@ pub(super) fn render_right_controls(
             .text_color(if active { accent_fg } else { fg })
             .hover(move |s| if active { s.bg(accent) } else { s.bg(hover) })
             .on_click(cx.listener(move |this, _, _, cx| this.set_perspective(persp, cx)))
-            .child(Icon::new(icon).size(px(12.0)).text_color(if active {
+            .child(Icon::new(icon).size(rems(0.75)).text_color(if active {
                 accent_fg
             } else {
                 muted
@@ -83,7 +84,7 @@ pub(super) fn render_right_controls(
         .child(
             div()
                 .id("tb-prefs")
-                .p(px(6.0))
+                .p(rems(0.375))
                 .rounded(px(4.0))
                 .cursor_pointer()
                 .hover(move |s| s.bg(hover))

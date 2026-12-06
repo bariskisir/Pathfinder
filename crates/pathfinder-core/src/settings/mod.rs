@@ -21,10 +21,16 @@ fn default_true() -> bool {
     true
 }
 
+fn default_ui_scale_percent() -> u16 {
+    100
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
     pub theme: ThemePreference,
+    #[serde(default = "default_ui_scale_percent")]
+    pub ui_scale_percent: u16,
     pub language: String,
     pub git_executable: Option<PathBuf>,
     pub diff_mode: DiffViewMode,
@@ -64,6 +70,10 @@ pub struct AppSettings {
     pub updates: UpdateSettings,
     pub external_tools: Vec<ExternalTool>,
     pub window_bounds: Option<WindowBoundsState>,
+    #[serde(default)]
+    pub inspector_window_bounds: Option<WindowBoundsState>,
+    #[serde(default)]
+    pub special_view_window_bounds: Option<WindowBoundsState>,
     pub open_tabs: Vec<PathBuf>,
     pub recent_repos: Vec<RepoBookmark>,
     pub repo_groups: Vec<RepoGroup>,
@@ -74,6 +84,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: ThemePreference::System,
+            ui_scale_percent: 100,
             language: DEFAULT_LOCALE.to_string(),
             git_executable: None,
             diff_mode: DiffViewMode::Split,
@@ -107,6 +118,8 @@ impl Default for AppSettings {
             updates: UpdateSettings::default(),
             external_tools: ExternalTool::defaults(),
             window_bounds: None,
+            inspector_window_bounds: None,
+            special_view_window_bounds: None,
             open_tabs: Vec::new(),
             recent_repos: Vec::new(),
             repo_groups: vec![RepoGroup {
@@ -115,5 +128,18 @@ impl Default for AppSettings {
             }],
             recent_commit_messages: Vec::new(),
         }
+    }
+}
+
+impl AppSettings {
+    /// Clamps and snaps `ui_scale_percent` to the supported `75%..=300%` range in `5%` increments.
+    pub fn normalized_ui_scale_percent(&self) -> u16 {
+        let clamped = self.ui_scale_percent.clamp(75, 300);
+        ((clamped + 2) / 5 * 5).clamp(75, 300)
+    }
+
+    /// Returns the UI scale multiplier (`0.75` ..= `3.0`).
+    pub fn ui_scale_factor(&self) -> f32 {
+        self.normalized_ui_scale_percent() as f32 / 100.0
     }
 }

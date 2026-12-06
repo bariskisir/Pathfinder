@@ -1,6 +1,7 @@
 use crate::state::{ActiveModal, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::scroll::ScrollableElement;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement, ScrollHandle,
     SharedString, StatefulInteractiveElement, Styled, div, point, px,
@@ -27,25 +28,14 @@ pub(super) fn render_stash_files_list(
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
 
-    let mut flist = div()
-        .id("si-files")
-        .debug_selector(|| "si-files".to_string())
-        .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&files_scroll)
+    let mut rows = div()
+        .min_w_full()
         .p(px(4.0))
-        .pr(px(12.0))
+        .pr(px(14.0))
+        .pb(px(14.0))
         .flex()
         .flex_col()
-        .gap(px(2.0))
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|this, _, w, cx| {
-                this.commit_inspector_focus = SplitFocusArea::List;
-                w.focus(&this.modal_focus_handle, cx);
-                cx.notify();
-            }),
-        );
+        .gap(px(2.0));
 
     for (i, fd) in diffs.iter().enumerate() {
         let on = i == active_idx;
@@ -57,10 +47,18 @@ pub(super) fn render_stash_files_list(
             "M"
         };
         let (sel_c, msg_c) = (selector.to_string(), message.to_string());
-        flist = flist.child(
+        let full_path = fd.display_path().to_string();
+        let fp_tip = full_path.clone();
+        let file_name = full_path
+            .rsplit('/')
+            .next()
+            .unwrap_or(&full_path)
+            .to_string();
+        rows = rows.child(
             div()
                 .id(SharedString::from(format!("si-f-{i}")))
                 .debug_selector(move || format!("si-f-{i}"))
+                .w_full()
                 .px(px(6.0))
                 .py(px(3.0))
                 .rounded(px(3.0))
@@ -77,6 +75,7 @@ pub(super) fn render_stash_files_list(
                 })
                 .text_color(if on { sel_fg } else { fg })
                 .hover(move |s| if on { s.bg(sel_bg) } else { s.bg(hover) })
+                .tooltip(move |window, cx| Tooltip::new(fp_tip.clone()).build(window, cx))
                 .on_click(cx.listener(move |this, _, w, cx| {
                     this.commit_inspector_focus = SplitFocusArea::List;
                     w.focus(&this.modal_focus_handle, cx);
@@ -94,21 +93,18 @@ pub(super) fn render_stash_files_list(
                 }))
                 .child(
                     div()
-                        .flex_1()
-                        .min_w(px(0.0))
-                        .overflow_hidden()
-                        .whitespace_nowrap()
                         .flex()
                         .items_center()
                         .gap(px(5.0))
                         .child(
                             div()
                                 .w(px(14.0))
+                                .flex_shrink_0()
                                 .font_weight(gpui_kit::FontWeight::BOLD)
                                 .text_color(if on { sel_fg } else { accent })
                                 .child(badge),
                         )
-                        .child(fd.display_path().to_string()),
+                        .child(div().whitespace_nowrap().child(file_name)),
                 )
                 .child(
                     div()
@@ -119,12 +115,29 @@ pub(super) fn render_stash_files_list(
         );
     }
 
+    let flist = div()
+        .id("si-files")
+        .debug_selector(|| "si-files".to_string())
+        .size_full()
+        .overflow_scroll()
+        .track_scroll(&files_scroll)
+        .flex()
+        .flex_col()
+        .items_start()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.commit_inspector_focus = SplitFocusArea::List;
+                w.focus(&this.modal_focus_handle, cx);
+                cx.notify();
+            }),
+        )
+        .child(rows);
+
     div()
         .id("si-files-wrap")
         .relative()
-        .w(px(300.0))
-        .flex_shrink_0()
-        .h_full()
+        .size_full()
         .overflow_hidden()
         .rounded(px(3.0))
         .border_1()
@@ -135,4 +148,5 @@ pub(super) fn render_stash_files_list(
         })
         .child(flist)
         .vertical_scrollbar(&files_scroll)
+        .horizontal_scrollbar(&files_scroll)
 }

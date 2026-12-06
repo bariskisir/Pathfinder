@@ -9,7 +9,7 @@ mod review;
 
 pub use branches::render_branches_pane;
 pub(crate) use changes::syntax_token_color;
-pub use changes::{render_changes_pane, render_diff_body};
+pub use changes::{render_changes_pane, render_diff_body, render_diff_body_with_nav};
 pub use commit::render_commit_pane;
 pub use files::render_files_pane;
 pub use journal_stashes::render_journal_stashes_pane;
@@ -33,7 +33,7 @@ pub(crate) fn pane_header_with_slot(
     right_slot: Option<gpui_kit::AnyElement>,
 ) -> impl IntoElement {
     div()
-        .h(px(25.0))
+        .min_h(gpui_kit::rems(1.5625))
         .w_full()
         .px(px(8.0))
         .flex()

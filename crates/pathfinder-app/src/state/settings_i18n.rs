@@ -53,11 +53,12 @@ impl PathFinderApp {
         cx.notify();
     }
 
-    /// Applies updated font size / scrollbar preferences live and persists settings.
+    /// Applies updated font size / UI scale / scrollbar preferences live and persists settings.
     pub fn apply_appearance_prefs(&mut self, cx: &mut Context<Self>) {
+        let scale = self.settings.ui_scale_factor();
         apply_appearance_preferences(
-            self.settings.ui_font_size,
-            self.settings.mono_font_size,
+            self.settings.ui_font_size * scale,
+            self.settings.mono_font_size * scale,
             self.settings.scrollbar_always_visible,
             cx,
         );
@@ -142,9 +143,18 @@ impl PathFinderApp {
             },
             None => (true, None, false, false),
         };
+        let checked_refs = self
+            .active_tab()
+            .map(|t| t.log_checked_refs.clone())
+            .unwrap_or_default();
         let mut q = LogQuery {
-            all_refs,
-            branch_or_ref,
+            all_refs: all_refs && checked_refs.is_empty(),
+            branch_or_ref: if checked_refs.is_empty() {
+                branch_or_ref
+            } else {
+                None
+            },
+            extra_refs: checked_refs,
             first_parent,
             date_order,
             max_count: LOG_PAGE_INITIAL,

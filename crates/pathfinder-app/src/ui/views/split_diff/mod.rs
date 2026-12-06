@@ -14,6 +14,7 @@ mod viewport_render;
 
 pub(crate) use element::SplitDiffViewport;
 pub(crate) use model::count_split_blocks;
+pub(crate) use viewport_render::render_inline_line_input;
 
 use crate::state::PathFinderApp;
 use gpui_kit::component::VirtualListScrollHandle;
@@ -51,6 +52,38 @@ pub(crate) struct SplitDiffConfig {
     pub sync_wrap_from_settings: bool,
     pub active_change_idx: Option<usize>,
     pub line_no_w: f32,
+}
+
+impl SplitDiffViewport {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new(
+        id: ElementId,
+        app: gpui_kit::Entity<PathFinderApp>,
+        file_diff: FileDiff,
+        selected_lines: HashSet<(usize, usize)>,
+        truncated_notice: Option<String>,
+        cfg: SplitDiffConfig,
+        scroll_handle: VirtualListScrollHandle,
+        pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
+    ) -> Self {
+        use gpui_kit::{InteractiveElement as _, StatefulInteractiveElement as _, Styled as _};
+        let base = gpui_kit::div()
+            .id(id.clone())
+            .size_full()
+            .overflow_scroll()
+            .track_scroll(scroll_handle.base_handle());
+        Self {
+            id,
+            base,
+            app,
+            file_diff,
+            selected_lines,
+            truncated_notice,
+            cfg,
+            scroll_handle,
+            pending_scroll,
+        }
+    }
 }
 
 /// Builds a virtualized zero-gap side-by-side diff viewport with GPU Bezier connectors.

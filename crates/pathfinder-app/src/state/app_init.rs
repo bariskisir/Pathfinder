@@ -6,7 +6,7 @@ use crate::state::{
 use crate::theme_bridge::{apply_appearance_preferences, apply_theme_preference};
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::input::{InputState, TextareaState};
-use gpui_kit::{AppContext, Context, Window};
+use gpui_kit::{AppContext, Context, Window, px};
 use pathfinder_core::{AppSettings, Catalog};
 use pathfinder_git::{OutputLog, SystemGitRunner};
 use std::path::PathBuf;
@@ -21,9 +21,11 @@ impl PathFinderApp {
     ) -> Self {
         let catalog = Catalog::load_default(&settings.language);
         let palette = apply_theme_preference(settings.theme, Some(window), cx);
+        let scale = settings.ui_scale_factor();
+        window.set_rem_size(px(16.0 * scale));
         apply_appearance_preferences(
-            settings.ui_font_size,
-            settings.mono_font_size,
+            settings.ui_font_size * scale,
+            settings.mono_font_size * scale,
             settings.scrollbar_always_visible,
             cx,
         );
@@ -33,27 +35,29 @@ impl PathFinderApp {
         let git_available = git_installation.is_available();
         let git_version = git_installation.version_display();
 
-        let filter_ph = catalog.t("files.filter_placeholder").to_string();
-        let branch_ph = catalog.t("branches.filter_placeholder").to_string();
-        let log_ph = catalog.t("log.search_placeholder").to_string();
-        let blame_ph = catalog.t("blame.filter_placeholder").to_string();
-        let commit_ph = catalog.t("commit.placeholder").to_string();
-
-        let file_filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(filter_ph));
-        let branch_filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(branch_ph));
-        let log_search_input = cx.new(|cx| InputState::new(window, cx).placeholder(log_ph));
-        let blame_file_filter_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder(blame_ph));
-        let commit_message_input =
-            cx.new(|cx| TextareaState::new(window, cx).placeholder(commit_ph));
-        let modal_input_1 = cx.new(|cx| InputState::new(window, cx));
-        let modal_input_2 = cx.new(|cx| InputState::new(window, cx));
-        let modal_input_3 = cx.new(|cx| InputState::new(window, cx));
-        let pref_git_name_input = cx.new(|cx| InputState::new(window, cx));
-        let pref_git_email_input = cx.new(|cx| InputState::new(window, cx));
-        let pref_git_path_input = cx.new(|cx| InputState::new(window, cx));
+        let mk_ph = |k: &str, w: &mut Window, cx: &mut Context<InputState>| {
+            InputState::new(w, cx).placeholder(catalog.t(k).to_string())
+        };
+        let file_filter_input = cx.new(|cx| mk_ph("files.filter_placeholder", window, cx));
+        let branch_filter_input = cx.new(|cx| mk_ph("branches.filter_placeholder", window, cx));
+        let log_search_input = cx.new(|cx| mk_ph("log.search_placeholder", window, cx));
+        let blame_file_filter_input = cx.new(|cx| mk_ph("blame.filter_placeholder", window, cx));
+        let commit_message_input = cx.new(|cx| {
+            TextareaState::new(window, cx).placeholder(catalog.t("commit.placeholder").to_string())
+        });
+        let (modal_input_1, modal_input_2, modal_input_3) = (
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+        );
+        let (pref_git_name_input, pref_git_email_input, pref_git_path_input) = (
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+        );
         let code_editor_input = cx.new(|cx| TextareaState::new(window, cx));
         let file_compare_line_input = cx.new(|cx| InputState::new(window, cx));
+        let ui_scale_slider = crate::state::app_init_subs::new_ui_scale_slider(&settings, cx);
 
         let subscriptions = register_app_subscriptions(
             &file_filter_input,
@@ -66,6 +70,7 @@ impl PathFinderApp {
             &modal_input_3,
             &code_editor_input,
             &file_compare_line_input,
+            &ui_scale_slider,
             window,
             cx,
         );
@@ -79,6 +84,8 @@ impl PathFinderApp {
         };
 
         let mut app = Self {
+            ci_meta_expanded: false,
+            ci_show_file_paths: false,
             focus_handle: cx.focus_handle(),
             modal_focus_handle: cx.focus_handle(),
             last_modal_open: false,
@@ -122,6 +129,8 @@ impl PathFinderApp {
             refresh_gen: 0,
             diff_gen: 0,
             commit_gen: 0,
+            commit_file_gen: 0,
+            stash_gen: 0,
             log_page_gen: 0,
             journal_load_gen: 0,
             refresh_in_flight: false,
@@ -134,7 +143,7 @@ impl PathFinderApp {
             blame_files_scroll_handle: VirtualListScrollHandle::new(),
             blame_lines_scroll_handle: VirtualListScrollHandle::new(),
             blame_commit_picker_open: false,
-            blame_highlight_mode: BlameHighlightMode::Off,
+            blame_highlight_mode: BlameHighlightMode::ChangesSince,
             blame_highlight_commit: None,
             file_compare_scroll_handle: VirtualListScrollHandle::new(),
             pending_file_compare_scroll: std::rc::Rc::new(std::cell::Cell::new(None)),
@@ -168,6 +177,10 @@ impl PathFinderApp {
             file_compare_line_input,
             file_compare_editing_line: None,
             syncing_fc_editor: false,
+            ui_scale_slider,
+            commit_inspector_change_idx: 0,
+            return_commit_inspector: None,
+            detail_windows: crate::ui::DetailWindowsState::new(window, cx),
             _subscriptions: subscriptions,
         };
         if git_available {

@@ -43,6 +43,7 @@ pub(super) fn render_diff_body_inner(
     interactive_hunks: bool,
     scroll_handle: VirtualListScrollHandle,
     pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
+    active_change_idx: Option<usize>,
     vlist_id: &'static str,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
@@ -85,6 +86,7 @@ pub(super) fn render_diff_body_inner(
             is_changes_pane,
             scroll_handle,
             pending_scroll,
+            active_change_idx,
             vlist_id,
             p,
             cat,

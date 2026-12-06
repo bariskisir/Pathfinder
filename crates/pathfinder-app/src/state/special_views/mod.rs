@@ -1,9 +1,11 @@
 mod blame;
+mod commit_diff_nav;
 mod conflict_actions;
 mod conflict_solver;
 mod file_compare;
 mod file_compare_actions;
 mod file_compare_block_actions;
+mod file_compare_commit;
 mod file_compare_edit;
 mod file_compare_inline;
 mod file_compare_inline_keys;
@@ -62,6 +64,12 @@ impl PathFinderApp {
         self.conflict_overview_ruler = Rc::new(OverviewRulerModel::default());
         if let Some(tab) = self.active_tab_mut() {
             tab.special_view = ActiveSpecialView::None;
+        }
+        if let Some((hash, selected_file_idx)) = self.return_commit_inspector.take() {
+            self.modal = crate::state::ActiveModal::CommitInspector {
+                hash,
+                selected_file_idx,
+            };
         }
         cx.notify();
     }

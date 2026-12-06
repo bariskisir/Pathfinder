@@ -54,7 +54,7 @@ pub fn render_compare_view(
             MouseButton::Left,
             cx.listener(|this, _, w, cx| {
                 this.special_view_focus = SplitFocusArea::List;
-                w.focus(&this.focus_handle, cx);
+                this.focus_special_view_root(w, cx);
             }),
         );
 
@@ -76,7 +76,7 @@ pub fn render_compare_view(
                 .text_color(if on { sel_fg } else { fg })
                 .on_click(cx.listener(move |this, _, w, cx| {
                     this.special_view_focus = SplitFocusArea::List;
-                    w.focus(&this.focus_handle, cx);
+                    this.focus_special_view_root(w, cx);
                     if let Some(tab) = this.active_tab_mut()
                         && let ActiveSpecialView::CompareDiff {
                             selected_file_idx, ..
@@ -124,7 +124,7 @@ pub fn render_compare_view(
             MouseButton::Left,
             cx.listener(|this, _, w, cx| {
                 this.special_view_focus = SplitFocusArea::Code;
-                w.focus(&this.focus_handle, cx);
+                this.focus_special_view_root(w, cx);
             }),
         )
         .child(diff_view);

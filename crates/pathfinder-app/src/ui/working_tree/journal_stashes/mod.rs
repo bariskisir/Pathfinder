@@ -67,7 +67,7 @@ pub fn render_journal_stashes_pane(
     };
 
     let tab_bar = div()
-        .h(px(24.0))
+        .min_h(gpui_kit::rems(1.5))
         .w_full()
         .px(px(6.0))
         .flex()
@@ -145,10 +145,8 @@ pub fn render_journal_stashes_pane(
                 .flex_1()
                 .w_full()
                 .overflow_y_scrollbar()
-                .p(px(4.0))
                 .flex()
                 .flex_col()
-                .gap(px(2.0))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::Journal, w, cx)),

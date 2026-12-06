@@ -1,6 +1,7 @@
 use crate::error::GitResult;
 use crate::repo::{GitRepository, LogQuery, ReflogEntry};
 use crate::runner::GitCommandSpec;
+use std::collections::HashSet;
 
 impl GitRepository {
     /// Commit count for the given log query via `git rev-list --count`,
@@ -105,5 +106,35 @@ impl GitRepository {
             });
         }
         Ok(entries)
+    }
+
+    /// Returns the set of commit hashes on local branches / `HEAD` that are not reachable
+    /// from any remote tracking ref (`refs/remotes/*`), bounded to keep large repos instant.
+    pub fn unpushed_commit_hashes(&self) -> HashSet<String> {
+        let out = self.runner.run_raw(
+            &GitCommandSpec::new(
+                &self.root,
+                [
+                    "--no-optional-locks",
+                    "rev-list",
+                    "--max-count=5000",
+                    "HEAD",
+                    "--branches",
+                    "--not",
+                    "--remotes",
+                ],
+            )
+            .silent(),
+        );
+        match out {
+            Ok(res) if res.success => res
+                .stdout_lossy()
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .map(ToString::to_string)
+                .collect(),
+            _ => HashSet::new(),
+        }
     }
 }

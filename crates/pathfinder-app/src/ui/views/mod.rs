@@ -64,7 +64,7 @@ pub fn render_special_view(
             app.code_editor_input
                 .update(cx, |s, cx| s.set_value(text, window, cx));
             app.syncing_fc_editor = false;
-            app.load_inline_line_at(0, 0, true, window, cx);
+            app.load_inline_line_at_x(0, None, 0.0, true, window, cx);
         }
     }
     let view = app.active_tab()?.special_view.clone();

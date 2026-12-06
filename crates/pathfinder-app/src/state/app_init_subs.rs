@@ -3,8 +3,23 @@ use crate::theme_bridge::{
     apply_appearance_preferences, apply_theme_with_system_hint, window_appearance_is_dark,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
-use gpui_kit::{Context, Entity, Subscription, WeakEntity, Window};
-use pathfinder_core::ThemePreference;
+use gpui_kit::component::slider::{SliderEvent, SliderState};
+use gpui_kit::{AppContext, Context, Entity, Subscription, WeakEntity, Window};
+use pathfinder_core::{AppSettings, ThemePreference};
+
+pub(super) fn new_ui_scale_slider(
+    settings: &AppSettings,
+    cx: &mut Context<PathFinderApp>,
+) -> Entity<SliderState> {
+    let pct = settings.normalized_ui_scale_percent() as f32;
+    cx.new(|_| {
+        SliderState::new()
+            .min(75.0)
+            .max(300.0)
+            .step(5.0)
+            .default_value(pct)
+    })
+}
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn register_app_subscriptions(
@@ -18,109 +33,90 @@ pub(super) fn register_app_subscriptions(
     modal_input_3: &Entity<InputState>,
     code_editor_input: &Entity<TextareaState>,
     file_compare_line_input: &Entity<InputState>,
+    ui_scale_slider: &Entity<SliderState>,
     window: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) -> Vec<Subscription> {
-    let mut subscriptions = Vec::new();
-
-    // Live OS theme change listener
-    subscriptions.push(cx.observe_window_appearance(window, |this, window, cx| {
+    let mut subs = Vec::new();
+    subs.push(cx.observe_window_appearance(window, |this, window, cx| {
         if this.settings.theme == ThemePreference::System {
             let is_dark = window_appearance_is_dark(window.appearance());
             this.palette =
                 apply_theme_with_system_hint(ThemePreference::System, is_dark, Some(window), cx);
+            let s = this.settings.ui_scale_factor();
             apply_appearance_preferences(
-                this.settings.ui_font_size,
-                this.settings.mono_font_size,
+                this.settings.ui_font_size * s,
+                this.settings.mono_font_size * s,
                 this.settings.scrollbar_always_visible,
                 cx,
             );
             cx.notify();
         } else {
-            // Re-assert Pathfinder's explicit Light/Dark native title bar if the OS theme changes.
             crate::native_titlebar::sync_native_window_titlebar(window, &this.palette);
         }
     }));
-
-    // Persist window coordinates, dimensions, and maximized state whenever moved/resized/closed
-    subscriptions.push(cx.observe_window_bounds(window, |this, window, _cx| {
+    subs.push(cx.observe_window_bounds(window, |this, window, _cx| {
         this.record_window_bounds(window, false);
     }));
     let weak_close: WeakEntity<PathFinderApp> = cx.entity().downgrade();
     window.on_window_should_close(cx, move |window, cx| {
-        let _ = weak_close.update(cx, |this, _| {
+        let _ = weak_close.update(cx, |this, cx| {
             this.record_window_bounds(window, true);
+            this.close_all_detached_detail_windows(cx);
         });
         true
     });
-
-    // Live input subscriptions so filters, character rulers, and Enter search work immediately!
-    subscriptions.push(cx.subscribe(
+    for inp in [
         file_filter_input,
-        |_this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                cx.notify();
-            }
-        },
-    ));
-    subscriptions.push(cx.subscribe(
         branch_filter_input,
-        |_this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                cx.notify();
-            }
-        },
-    ));
-    subscriptions.push(cx.subscribe(
         blame_file_filter_input,
-        |_this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
+    ] {
+        subs.push(cx.subscribe(inp, |_this, _inp, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::Change) {
                 cx.notify();
             }
-        },
-    ));
-    subscriptions.push(cx.subscribe(
-        commit_message_input,
-        |_this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
+        }));
+    }
+    subs.push(
+        cx.subscribe(commit_message_input, |_this, _inp, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::Change) {
                 cx.notify();
             }
-        },
-    ));
-    subscriptions.push(
-        cx.subscribe(log_search_input, |this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::PressEnter { .. }) {
+        }),
+    );
+    subs.push(
+        cx.subscribe(log_search_input, |this, _inp, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::PressEnter { .. }) {
                 this.load_log_page_async(0, cx);
             }
         }),
     );
-    subscriptions.push(
-        cx.subscribe(modal_input_1, |this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::PressEnter { .. })
+    subs.push(
+        cx.subscribe(modal_input_1, |this, _inp, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::PressEnter { .. })
                 && this
                     .active_tab()
                     .is_some_and(|t| matches!(t.special_view, ActiveSpecialView::GrepSearch { .. }))
             {
                 this.execute_grep_search(cx);
-            } else if matches!(event, InputEvent::Change)
+            } else if matches!(evt, InputEvent::Change)
                 && matches!(this.modal, ActiveModal::CloneRepo(_))
             {
                 cx.notify();
             }
         }),
     );
-    subscriptions.push(
-        cx.subscribe(modal_input_2, |this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change)
-                && matches!(this.modal, ActiveModal::CloneRepo(_))
+    subs.push(
+        cx.subscribe(modal_input_2, |this, _inp, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::Change) && matches!(this.modal, ActiveModal::CloneRepo(_))
             {
                 cx.notify();
             }
         }),
     );
-    subscriptions.push(
-        cx.subscribe(modal_input_3, |this, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change)
+    subs.push(
+        cx.subscribe(modal_input_3, |this, _inp, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::Change)
                 && let ActiveModal::CloneRepo(st) = &mut this.modal
             {
                 if st.step == CloneStep::LocalDirectory {
@@ -130,27 +126,37 @@ pub(super) fn register_app_subscriptions(
             }
         }),
     );
-    subscriptions.push(cx.subscribe_in(
+    subs.push(cx.subscribe_in(
         code_editor_input,
         window,
-        |this, _input, event: &InputEvent, window, cx| {
-            if matches!(event, InputEvent::Change) {
+        |this, _inp, evt: &InputEvent, window, cx| {
+            if matches!(evt, InputEvent::Change) {
                 this.on_file_compare_full_editor_changed(window, cx);
                 cx.notify();
             }
         },
     ));
-    subscriptions.push(cx.subscribe_in(
+    subs.push(cx.subscribe_in(
         file_compare_line_input,
         window,
-        |this, _input, event: &InputEvent, window, cx| match event {
+        |this, _inp, evt: &InputEvent, window, cx| match evt {
             InputEvent::Change => this.on_file_compare_inline_line_changed(window, cx),
-            InputEvent::PressEnter { .. } => this.on_file_compare_inline_enter(window, cx),
+            InputEvent::PressEnter { .. } if !this.detail_windows.enabled => {
+                this.on_file_compare_inline_enter(window, cx);
+            }
             _ => {}
         },
     ));
-
-    subscriptions
+    subs.push(cx.subscribe_in(
+        ui_scale_slider,
+        window,
+        |this, _sl, evt: &SliderEvent, window, cx| match *evt {
+            SliderEvent::Change(v) | SliderEvent::Release(v) => {
+                this.set_ui_scale_percent(v.start().round() as u16, Some(window), cx);
+            }
+        },
+    ));
+    subs
 }
 
 /// Opens initial CLI repo, previously open tabs, or the top saved repository on startup.

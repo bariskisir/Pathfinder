@@ -70,14 +70,25 @@ pub(super) fn wire_navigation_actions(
     .on_action(cx.listener(|this, _: &CheckForUpdates, _, cx| {
         this.check_for_updates_async(true, cx);
     }))
-    .on_action(cx.listener(|this, _: &CloseModalOrMenu, _, cx| {
-        let had_overlay = this.open_menu.is_some()
-            || this.context_menu.is_some()
-            || this.modal != ActiveModal::None;
+    .on_action(cx.listener(|this, _: &CloseModalOrMenu, w, cx| {
+        if this.detail_windows.enabled && this.is_special_view_window(w) {
+            if this.context_menu.take().is_some() {
+                cx.notify();
+                return;
+            }
+            this.close_special_view(cx);
+            return;
+        }
+        let had_blocking_modal = this.has_blocking_main_modal();
+        let had_overlay =
+            this.open_menu.is_some() || this.context_menu.is_some() || had_blocking_modal;
         this.open_menu = None;
         this.context_menu = None;
-        this.modal = ActiveModal::None;
+        if had_blocking_modal {
+            this.modal = ActiveModal::None;
+        }
         if !had_overlay
+            && !this.detail_windows.enabled
             && this
                 .active_tab()
                 .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
@@ -88,29 +99,31 @@ pub(super) fn wire_navigation_actions(
         cx.notify();
     }))
     .on_action(cx.listener(|this, _: &QuitApp, w, cx| this.quit_app(w, cx)))
-    .on_action(cx.listener(|this, _: &MoveSelectionUp, _, cx| {
-        this.move_selection(-1, cx);
+    .on_action(cx.listener(|this, _: &MoveSelectionUp, w, cx| {
+        this.move_selection(-1, w, cx);
     }))
-    .on_action(cx.listener(|this, _: &MoveSelectionDown, _, cx| {
-        this.move_selection(1, cx);
+    .on_action(cx.listener(|this, _: &MoveSelectionDown, w, cx| {
+        this.move_selection(1, w, cx);
     }))
-    .on_action(cx.listener(|this, _: &MoveSelectionPageUp, _, cx| {
-        this.move_selection(-15, cx);
+    .on_action(cx.listener(|this, _: &MoveSelectionPageUp, w, cx| {
+        this.move_selection(-15, w, cx);
     }))
-    .on_action(cx.listener(|this, _: &MoveSelectionPageDown, _, cx| {
-        this.move_selection(15, cx);
+    .on_action(cx.listener(|this, _: &MoveSelectionPageDown, w, cx| {
+        this.move_selection(15, w, cx);
     }))
-    .on_action(cx.listener(|this, _: &MoveSelectionHome, _, cx| {
-        this.move_selection(isize::MIN / 4, cx);
+    .on_action(cx.listener(|this, _: &MoveSelectionHome, w, cx| {
+        this.move_selection(isize::MIN / 4, w, cx);
     }))
-    .on_action(cx.listener(|this, _: &MoveSelectionEnd, _, cx| {
-        this.move_selection(isize::MAX / 4, cx);
+    .on_action(cx.listener(|this, _: &MoveSelectionEnd, w, cx| {
+        this.move_selection(isize::MAX / 4, w, cx);
     }))
     .on_action(cx.listener(|this, _: &ActivateSelection, w, cx| {
         this.activate_selection(w, cx);
     }))
-    .on_action(cx.listener(|this, _: &SelectAllFiles, _, cx| {
-        this.select_all_files(cx);
+    .on_action(cx.listener(|this, _: &SelectAllFiles, w, cx| {
+        if !this.is_special_view_window(w) {
+            this.select_all_files(cx);
+        }
     }))
     .on_action(cx.listener(|this, _: &ExtendSelectionUp, _, cx| {
         this.extend_file_selection(-1, cx);

@@ -56,7 +56,8 @@ pub fn render_toolbar(
     let right_controls = right::render_right_controls(app, &p, &cat, &colors, cx);
 
     div()
-        .h(px(46.0))
+        .min_h(gpui_kit::rems(2.875))
+        .py(gpui_kit::rems(0.1875))
         .w_full()
         .flex()
         .items_center()

@@ -3,7 +3,7 @@ use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::app_logo_image;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ObjectFit, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, StyledImage, div, img, px,
+    StatefulInteractiveElement, Styled, StyledImage, div, img, px, rems,
 };
 use pathfinder_core::{APP_NAME, APP_VERSION, Catalog, PathFinderPalette};
 
@@ -57,7 +57,7 @@ pub(super) fn render_header(p: &PathFinderPalette, cat: &Catalog) -> impl IntoEl
                                 .rounded(px(10.0))
                                 .bg(accent)
                                 .text_color(accent_fg)
-                                .text_size(px(10.5))
+                                .text_size(rems(0.65625))
                                 .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                                 .child(format!("v{APP_VERSION}")),
                         ),
@@ -151,7 +151,12 @@ pub(super) fn sys_cell(
         .flex_col()
         .gap(px(2.0))
         .overflow_hidden()
-        .child(div().text_size(px(10.5)).text_color(muted).child(label))
+        .child(
+            div()
+                .text_size(rems(0.65625))
+                .text_color(muted)
+                .child(label),
+        )
         .child(
             div()
                 .text_xs()

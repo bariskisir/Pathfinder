@@ -24,6 +24,7 @@ impl RepoTabState {
                 self.log_has_more = false;
                 self.log_loading_more = false;
                 self.log_total_count = None;
+                self.loading_commit_hash = None;
                 self.selected_commit_files = Rc::new(Vec::new());
                 self.selected_commit_diffs = Rc::new(Vec::new());
                 self.selected_commit_sig = None;
@@ -70,6 +71,7 @@ impl RepoTabState {
         self.log_has_more = false;
         self.log_loading_more = false;
         self.current_diffs = Rc::new(Vec::new());
+        self.loading_commit_hash = None;
         self.selected_commit_files = Rc::new(Vec::new());
         self.selected_commit_diffs = Rc::new(Vec::new());
         self.reflog_entries = Rc::new(Vec::new());
@@ -140,10 +142,14 @@ impl RepoTabState {
 
     pub fn apply_commit_detail(&mut self, detail: CommitDetailSnapshot) {
         self.selected_commit_hash = Some(detail.hash);
+        self.loading_commit_hash = None;
         self.selected_commit_file_idx = 0;
         self.selected_commit_sig = detail.sig;
         self.selected_commit_note = detail.note;
         self.selected_commit_files = Rc::new(detail.files);
+        self.selected_commit_overview_ruler = Rc::new(
+            crate::ui::views::overview_ruler::compute_diff_overview_ruler(detail.diffs.first()),
+        );
         self.selected_commit_diffs = Rc::new(detail.diffs);
     }
 }

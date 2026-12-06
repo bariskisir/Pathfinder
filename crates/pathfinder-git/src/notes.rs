@@ -12,7 +12,7 @@ pub struct GitNoteEntry {
 
 impl GitRepository {
     pub fn list_notes(&self, namespace: Option<&str>) -> GitResult<Vec<GitNoteEntry>> {
-        let mut args = vec!["notes".to_string()];
+        let mut args = vec!["--no-optional-locks".to_string(), "notes".to_string()];
         if let Some(ns) = namespace
             && !ns.trim().is_empty()
         {
@@ -47,7 +47,7 @@ impl GitRepository {
     }
 
     pub fn get_note(&self, commit: &str, namespace: Option<&str>) -> GitResult<Option<String>> {
-        let mut args = vec!["notes".to_string()];
+        let mut args = vec!["--no-optional-locks".to_string(), "notes".to_string()];
         if let Some(ns) = namespace
             && !ns.trim().is_empty()
         {

@@ -40,7 +40,13 @@ impl GitRepository {
         let out = self.runner.run(
             &GitCommandSpec::new(
                 &self.root,
-                ["log", "-1", "--format=%G?\x1f%GS", commit_hash],
+                [
+                    "--no-optional-locks",
+                    "log",
+                    "-1",
+                    "--format=%G?\x1f%GS",
+                    commit_hash,
+                ],
             )
             .silent(),
         )?;
@@ -54,72 +60,96 @@ impl GitRepository {
     }
 
     pub fn commit_changed_files(&self, commit_hash: &str) -> GitResult<Vec<CommitFileChange>> {
-        let out = self.runner.run(
-            &GitCommandSpec::new(
-                &self.root,
-                [
-                    "--no-optional-locks",
-                    "diff-tree",
-                    "--no-commit-id",
-                    "--name-status",
-                    "-m",
-                    "--first-parent",
-                    "-r",
-                    "--root",
-                    "-M",
-                    "-z",
-                    commit_hash,
-                ],
-            )
-            .silent(),
-        )?;
-        let tokens: Vec<&[u8]> = out.stdout.split(|&b| b == 0).collect();
-        let mut files = Vec::new();
-        let mut i = 0;
-        while i < tokens.len() {
-            if tokens[i].is_empty() {
-                i += 1;
-                continue;
+        let first = match self.run_commit_diff_tree(commit_hash, true) {
+            Ok(files) => files,
+            Err(_) => {
+                std::thread::sleep(std::time::Duration::from_millis(40));
+                self.run_commit_diff_tree(commit_hash, true)?
             }
-            let status_str = String::from_utf8_lossy(tokens[i]);
+        };
+        if !first.is_empty() {
+            return Ok(first);
+        }
+        // Fallback without `--first-parent` for merge commits whose diff vs parent 1 is empty.
+        self.run_commit_diff_tree(commit_hash, false)
+    }
+
+    fn run_commit_diff_tree(
+        &self,
+        commit_hash: &str,
+        first_parent: bool,
+    ) -> GitResult<Vec<CommitFileChange>> {
+        let mut args = vec![
+            "--no-optional-locks",
+            "diff-tree",
+            "--no-commit-id",
+            "--name-status",
+            "-m",
+        ];
+        if first_parent {
+            args.push("--first-parent");
+        }
+        args.extend(["-r", "--root", "-M", "-z", commit_hash]);
+        let out = self
+            .runner
+            .run(&GitCommandSpec::new(&self.root, args).silent())?;
+        Ok(parse_diff_tree_z(&out.stdout))
+    }
+}
+
+fn parse_diff_tree_z(raw: &[u8]) -> Vec<CommitFileChange> {
+    let tokens: Vec<&[u8]> = raw.split(|&b| b == 0).collect();
+    let mut files = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        if tokens[i].is_empty() {
             i += 1;
-            let code = status_str.chars().next().unwrap_or('M');
-            match code {
-                'R' | 'C' => {
-                    if i + 1 < tokens.len() {
-                        let orig = String::from_utf8_lossy(tokens[i]).into_owned();
-                        let new_p = String::from_utf8_lossy(tokens[i + 1]).into_owned();
-                        i += 2;
-                        files.push(CommitFileChange {
-                            path: new_p,
-                            orig_path: Some(orig),
-                            status: if code == 'R' {
-                                FileChangeKind::Renamed
-                            } else {
-                                FileChangeKind::Copied
-                            },
-                        });
-                    }
+            continue;
+        }
+        let status_str = String::from_utf8_lossy(tokens[i]);
+        i += 1;
+        let code = status_str.chars().next().unwrap_or('M');
+        match code {
+            'R' | 'C' => {
+                if i + 1 < tokens.len() {
+                    let orig = String::from_utf8_lossy(tokens[i]).into_owned();
+                    let new_p = String::from_utf8_lossy(tokens[i + 1]).into_owned();
+                    i += 2;
+                    files.push(CommitFileChange {
+                        path: new_p,
+                        orig_path: Some(orig),
+                        status: if code == 'R' {
+                            FileChangeKind::Renamed
+                        } else {
+                            FileChangeKind::Copied
+                        },
+                    });
                 }
-                _ => {
-                    if i < tokens.len() {
-                        let p = String::from_utf8_lossy(tokens[i]).into_owned();
-                        i += 1;
-                        let kind = match code {
-                            'A' => FileChangeKind::Added,
-                            'D' => FileChangeKind::Deleted,
-                            'T' => FileChangeKind::TypeChanged,
-                            _ => FileChangeKind::Modified,
-                        };
-                        files.push(CommitFileChange {
-                            path: p,
-                            orig_path: None,
-                            status: kind,
-                        });
-                    }
+            }
+            _ => {
+                if i < tokens.len() {
+                    let p = String::from_utf8_lossy(tokens[i]).into_owned();
+                    i += 1;
+                    let kind = match code {
+                        'A' => FileChangeKind::Added,
+                        'D' => FileChangeKind::Deleted,
+                        'T' => FileChangeKind::TypeChanged,
+                        _ => FileChangeKind::Modified,
+                    };
+                    files.push(CommitFileChange {
+                        path: p,
+                        orig_path: None,
+                        status: kind,
+                    });
                 }
             }
         }
-        Ok(files)
     }
+    files.sort_by(|a, b| {
+        a.path
+            .to_lowercase()
+            .cmp(&b.path.to_lowercase())
+            .then_with(|| a.path.cmp(&b.path))
+    });
+    files
 }

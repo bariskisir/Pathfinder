@@ -1,8 +1,10 @@
+mod list_rows;
 mod local_row;
+mod ref_check;
 mod rows;
 mod tab_bar;
 
-use crate::state::{ActiveModal, BranchListRow, BranchesTab, FocusedPane, PathFinderApp};
+use crate::state::{ActiveModal, BranchesTab, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::pane_header_with_slot;
 use gpui_kit::assets::IconName;
@@ -13,8 +15,7 @@ use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
-use local_row::render_local_branch_row;
-use rows::{render_remote_branch_row, render_tag_row};
+use list_rows::build_branch_rows;
 use std::rc::Rc;
 use tab_bar::render_branches_tab_bar;
 
@@ -104,51 +105,7 @@ pub fn render_branches_pane(
             cx.entity().clone(),
             "branches-vlist",
             row_sizes,
-            move |this, range, _window, cx| {
-                let p = this.palette.clone();
-                let (selected_branch, selected_tag) = this
-                    .active_tab()
-                    .map(|t| (t.selected_branch.as_deref(), t.selected_tag.as_deref()))
-                    .unwrap_or((None, None));
-
-                let end = range.end.min(rows_rc.len());
-                let mut out = Vec::with_capacity(end.saturating_sub(range.start));
-
-                for (idx, row) in rows_rc.iter().enumerate().take(end).skip(range.start) {
-                    let el = match row {
-                        BranchListRow::LocalBranch {
-                            name,
-                            is_current,
-                            ahead,
-                            behind,
-                        } => render_local_branch_row(
-                            idx,
-                            name,
-                            *is_current,
-                            *ahead,
-                            *behind,
-                            selected_branch == Some(name.as_str()),
-                            &p,
-                            cx,
-                        )
-                        .into_any_element(),
-                        BranchListRow::RemoteBranch { name } => render_remote_branch_row(
-                            idx,
-                            name,
-                            selected_branch == Some(name.as_str()),
-                            &p,
-                            cx,
-                        )
-                        .into_any_element(),
-                        BranchListRow::Tag { name } => {
-                            render_tag_row(idx, name, selected_tag == Some(name.as_str()), &p, cx)
-                                .into_any_element()
-                        }
-                    };
-                    out.push(el);
-                }
-                out
-            },
+            move |this, range, _window, cx| build_branch_rows(this, range, &rows_rc, cx),
         )
         .track_scroll(&scroll_handle);
 

@@ -1,3 +1,4 @@
+use super::appearance_scale::render_ui_scale_control;
 use super::appearance_theme::{
     render_default_perspective, render_language_grid, render_theme_cards,
 };
@@ -48,6 +49,7 @@ pub(super) fn render(
                 .child(t("prefs.theme_heading")),
         )
         .child(render_theme_cards(app, p, cx))
+        .child(render_ui_scale_control(app, p, cx))
         .child(div().h(px(1.0)).w_full().bg(border))
         .child(
             div()

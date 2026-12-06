@@ -6,10 +6,12 @@ mod header;
 mod hunk_row;
 mod line_rows;
 mod rows;
+mod shared;
 mod split_body;
 mod syntax;
 
 pub(crate) use hunk_row::{render_hunk_header_row, render_truncated_row};
+pub use shared::{render_diff_body, render_diff_body_with_nav};
 pub(crate) use syntax::syntax_token_color;
 
 use crate::state::PathFinderApp;
@@ -20,43 +22,10 @@ use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
     prelude::FluentBuilder as _,
 };
-use pathfinder_core::{Catalog, DiffViewMode, PathFinderPalette, Perspective};
-use pathfinder_git::{DiffScope, FileDiff};
+use pathfinder_core::Perspective;
+use pathfinder_git::DiffScope;
 use std::collections::HashSet;
 use std::rc::Rc;
-
-/// Reusable virtualized diff body renderer shared across Log Commit Details,
-/// Commit Inspector, File History, Workflow, and Compare views.
-#[allow(clippy::too_many_arguments)]
-pub fn render_diff_body(
-    file_diff: Option<&FileDiff>,
-    scope: &DiffScope,
-    mode: DiffViewMode,
-    selected_lines: &HashSet<(usize, usize)>,
-    p: &PathFinderPalette,
-    cat: &Catalog,
-    interactive_hunks: bool,
-    scroll_handle: VirtualListScrollHandle,
-    cx: &mut Context<PathFinderApp>,
-) -> impl IntoElement + use<> {
-    let word_wrap = body::load_last_known_word_wrap();
-    body::render_diff_body_inner(
-        file_diff,
-        None,
-        scope,
-        mode,
-        word_wrap,
-        true,
-        selected_lines,
-        p,
-        cat,
-        interactive_hunks,
-        scroll_handle,
-        None,
-        "shared-diff-vlist",
-        cx,
-    )
-}
 
 /// Center Bottom Pane: Virtualized Unified & Zero-Gap Split Diff Viewer with Compact/Full File
 /// context, Word Wrap, Hunk & Block Stage/Unstage/Discard, syntax highlighting, EOL badge,
@@ -151,6 +120,7 @@ pub fn render_changes_pane(
         true,
         diff_scroll_handle,
         pending_diff_scroll,
+        None,
         "changes-diff-vlist",
         cx,
     );

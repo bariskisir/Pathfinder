@@ -29,6 +29,9 @@ pub(super) fn wrap_modal(
     let panel_bg = color_to_hsla(p.panel_bg);
     let hover_bg = color_to_hsla(p.list_hover_bg);
 
+    let is_commit_inspector = matches!(app.modal, ActiveModal::CommitInspector { .. });
+    let meta_open = app.ci_meta_expanded;
+
     let header = div()
         .flex_shrink_0()
         .px(px(14.0))
@@ -41,10 +44,38 @@ pub(super) fn wrap_modal(
         .justify_between()
         .child(
             div()
-                .text_sm()
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                .text_color(color_to_hsla(p.tab_active_fg))
-                .child(title),
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(color_to_hsla(p.tab_active_fg))
+                        .child(title),
+                )
+                .when(is_commit_inspector, |el| {
+                    el.child(
+                        div()
+                            .id("ci-meta-toggle")
+                            .debug_selector(|| "ci-meta-toggle".to_string())
+                            .px(px(6.0))
+                            .py(px(1.0))
+                            .rounded(px(3.0))
+                            .bg(card_bg)
+                            .border_1()
+                            .border_color(border)
+                            .cursor_pointer()
+                            .text_xs()
+                            .text_color(color_to_hsla(p.tab_active_fg))
+                            .hover(move |s| s.bg(hover_bg))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.ci_meta_expanded = !this.ci_meta_expanded;
+                                cx.notify();
+                            }))
+                            .child(if meta_open { "▴" } else { "▾" }),
+                    )
+                }),
         )
         .child(
             div()

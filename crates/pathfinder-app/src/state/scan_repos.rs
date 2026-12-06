@@ -140,6 +140,20 @@ impl PathFinderApp {
     pub fn set_log_ref_scope(&mut self, scope: LogRefScope, cx: &mut Context<Self>) {
         if let Some(tab) = self.active_tab_mut() {
             tab.log_ref_scope = scope;
+            tab.log_checked_refs.clear();
+            tab.log_page_offset = 0;
+        }
+        self.load_log_page_async(0, cx);
+    }
+
+    /// Toggles a branch / tag checkbox in the Log Graph; checked refs define the visible graph.
+    pub fn toggle_log_checked_ref(&mut self, name: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = self.active_tab_mut() {
+            if let Some(pos) = tab.log_checked_refs.iter().position(|r| r == name) {
+                tab.log_checked_refs.remove(pos);
+            } else {
+                tab.log_checked_refs.push(name.to_string());
+            }
             tab.log_page_offset = 0;
         }
         self.load_log_page_async(0, cx);
@@ -166,6 +180,7 @@ impl PathFinderApp {
                 .base_handle()
                 .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
         }
+        self.detail_windows.focus_inspector = true;
         self.modal = ActiveModal::CommitInspector {
             hash: hash.clone(),
             selected_file_idx: 0,
@@ -175,6 +190,7 @@ impl PathFinderApp {
 
     pub fn reveal_commit_in_log(&mut self, hash: String, cx: &mut Context<Self>) {
         self.modal = ActiveModal::None;
+        self.activate_main_window(cx);
         self.set_perspective(Perspective::LogGraph, cx);
         self.select_commit_async(hash, cx);
     }

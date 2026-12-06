@@ -3,6 +3,7 @@ use super::stash_inspector_footer::render_stash_footer;
 use crate::state::{PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::render_diff_body;
+use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div, px,
 };
@@ -143,11 +144,17 @@ pub(super) fn render(
                     .flex_1()
                     .min_h(px(0.0))
                     .w_full()
-                    .flex()
-                    .gap(px(8.0))
                     .overflow_hidden()
-                    .child(files_box)
-                    .child(diff_box),
+                    .child(
+                        h_resizable("si-split")
+                            .child(
+                                resizable_panel()
+                                    .size(px(240.0))
+                                    .size_range(px(110.0)..px(560.0))
+                                    .child(files_box),
+                            )
+                            .child(resizable_panel().child(diff_box)),
+                    ),
             )
             .child(footer)
             .into_any_element(),

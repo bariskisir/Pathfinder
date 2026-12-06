@@ -139,7 +139,7 @@ pub(super) fn render_conflict_vlist_body(
                 .overflow_hidden()
                 .on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(|this, _, w, cx| w.focus(&this.focus_handle, cx)),
+                    cx.listener(|this, _, w, cx| this.focus_special_view_root(w, cx)),
                 )
                 .child(vlist)
                 .vertical_scrollbar(&scroll_handle),

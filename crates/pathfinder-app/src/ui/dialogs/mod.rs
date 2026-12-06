@@ -16,13 +16,25 @@ mod workflow_popups;
 use crate::state::{ActiveModal, PathFinderApp};
 use gpui_kit::{Context, IntoElement, Window};
 
+/// Renders Commit Details or Stash Details body inside a detached secondary OS window.
+pub(crate) fn render_detached_inspector_body(
+    app: &mut PathFinderApp,
+    modal_kind: ActiveModal,
+    p: &pathfinder_core::PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> (String, f32, gpui_kit::AnyElement) {
+    workflow_popups::render(app, modal_kind, p, cx)
+}
+
 /// Renders the active modal dialog by dispatching to its dedicated domain module.
 pub fn render_active_modal(
     app: &mut PathFinderApp,
     _window: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) -> Option<impl IntoElement + use<>> {
-    if app.modal == ActiveModal::None {
+    if app.modal == ActiveModal::None
+        || (app.detail_windows.enabled && app.has_detached_inspector_modal())
+    {
         return None;
     }
 

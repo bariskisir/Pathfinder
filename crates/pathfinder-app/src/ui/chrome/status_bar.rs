@@ -86,7 +86,7 @@ pub fn render_status_bar(
     div()
         .id("status-bar")
         .debug_selector(|| "status-bar".to_string())
-        .h(px(24.0))
+        .min_h(gpui_kit::rems(1.5))
         .w_full()
         .flex()
         .items_center()

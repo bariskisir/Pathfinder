@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, ActiveSpecialView, FocusedPane, PathFinderApp};
+use crate::state::{ActiveSpecialView, FocusedPane, PathFinderApp};
 use gpui_kit::Context;
 use pathfinder_core::Perspective;
 use pathfinder_git::DiffScope;
@@ -103,15 +103,14 @@ impl PathFinderApp {
 
     /// Selects all currently visible (filtered) files in the Working Tree file table (`Ctrl+A`).
     pub fn select_all_files(&mut self, cx: &mut Context<Self>) {
-        if self.modal != ActiveModal::None
-            || self.open_menu.is_some()
-            || self.context_menu.is_some()
+        if self.has_blocking_main_modal() || self.open_menu.is_some() || self.context_menu.is_some()
         {
             return;
         }
-        if self
-            .active_tab()
-            .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
+        if !self.detail_windows.enabled
+            && self
+                .active_tab()
+                .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
         {
             return;
         }

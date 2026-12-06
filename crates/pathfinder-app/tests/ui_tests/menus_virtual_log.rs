@@ -88,6 +88,7 @@ pub fn verify_context_and_virtual_log(
                 subject: format!("commit #{i} in large repository"),
                 body: String::new(),
                 refs: Vec::new(),
+                unpushed: false,
             });
         }
         let graph = compute_commit_graph(synthetic.clone());

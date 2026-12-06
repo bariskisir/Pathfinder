@@ -39,6 +39,7 @@ fn test_pure_graph_layout_handles_octopus_and_parallel_branches() {
             subject: "merge".into(),
             body: String::new(),
             refs: Vec::new(),
+            unpushed: false,
         },
         CommitEntry {
             hash: "b".into(),
@@ -50,6 +51,7 @@ fn test_pure_graph_layout_handles_octopus_and_parallel_branches() {
             subject: "branch b".into(),
             body: String::new(),
             refs: Vec::new(),
+            unpushed: false,
         },
         CommitEntry {
             hash: "a".into(),
@@ -61,6 +63,7 @@ fn test_pure_graph_layout_handles_octopus_and_parallel_branches() {
             subject: "branch a".into(),
             body: String::new(),
             refs: Vec::new(),
+            unpushed: false,
         },
         CommitEntry {
             hash: "root".into(),
@@ -72,6 +75,7 @@ fn test_pure_graph_layout_handles_octopus_and_parallel_branches() {
             subject: "root".into(),
             body: String::new(),
             refs: Vec::new(),
+            unpushed: false,
         },
     ];
 

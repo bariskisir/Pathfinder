@@ -28,6 +28,7 @@ Unicode True
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
+!include "LogicLib.nsh"
 
 Name "${APP_NAME}"
 OutFile "${OUT_FILE}"
@@ -67,6 +68,18 @@ Section "${APP_NAME} (Required)" SecCore
   SectionIn RO
   SetShellVarContext current
   SetOutPath "$INSTDIR"
+
+  ; Gracefully close any running Pathfinder instance so pathfinder.exe can be updated cleanly.
+  nsExec::Exec 'taskkill /IM "${APP_EXE}"'
+  Pop $0
+  ${If} $0 == 0
+    Sleep 800
+  ${EndIf}
+  nsExec::Exec 'taskkill /F /IM "${APP_EXE}"'
+  Pop $0
+  ${If} $0 == 0
+    Sleep 500
+  ${EndIf}
 
   File "${EXE_PATH}"
   File "${ROOT_DIR}\build\icon.png"
@@ -115,6 +128,17 @@ LangString DESC_SecDesktop ${LANG_ENGLISH} "Create a ${APP_NAME} shortcut on you
 
 Section "Uninstall"
   SetShellVarContext current
+
+  nsExec::Exec 'taskkill /IM "${APP_EXE}"'
+  Pop $0
+  ${If} $0 == 0
+    Sleep 600
+  ${EndIf}
+  nsExec::Exec 'taskkill /F /IM "${APP_EXE}"'
+  Pop $0
+  ${If} $0 == 0
+    Sleep 400
+  ${EndIf}
 
   Delete "$DESKTOP\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"

@@ -4,6 +4,7 @@ use gpui_kit::{AppContext, AsyncApp, Context, WeakEntity, Window};
 impl PathFinderApp {
     pub fn open_index_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_menu = None;
+        self.detail_windows.focus_special_view = true;
         let Some(rel_path) = self
             .active_tab()
             .and_then(|t| t.selected_files.first().cloned())

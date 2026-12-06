@@ -9,6 +9,7 @@ use pathfinder_core::{Catalog, PathFinderPalette};
 pub(super) fn render_file_action_bar(
     hash: &str,
     fp: String,
+    file_idx: usize,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -19,6 +20,8 @@ pub(super) fn render_file_action_bar(
     let accent = color_to_hsla(p.accent_blue);
     let btn_bg = color_to_hsla(p.sidebar_bg);
 
+    let h_cmp = hash.to_string();
+    let p_cmp = fp.clone();
     let h_rb = hash.to_string();
     let p_rb = fp.clone();
     let h_sv = hash.to_string();
@@ -28,7 +31,10 @@ pub(super) fn render_file_action_bar(
     let p_fh = fp.clone();
 
     div()
-        .pb(px(4.0))
+        .px(px(8.0))
+        .py(px(4.0))
+        .border_b_1()
+        .border_color(color_to_hsla(p.border))
         .flex()
         .items_center()
         .justify_between()
@@ -47,6 +53,26 @@ pub(super) fn render_file_action_bar(
                 .flex()
                 .gap(px(6.0))
                 .flex_shrink_0()
+                .child(
+                    div()
+                        .id("ci-file-compare")
+                        .debug_selector(|| "ci-file-compare".to_string())
+                        .px(px(6.0))
+                        .py(px(2.0))
+                        .rounded(px(3.0))
+                        .bg(btn_bg)
+                        .cursor_pointer()
+                        .text_color(accent)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.open_commit_file_compare(
+                                h_cmp.clone(),
+                                p_cmp.clone(),
+                                file_idx,
+                                cx,
+                            );
+                        }))
+                        .child(t("compare.btn")),
+                )
                 .child(
                     div()
                         .id("ci-file-rb")
@@ -106,7 +132,10 @@ pub(super) fn render_file_action_bar(
                         .cursor_pointer()
                         .text_color(fg)
                         .on_click(cx.listener(move |this, _, _, cx| {
-                            this.modal = ActiveModal::None;
+                            if !this.detail_windows.enabled {
+                                this.modal = ActiveModal::None;
+                            }
+                            this.detail_windows.focus_special_view = true;
                             this.open_blame(Some(p_bl.clone()), Some(h_bl.clone()), cx);
                         }))
                         .child(t("toolbar.blame")),
@@ -121,7 +150,10 @@ pub(super) fn render_file_action_bar(
                         .cursor_pointer()
                         .text_color(fg)
                         .on_click(cx.listener(move |this, _, _, cx| {
-                            this.modal = ActiveModal::None;
+                            if !this.detail_windows.enabled {
+                                this.modal = ActiveModal::None;
+                            }
+                            this.detail_windows.focus_special_view = true;
                             this.open_file_history(Some(p_fh.clone()), cx);
                         }))
                         .child(t("files.log_btn")),

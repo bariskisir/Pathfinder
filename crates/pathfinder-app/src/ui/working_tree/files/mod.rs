@@ -43,7 +43,7 @@ pub fn render_files_pane(
         None => (
             Rc::new(Vec::new()),
             Rc::new(Vec::new()),
-            FileSortColumn::Name,
+            FileSortColumn::Directory,
             true,
             VirtualListScrollHandle::new(),
         ),

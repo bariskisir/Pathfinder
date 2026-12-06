@@ -151,6 +151,7 @@ impl PathFinderApp {
         self.settings.diff_compact = !self.settings.diff_compact;
         self.persist_settings();
         self.reload_active_diff_async(cx);
+        self.reload_selected_commit_file_if_open(cx);
         cx.notify();
     }
 

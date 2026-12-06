@@ -32,7 +32,7 @@ pub(super) fn render_fc_plain_cell(
 
     cell.child(
         div()
-            .w(px(4.0))
+            .w(px(2.0))
             .h_full()
             .flex_shrink_0()
             .bg(gpui_kit::transparent_black()),
@@ -41,7 +41,7 @@ pub(super) fn render_fc_plain_cell(
         el.child(
             div()
                 .w(px(44.0))
-                .pr(px(8.0))
+                .pr(px(6.0))
                 .flex_shrink_0()
                 .line_height(px(18.0))
                 .text_right()

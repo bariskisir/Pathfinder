@@ -19,7 +19,7 @@ fn click_sel(vcx: &mut VisualTestContext, sel: &'static str) {
 
 #[gpui_kit::test]
 fn test_v030_unchanged_file_double_click_edits_right_pane_and_saves(cx: &mut TestAppContext) {
-    assert_eq!(APP_VERSION, "0.3.0");
+    assert_eq!(APP_VERSION, "0.4.0");
     let (repo_dir, repo) = create_temp_git_repo();
     let settings_dir = TempDir::new().unwrap();
     let settings_path = settings_dir.path().join("settings.json");
@@ -46,7 +46,7 @@ fn test_v030_unchanged_file_double_click_edits_right_pane_and_saves(cx: &mut Tes
     });
 
     app.read_with(vcx, |a, _| {
-        assert!(a.formatted_window_title().contains("Pathfinder v0.3.0"));
+        assert!(a.formatted_window_title().contains("Pathfinder v0.4.0"));
     });
 
     // Double-click unchanged `src/main.rs` -> opens File Compare with editable right pane!

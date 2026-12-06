@@ -38,9 +38,11 @@ pub use types::{
     RepoSettingsTab, RightLowerTab, SplitFocusArea, ToastKind, ToastMessage, TopMenu,
     UpdateUiState, WorkflowNavTab,
 };
+pub use window_bounds::resolve_saved_window_bounds;
 
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::input::{InputState, TextareaState};
+use gpui_kit::component::slider::SliderState;
 use gpui_kit::{Entity, FocusHandle, Subscription};
 use pathfinder_core::{AppSettings, Catalog, PathFinderPalette, Perspective};
 use pathfinder_git::{GitInstallationStatus, SystemGitRunner};
@@ -48,6 +50,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 pub struct PathFinderApp {
+    pub ci_meta_expanded: bool,
+    pub ci_show_file_paths: bool,
     pub focus_handle: FocusHandle,
     pub modal_focus_handle: FocusHandle,
     pub(crate) last_modal_open: bool,
@@ -92,6 +96,8 @@ pub struct PathFinderApp {
     pub(crate) refresh_gen: u64,
     pub(crate) diff_gen: u64,
     pub(crate) commit_gen: u64,
+    pub(crate) commit_file_gen: u64,
+    pub(crate) stash_gen: u64,
     pub(crate) log_page_gen: u64,
     pub(crate) journal_load_gen: u64,
     pub(crate) refresh_in_flight: bool,
@@ -139,6 +145,10 @@ pub struct PathFinderApp {
     pub file_compare_line_input: Entity<InputState>,
     pub file_compare_editing_line: Option<usize>,
     pub(crate) syncing_fc_editor: bool,
+    pub ui_scale_slider: Entity<SliderState>,
+    pub commit_inspector_change_idx: usize,
+    pub(crate) return_commit_inspector: Option<(String, usize)>,
+    pub(crate) detail_windows: crate::ui::DetailWindowsState,
 
     pub(super) _subscriptions: Vec<Subscription>,
 }

@@ -7,6 +7,7 @@ use pathfinder_git::GraphRow;
 pub(crate) fn paint_graph_lane_cell(
     row: GraphRow,
     palette: PathFinderPalette,
+    is_selected: bool,
 ) -> impl IntoElement + use<> {
     canvas(
         |_bounds, _window, _cx| {},
@@ -63,7 +64,11 @@ pub(crate) fn paint_graph_lane_cell(
                 }
             }
 
-            let node_r = 4.2_f32;
+            let node_r = if row.commit.unpushed {
+                4.6_f32
+            } else {
+                4.2_f32
+            };
             let node_bounds = Bounds {
                 origin: point(px(cx_node - node_r), px(mid_y - node_r)),
                 size: gpui_kit::size(px(node_r * 2.0), px(node_r * 2.0)),
@@ -71,6 +76,19 @@ pub(crate) fn paint_graph_lane_cell(
             window.paint_quad(
                 gpui_kit::fill(node_bounds, lane_color(row.color_idx)).corner_radii(px(node_r)),
             );
+            if row.commit.unpushed {
+                let inner_r = 2.4_f32;
+                let inner_bg = if is_selected {
+                    color_to_hsla(palette.list_active_selection_bg)
+                } else {
+                    color_to_hsla(palette.editor_bg)
+                };
+                let inner_bounds = Bounds {
+                    origin: point(px(cx_node - inner_r), px(mid_y - inner_r)),
+                    size: gpui_kit::size(px(inner_r * 2.0), px(inner_r * 2.0)),
+                };
+                window.paint_quad(gpui_kit::fill(inner_bounds, inner_bg).corner_radii(px(inner_r)));
+            }
         },
     )
     .size_full()

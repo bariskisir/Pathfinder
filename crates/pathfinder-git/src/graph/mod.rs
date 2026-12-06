@@ -32,6 +32,9 @@ pub struct CommitEntry {
     pub subject: String,
     pub body: String,
     pub refs: Vec<RefDecoration>,
+    /// True when this commit is not yet reachable from any remote tracking ref (`refs/remotes/*`).
+    #[serde(default)]
+    pub unpushed: bool,
 }
 
 impl CommitEntry {

@@ -100,7 +100,7 @@ pub(super) fn render_blame_row(
         .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
         .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
             this.special_view_focus = SplitFocusArea::Code;
-            w.focus(&this.focus_handle, cx);
+            this.focus_special_view_root(w, cx);
             if let Some(tab) = this.active_tab_mut()
                 && let ActiveSpecialView::Blame { selected_line, .. } = &mut tab.special_view
             {

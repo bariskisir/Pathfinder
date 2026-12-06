@@ -35,8 +35,6 @@ impl PathFinderApp {
         self.journal_load_gen = self.journal_load_gen.wrapping_add(1);
         let my_gen = self.refresh_gen;
         self.refresh_in_flight = true;
-        let busy = self.t("busy.refreshing_repo").to_string();
-        self.begin_job(busy, cx);
 
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
@@ -72,8 +70,8 @@ impl PathFinderApp {
                         {
                             tab.apply_refresh(snap);
                         }
+                        cx.notify();
                     }
-                    app.end_job(cx);
                 });
             },
         )

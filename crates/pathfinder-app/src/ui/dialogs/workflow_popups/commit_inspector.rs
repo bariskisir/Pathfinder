@@ -1,10 +1,14 @@
+use super::inspector_controls::render_inspector_diff_controls;
 use super::inspector_file_bar::render_file_action_bar;
 use super::inspector_files::render_files_list;
 use super::inspector_footer::render_footer;
 use super::inspector_header::render_commit_meta_card;
 use crate::state::{PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::working_tree::render_diff_body;
+use crate::ui::views::file_compare::file_compare_change_count;
+use crate::ui::views::overview_ruler::render_overview_ruler;
+use crate::ui::working_tree::render_diff_body_with_nav;
+use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div,
     prelude::FluentBuilder as _, px,
@@ -12,7 +16,6 @@ use gpui_kit::{
 use pathfinder_core::PathFinderPalette;
 use pathfinder_git::DiffScope;
 use std::collections::HashSet;
-use std::rc::Rc;
 
 pub(super) fn render(
     app: &mut PathFinderApp,
@@ -25,9 +28,8 @@ pub(super) fn render(
     let t = |k: &str| cat.t(k).to_string();
     let border = color_to_hsla(p.border);
 
-    let (commit_opt, sig, note, files, diffs) = app
-        .active_tab()
-        .map(|t| {
+    let Some((commit_opt, sig, note, files, is_loading, diffs, ruler, diff_scroll, pending_scroll)) =
+        app.active_tab().map(|t| {
             let cm = t
                 .log_graph
                 .iter()
@@ -39,23 +41,35 @@ pub(super) fn render(
                 t.selected_commit_sig.clone(),
                 t.selected_commit_note.clone(),
                 t.selected_commit_files.clone(),
+                t.loading_commit_hash.as_deref() == Some(hash.as_str()),
                 t.selected_commit_diffs.clone(),
+                t.selected_commit_overview_ruler.clone(),
+                t.commit_diff_scroll_handle.clone(),
+                t.pending_commit_diff_scroll.clone(),
             )
         })
-        .unwrap_or_else(|| (None, None, None, Rc::new(Vec::new()), Rc::new(Vec::new())));
+    else {
+        return (
+            t("dialog.commit_inspector_title"),
+            0.0,
+            div().into_any_element(),
+        );
+    };
 
     let subject = commit_opt
         .as_ref()
         .map(|c| c.subject.clone())
         .unwrap_or_else(|| hash.clone());
     let ci_focus = app.commit_inspector_focus;
-    let files_scroll = app.commit_inspector_files_scroll.clone();
+    let show_paths = app.ci_show_file_paths;
     let flist = render_files_list(
         &hash,
         &files,
+        is_loading,
+        show_paths,
         selected_file_idx,
         ci_focus == SplitFocusArea::List,
-        files_scroll,
+        app.commit_inspector_files_scroll.clone(),
         p,
         &cat,
         cx,
@@ -63,13 +77,24 @@ pub(super) fn render(
 
     let empty_sel = HashSet::new();
     let active_file_path = files.get(selected_file_idx).map(|f| f.path.clone());
-    let file_action_bar = active_file_path.map(|fp| render_file_action_bar(&hash, fp, p, &cat, cx));
-    let diff_scroll = app
-        .active_tab()
-        .map(|t| t.commit_diff_scroll_handle.clone())
-        .unwrap_or_else(gpui_kit::component::VirtualListScrollHandle::new);
-    let diff_focused = ci_focus == SplitFocusArea::Code;
-
+    let file_action_bar = active_file_path
+        .map(|fp| render_file_action_bar(&hash, fp, selected_file_idx, p, &cat, cx));
+    let total_changes = file_compare_change_count(diffs.first());
+    let active_change_idx = app
+        .commit_inspector_change_idx
+        .min(total_changes.saturating_sub(1));
+    let diff_controls = render_inspector_diff_controls(
+        total_changes,
+        active_change_idx,
+        app.settings.diff_mode,
+        app.settings.diff_compact,
+        app.settings.diff_context_lines,
+        app.settings.diff_word_wrap,
+        app.settings.ignore_whitespace,
+        p,
+        &cat,
+        cx,
+    );
     let diff_box = div()
         .id("ci-diff-box")
         .debug_selector(|| "ci-diff-box".to_string())
@@ -78,7 +103,7 @@ pub(super) fn render(
         .h_full()
         .rounded(px(3.0))
         .border_1()
-        .border_color(if diff_focused {
+        .border_color(if ci_focus == SplitFocusArea::Code {
             color_to_hsla(p.focus_border)
         } else {
             border
@@ -95,25 +120,54 @@ pub(super) fn render(
             }),
         )
         .when_some(file_action_bar, |el, bar| el.child(bar))
-        .child(render_diff_body(
-            diffs.first(),
-            &DiffScope::WorkingTreeVsHead,
-            app.settings.diff_mode,
-            &empty_sel,
-            p,
-            &cat,
-            false,
-            diff_scroll,
-            cx,
-        ));
+        .child(diff_controls)
+        .child(
+            div()
+                .flex_1()
+                .min_h(px(0.0))
+                .w_full()
+                .flex()
+                .overflow_hidden()
+                .child(render_diff_body_with_nav(
+                    diffs.first(),
+                    &DiffScope::Commit(hash.clone()),
+                    app.settings.diff_mode,
+                    app.settings.diff_word_wrap,
+                    &empty_sel,
+                    p,
+                    &cat,
+                    diff_scroll,
+                    pending_scroll,
+                    (total_changes > 0).then_some(active_change_idx),
+                    cx,
+                ))
+                .child(render_overview_ruler(
+                    "ci-overview-ruler",
+                    "ci-ruler-marker",
+                    &ruler,
+                    (total_changes > 0).then_some(active_change_idx),
+                    p,
+                    |this, r, i, cx| this.jump_to_commit_diff_change(r, i, cx),
+                    cx,
+                )),
+        );
 
-    let footer = render_footer(&hash, &subject, p, &cat, cx);
+    let footer = render_footer(&hash, &subject, show_paths, p, &cat, cx);
     let title = format!(
         "{} — {}",
         t("dialog.commit_inspector_title"),
         &hash[..hash.len().min(10)]
     );
-    let meta_card = render_commit_meta_card(hash, commit_opt.as_ref(), sig, note, p, &cat);
+    let meta_open = app.ci_meta_expanded;
+    let meta = render_commit_meta_card(hash, commit_opt.as_ref(), sig, note, p, &cat);
+    let split = h_resizable("ci-split")
+        .child(
+            resizable_panel()
+                .size(px(230.0))
+                .size_range(px(110.0)..px(560.0))
+                .child(flist),
+        )
+        .child(resizable_panel().child(diff_box));
 
     (
         title,
@@ -124,17 +178,14 @@ pub(super) fn render(
             .flex_col()
             .gap(px(8.0))
             .overflow_hidden()
-            .child(meta_card)
+            .when(meta_open, |el| el.child(meta))
             .child(
                 div()
                     .flex_1()
                     .min_h(px(0.0))
                     .w_full()
-                    .flex()
-                    .gap(px(8.0))
                     .overflow_hidden()
-                    .child(flist)
-                    .child(diff_box),
+                    .child(split),
             )
             .child(footer)
             .into_any_element(),

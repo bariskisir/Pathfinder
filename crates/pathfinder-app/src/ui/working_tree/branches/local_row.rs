@@ -1,3 +1,4 @@
+use super::ref_check::render_ref_checkbox;
 use crate::state::{BRANCH_ROW_HEIGHT, ContextMenuTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
@@ -14,9 +15,11 @@ pub(super) fn render_local_branch_row(
     ahead: usize,
     behind: usize,
     is_sel: bool,
+    check: Option<bool>,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
+    let checkbox = check.map(|c| render_ref_checkbox(format!("lchk-local-{idx}"), name, c, p, cx));
     let fg = color_to_hsla(p.sidebar_fg);
     let muted = color_to_hsla(p.muted_fg);
     let accent = color_to_hsla(p.accent_blue);
@@ -102,6 +105,7 @@ pub(super) fn render_local_branch_row(
                 } else {
                     gpui_kit::FontWeight::NORMAL
                 })
+                .children(checkbox)
                 .child(if is_cur { "●" } else { "○" })
                 .child(
                     div()

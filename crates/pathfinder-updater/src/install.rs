@@ -2,7 +2,41 @@ use crate::github::{download_and_verify_release, download_verified_asset_bytes};
 use crate::{ReleaseInfo, UpdateConfig, UpdateError, UpdateResult};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+
+/// Spawns an external installer completely detached from the current process and job object
+/// so closing Pathfinder immediately afterwards never terminates the running setup wizard.
+fn spawn_detached_installer(setup_path: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const DETACHED_PROCESS: u32 = 0x0000_0008;
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+
+        let attempt = |flags: u32| {
+            Command::new(setup_path)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .creation_flags(flags)
+                .spawn()
+        };
+        match attempt(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB) {
+            Ok(_) => Ok(()),
+            Err(_) => attempt(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP).map(|_| ()),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        Command::new(setup_path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map(|_| ())
+    }
+}
 
 /// Safely replaces `target_exe` with `new_binary_bytes` using cross-platform
 /// atomic swap (`.old` backup rename works even while a Windows `.exe` is running).
@@ -72,7 +106,7 @@ pub fn install_update(release: &ReleaseInfo, config: &UpdateConfig) -> UpdateRes
             .unwrap_or("pathfinder-setup.exe");
         let setup_path = std::env::temp_dir().join(safe_name);
         fs::write(&setup_path, &setup_bytes)?;
-        Command::new(&setup_path).spawn()?;
+        spawn_detached_installer(&setup_path)?;
         return Ok(setup_path);
     }
 

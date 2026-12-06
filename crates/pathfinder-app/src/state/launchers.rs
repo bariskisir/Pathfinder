@@ -13,6 +13,7 @@ impl PathFinderApp {
         };
         self.persist_settings();
         self.reload_active_diff_async(cx);
+        self.reload_selected_commit_file_if_open(cx);
         cx.notify();
     }
 
@@ -20,6 +21,7 @@ impl PathFinderApp {
         self.settings.ignore_whitespace = !self.settings.ignore_whitespace;
         self.persist_settings();
         self.reload_active_diff_async(cx);
+        self.reload_selected_commit_file_if_open(cx);
         cx.notify();
     }
 

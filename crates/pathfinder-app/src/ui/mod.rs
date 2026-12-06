@@ -1,4 +1,8 @@
 pub mod chrome;
+mod detail_window;
+mod detail_window_chrome;
+mod detail_window_host;
+mod detail_window_state;
 pub mod dialogs;
 mod root_actions;
 mod root_nav_actions;
@@ -7,7 +11,9 @@ mod welcome;
 pub mod widgets;
 pub mod working_tree;
 
-use crate::state::{ActiveModal, PathFinderApp};
+pub(crate) use detail_window_state::{DetailWindowSlot, DetailWindowsState};
+
+use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div,
@@ -19,10 +25,15 @@ impl Render for PathFinderApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.poll_watchers(cx);
         self.sync_window_title(window);
+        self.sync_detached_detail_windows(cx);
+        let target_rem = gpui_kit::px(16.0 * self.settings.ui_scale_factor());
+        if window.rem_size() != target_rem {
+            window.set_rem_size(target_rem);
+        }
 
-        // Keep keyboard focus trapped inside any open modal and restore it to the
-        // workspace root as soon as the modal closes.
-        let modal_open = self.modal != ActiveModal::None;
+        // Keep keyboard focus trapped inside any main-window blocking modal and restore it
+        // to the workspace root as soon as the modal closes.
+        let modal_open = self.has_blocking_main_modal();
         if modal_open && !self.last_modal_open {
             if !self.is_modal_input_focused(window, cx) {
                 window.focus(&self.modal_focus_handle, cx);
@@ -49,7 +60,11 @@ impl Render for PathFinderApp {
         let action_banner = chrome::render_action_banner(self, window, cx);
         let bottom_notification = chrome::render_bottom_notification_bar(self, window, cx);
         let status_bar = chrome::render_status_bar(self, window, cx);
-        let context_menu_overlay = chrome::render_context_menu(self, window, cx);
+        let context_menu_overlay = if !self.detail_windows.enabled || window.is_window_active() {
+            chrome::render_context_menu(self, window, cx)
+        } else {
+            None
+        };
         let modal_overlay = dialogs::render_active_modal(self, window, cx);
 
         let show_welcome = self.active_tab().is_none()
@@ -57,7 +72,9 @@ impl Render for PathFinderApp {
             && self.active_jobs == 0;
         let main_workspace: gpui_kit::AnyElement = if show_welcome {
             welcome::render_welcome_screen(self, window, cx).into_any_element()
-        } else if let Some(special) = views::render_special_view(self, window, cx) {
+        } else if !self.detail_windows.enabled
+            && let Some(special) = views::render_special_view(self, window, cx)
+        {
             special
         } else {
             match self.perspective {
@@ -94,8 +111,23 @@ impl Render for PathFinderApp {
 
         let root = root_actions::wire_workspace_actions(root, cx);
         let root = root_nav_actions::wire_navigation_actions(root, cx);
+        let app_close = cx.entity().clone();
+        let csd_titlebar = chrome::render_csd_titlebar(
+            self.formatted_window_title(),
+            &p,
+            window,
+            Some(Box::new(move |_, w, cx| {
+                app_close.update(cx, |this, cx| {
+                    this.record_window_bounds(w, true);
+                    this.close_all_detached_detail_windows(cx);
+                });
+                w.remove_window();
+            })),
+        );
 
-        root.child(menu_bar)
+        let content = root
+            .when_some(csd_titlebar, |el, tb| el.child(tb))
+            .child(menu_bar)
             .when_some(toolbar, |el, tb| el.child(tb))
             .when_some(action_banner, |el, b| el.child(b))
             .child(
@@ -109,5 +141,7 @@ impl Render for PathFinderApp {
             .child(status_bar)
             .when_some(context_menu_overlay, |el, m| el.child(m))
             .when_some(modal_overlay, |el, m| el.child(m))
+            .into_any_element();
+        chrome::wrap_csd_window_border(content, window)
     }
 }

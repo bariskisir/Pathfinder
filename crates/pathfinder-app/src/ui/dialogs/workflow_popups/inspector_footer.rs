@@ -8,6 +8,7 @@ use pathfinder_git::ResetMode;
 pub(super) fn render_footer(
     hash: &str,
     subject: &str,
+    show_paths: bool,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -24,6 +25,30 @@ pub(super) fn render_footer(
     let h_rst = hash.to_string();
     let h_sha = hash.to_string();
 
+    let show_paths_btn = if show_paths {
+        primary_btn(
+            "ci-show-paths",
+            t("commit_file.show_paths"),
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.ci_show_file_paths = !a.ci_show_file_paths;
+                cx.notify();
+            }),
+        )
+    } else {
+        secondary_btn(
+            "ci-show-paths",
+            t("commit_file.show_paths"),
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.ci_show_file_paths = !a.ci_show_file_paths;
+                cx.notify();
+            }),
+        )
+    };
+
     div()
         .flex_shrink_0()
         .pt(px(6.0))
@@ -38,6 +63,7 @@ pub(super) fn render_footer(
                 .flex()
                 .flex_wrap()
                 .gap(px(6.0))
+                .child(show_paths_btn)
                 .child(secondary_btn(
                     "ci-log",
                     t("ctx.commit.reveal_log"),

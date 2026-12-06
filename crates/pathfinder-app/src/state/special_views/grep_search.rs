@@ -4,6 +4,7 @@ use gpui_kit::{AsyncApp, Context, WeakEntity, Window};
 impl PathFinderApp {
     pub fn open_grep_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_menu = None;
+        self.detail_windows.focus_special_view = true;
         self.modal_input_1
             .update(cx, |s, cx| s.set_value("", window, cx));
         if let Some(tab) = self.active_tab_mut() {

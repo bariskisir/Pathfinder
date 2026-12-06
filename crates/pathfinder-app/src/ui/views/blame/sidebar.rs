@@ -93,7 +93,7 @@ pub(super) fn render_blame_sidebar(
                             .hover(move |s| if is_active { s.bg(sel_bg) } else { s.bg(hover) })
                             .on_click(cx.listener(move |this, _, w, cx| {
                                 this.special_view_focus = SplitFocusArea::List;
-                                w.focus(&this.focus_handle, cx);
+                                this.focus_special_view_root(w, cx);
                                 this.open_blame(Some(fpath_click.clone()), None, cx);
                             }))
                             .child(
@@ -120,7 +120,7 @@ pub(super) fn render_blame_sidebar(
                 MouseButton::Left,
                 cx.listener(|this, _, w, cx| {
                     this.special_view_focus = SplitFocusArea::List;
-                    w.focus(&this.focus_handle, cx);
+                    this.focus_special_view_root(w, cx);
                 }),
             )
             .child(files_vlist)

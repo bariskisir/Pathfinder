@@ -110,6 +110,8 @@ pub struct LogQuery {
     pub first_parent: bool,
     pub date_order: bool,
     pub branch_or_ref: Option<String>,
+    /// Explicit set of refs (branches / tags) to walk instead of `--all` or a single ref.
+    pub extra_refs: Vec<String>,
     pub path_filter: Option<String>,
     pub follow_renames: bool,
     pub search_message: Option<String>,

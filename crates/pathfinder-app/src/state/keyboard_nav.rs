@@ -1,5 +1,5 @@
-use crate::state::{ActiveModal, ActiveSpecialView, BranchListRow, FocusedPane, PathFinderApp};
-use gpui_kit::{Context, ScrollStrategy};
+use crate::state::{ActiveSpecialView, BranchListRow, FocusedPane, PathFinderApp};
+use gpui_kit::{Context, ScrollStrategy, Window};
 
 pub(super) fn resolve_next_index(cur: Option<usize>, len: usize, delta: isize) -> usize {
     match cur {
@@ -19,17 +19,18 @@ pub(super) fn resolve_next_index(cur: Option<usize>, len: usize, delta: isize) -
 impl PathFinderApp {
     /// Moves the selection in the currently focused list/graph pane by `delta` rows,
     /// scrolling the active virtual list into view and loading diff/commit details asynchronously.
-    pub fn move_selection(&mut self, delta: isize, cx: &mut Context<Self>) {
-        if self.modal != ActiveModal::None
-            || self.open_menu.is_some()
-            || self.context_menu.is_some()
+    pub fn move_selection(&mut self, delta: isize, window: &Window, cx: &mut Context<Self>) {
+        if self.has_blocking_main_modal() || self.open_menu.is_some() || self.context_menu.is_some()
         {
             return;
         }
-        if self
-            .active_tab()
-            .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
-        {
+        let route_special = if self.detail_windows.enabled {
+            self.is_special_view_window(window)
+        } else {
+            self.active_tab()
+                .is_some_and(|t| !matches!(t.special_view, ActiveSpecialView::None))
+        };
+        if route_special {
             self.move_selection_special_view(delta, cx);
             return;
         }

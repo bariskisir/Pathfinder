@@ -5,7 +5,7 @@ use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::{
     AnyElement, Context, Entity, Hsla, Image, ImageFormat, InteractiveElement, IntoElement,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px, rems,
 };
 use pathfinder_core::PathFinderPalette;
 use std::sync::{Arc, OnceLock};
@@ -26,11 +26,11 @@ pub fn app_logo_image() -> Arc<Image> {
 }
 
 pub fn icon_sm(name: IconName, color: Hsla) -> impl IntoElement + use<> {
-    Icon::new(name).size(px(14.0)).text_color(color)
+    Icon::new(name).size(rems(0.875)).text_color(color)
 }
 
 pub fn icon_xs(name: IconName, color: Hsla) -> impl IntoElement + use<> {
-    Icon::new(name).size(px(12.0)).text_color(color)
+    Icon::new(name).size(rems(0.75)).text_color(color)
 }
 
 pub fn modal_field(

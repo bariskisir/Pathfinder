@@ -5,7 +5,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::Icon;
 use gpui_kit::{
     Context, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px, rems,
 };
 use pathfinder_core::PathFinderPalette;
 
@@ -43,7 +43,7 @@ impl ToolbarColors {
 }
 
 pub(super) fn vsep(border: Hsla) -> impl IntoElement {
-    div().w(px(1.0)).h(px(28.0)).mx(px(2.0)).bg(border)
+    div().w(px(1.0)).h(rems(1.75)).mx(rems(0.125)).bg(border)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -63,16 +63,16 @@ pub(super) fn tb_btn_inner(
     div()
         .id(SharedString::from(format!("tb-{id}")))
         .debug_selector(move || format!("tb-{id}"))
-        .min_w(px(38.0))
-        .h(px(40.0))
-        .px(px(5.0))
-        .py(px(2.0))
+        .min_w(rems(2.375))
+        .h(rems(2.5))
+        .px(rems(0.3125))
+        .py(rems(0.125))
         .rounded(px(4.0))
         .flex()
         .flex_col()
         .items_center()
         .justify_center()
-        .gap(px(2.0))
+        .gap(rems(0.125))
         .flex_shrink_0()
         .bg(if active {
             c.accent
@@ -100,7 +100,7 @@ pub(super) fn tb_btn_inner(
                     on_tap(this, window, cx);
                 }))
         })
-        .child(Icon::new(icon).size(px(15.0)).text_color(if active {
+        .child(Icon::new(icon).size(rems(0.9375)).text_color(if active {
             c.accent_fg
         } else if enabled {
             tint
@@ -109,7 +109,7 @@ pub(super) fn tb_btn_inner(
         }))
         .child(
             div()
-                .text_size(px(10.5))
+                .text_size(rems(0.65625))
                 .whitespace_nowrap()
                 .when(active, |el| {
                     el.font_weight(gpui_kit::FontWeight::SEMIBOLD)

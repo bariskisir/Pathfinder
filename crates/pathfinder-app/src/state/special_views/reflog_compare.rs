@@ -4,6 +4,7 @@ use gpui_kit::{AsyncApp, Context, WeakEntity};
 impl PathFinderApp {
     pub fn open_reflog(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
+        self.detail_windows.focus_special_view = true;
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             return;
         };
@@ -52,6 +53,7 @@ impl PathFinderApp {
         let b = base_ref.clone();
         let t = target_ref.clone();
         self.modal = ActiveModal::None;
+        self.detail_windows.focus_special_view = true;
         let busy = self.tf(
             "busy.comparing_refs",
             &[("base", &base_ref), ("target", &target_ref)],

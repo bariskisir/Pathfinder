@@ -69,6 +69,14 @@ impl PathFinderApp {
                         let overview_ruler = compute_diff_overview_ruler(diffs.first());
                         let (head, index, worktree) = if is_binary {
                             (None, None, None)
+                        } else if let DiffScope::Commit(h) = &effective_scope {
+                            let l = repo
+                                .read_commit_file_bytes(&format!("{h}^"), &rp)
+                                .map(|b| String::from_utf8_lossy(&b).into_owned());
+                            let r = repo
+                                .read_commit_file_bytes(h, &rp)
+                                .map(|b| String::from_utf8_lossy(&b).into_owned());
+                            (l, None, r)
                         } else {
                             repo.read_index_editor_contents(&rp)
                                 .unwrap_or((None, None, None))

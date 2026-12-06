@@ -1,3 +1,4 @@
+use super::ref_check::render_ref_checkbox;
 use crate::state::{BRANCH_ROW_HEIGHT, ContextMenuTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
@@ -10,9 +11,11 @@ pub(super) fn render_remote_branch_row(
     idx: usize,
     name: &str,
     is_sel: bool,
+    check: Option<bool>,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
+    let checkbox = check.map(|c| render_ref_checkbox(format!("lchk-remote-{idx}"), name, c, p, cx));
     let fg = color_to_hsla(p.sidebar_fg);
     let muted = color_to_hsla(p.muted_fg);
     let sel_bg = color_to_hsla(p.list_active_selection_bg);
@@ -75,6 +78,7 @@ pub(super) fn render_remote_branch_row(
                 );
             }),
         )
+        .children(checkbox)
         .child("☁")
         .child(
             div()
@@ -89,9 +93,11 @@ pub(super) fn render_tag_row(
     idx: usize,
     name: &str,
     is_sel: bool,
+    check: Option<bool>,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
+    let checkbox = check.map(|c| render_ref_checkbox(format!("lchk-tag-{idx}"), name, c, p, cx));
     let fg = color_to_hsla(p.sidebar_fg);
     let sel_bg = color_to_hsla(p.list_active_selection_bg);
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
@@ -147,6 +153,7 @@ pub(super) fn render_tag_row(
                 );
             }),
         )
+        .children(checkbox)
         .child("🏷")
         .child(
             div()

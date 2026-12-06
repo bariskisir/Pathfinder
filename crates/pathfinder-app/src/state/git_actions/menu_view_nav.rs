@@ -7,6 +7,10 @@ impl PathFinderApp {
     /// Steps to the previous (`-1`) or next (`+1`) change in File Compare or Changes pane.
     pub fn navigate_diff_change(&mut self, delta: isize, cx: &mut Context<Self>) {
         self.open_menu = None;
+        if matches!(self.modal, ActiveModal::CommitInspector { .. }) {
+            self.navigate_commit_diff_change(delta, cx);
+            return;
+        }
         if self
             .active_tab()
             .is_some_and(|t| matches!(t.special_view, ActiveSpecialView::FileCompare { .. }))

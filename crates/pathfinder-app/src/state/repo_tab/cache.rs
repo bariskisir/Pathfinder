@@ -67,9 +67,10 @@ impl RepoTabState {
                 let ord = match sort_col {
                     FileSortColumn::Name => a.file_name().cmp(b.file_name()),
                     FileSortColumn::Directory => a
-                        .relative_dir()
-                        .cmp(b.relative_dir())
-                        .then_with(|| a.file_name().cmp(b.file_name())),
+                        .path
+                        .to_lowercase()
+                        .cmp(&b.path.to_lowercase())
+                        .then_with(|| a.path.cmp(&b.path)),
                     FileSortColumn::State => a
                         .primary_change_kind()
                         .short_badge()

@@ -126,7 +126,14 @@ fn test_in_place_compare_edit_stash_inspector_no_welcome_flash_and_repo_sort(
     });
     draw(vcx);
     assert!(vcx.debug_bounds("file-compare-edit-body").is_some());
-    assert!(vcx.debug_bounds("fc-right-editor").is_some());
+    let ed_bounds = vcx
+        .debug_bounds("fc-right-editor")
+        .expect("fc-right-editor");
+    assert!(
+        f32::from(ed_bounds.size.height) <= 20.0,
+        "Inline editor must match compact 18px line height without vertical overflow, got {:?}",
+        ed_bounds.size.height
+    );
     assert!(
         vcx.debug_bounds("file-compare-overview-ruler").is_some(),
         "Overview ruler must stay visible during in-place editing"

@@ -98,6 +98,7 @@ fn test_large_repo_performance_2000_files_1000_branches_5000_commits(cx: &mut Te
                 subject: format!("commit {i}"),
                 body: String::new(),
                 refs: Vec::new(),
+                unpushed: false,
             });
         }
         let graph = compute_commit_graph(commits.clone());

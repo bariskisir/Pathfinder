@@ -5,6 +5,7 @@ use pathfinder_git::DiffScope;
 impl PathFinderApp {
     pub fn open_file_history(&mut self, path: Option<String>, cx: &mut Context<Self>) {
         self.open_menu = None;
+        self.detail_windows.focus_special_view = true;
         self.special_view_focus = crate::state::SplitFocusArea::List;
         let target = path.or_else(|| {
             self.active_tab()

@@ -27,7 +27,9 @@ impl GitRepository {
         let spec = format!("{commit_hash}:{rel_path}");
         let out = self
             .runner
-            .run_raw(&GitCommandSpec::new(&self.root, ["show", &spec]).silent())
+            .run_raw(
+                &GitCommandSpec::new(&self.root, ["--no-optional-locks", "show", &spec]).silent(),
+            )
             .ok()?;
         out.success.then_some(out.stdout)
     }

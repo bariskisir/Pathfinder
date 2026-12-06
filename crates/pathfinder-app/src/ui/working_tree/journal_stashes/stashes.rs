@@ -1,5 +1,6 @@
-use crate::state::{ContextMenuTarget, FocusedPane, PathFinderApp};
+use crate::state::{ContextMenuTarget, FocusedPane, JOURNAL_ROW_HEIGHT, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{
     ClickEvent, Context, InteractiveElement, MouseButton, MouseDownEvent, ParentElement,
     SharedString, StatefulInteractiveElement, Styled, div, px,
@@ -21,6 +22,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
     let sel_bg = color_to_hsla(p.list_active_selection_bg);
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
+    let dot_color = color_to_hsla(p.warning_fg);
 
     if stashes.is_empty() {
         return body.child(
@@ -32,39 +34,33 @@ pub(super) fn append_stash_rows<E: ParentElement>(
         );
     }
 
-    let clear_all_lbl = cat.t("ctx.stash.clear_all").to_string();
-    body = body.child(
-        div().px(px(6.0)).py(px(2.0)).flex().justify_end().child(
-            div()
-                .id("st-clear-all")
-                .cursor_pointer()
-                .text_xs()
-                .text_color(color_to_hsla(p.error_fg))
-                .on_click(cx.listener(|this, _, _, cx| this.clear_all_stashes(cx)))
-                .child(clear_all_lbl),
-        ),
-    );
-
     for (idx, st) in stashes.iter().enumerate() {
         let is_st_sel = previewing_stash == Some(st.selector.as_str());
         let s_click = st.selector.clone();
         let m_click = st.message.clone();
         let s_ctx = st.selector.clone();
         let m_ctx = st.message.clone();
+        let tip = if st.branch_hint.is_empty() {
+            st.selector.clone()
+        } else {
+            format!("{} ({})", st.selector, st.branch_hint)
+        };
 
         body = body.child(
             div()
                 .id(SharedString::from(format!("st-{idx}")))
                 .debug_selector(move || format!("st-{idx}"))
-                .px(px(6.0))
-                .py(px(4.0))
+                .h(px(JOURNAL_ROW_HEIGHT))
+                .w_full()
+                .pl(px(6.0))
+                .pr(px(14.0))
                 .rounded(px(3.0))
                 .border_b_1()
                 .border_color(border)
                 .cursor_pointer()
                 .flex()
-                .flex_col()
-                .gap(px(2.0))
+                .items_center()
+                .gap(px(4.0))
                 .text_xs()
                 .bg(if is_st_sel {
                     sel_bg
@@ -72,6 +68,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                     gpui_kit::transparent_black()
                 })
                 .hover(move |s| if is_st_sel { s.bg(sel_bg) } else { s.bg(hover) })
+                .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
                 .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
                     this.focus_pane(FocusedPane::Journal, w, cx);
                     if evt.click_count() >= 2 {
@@ -95,19 +92,15 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                         );
                     }),
                 )
+                .child(div().text_color(dot_color).child("●"))
                 .child(
                     div()
+                        .flex_1()
+                        .min_w(px(0.0))
                         .overflow_hidden()
                         .whitespace_nowrap()
                         .text_color(if is_st_sel { sel_fg } else { fg })
                         .child(st.message.clone()),
-                )
-                .child(
-                    div()
-                        .overflow_hidden()
-                        .whitespace_nowrap()
-                        .text_color(if is_st_sel { sel_fg } else { muted })
-                        .child(format!("{} ({})", st.selector, st.branch_hint)),
                 ),
         );
     }

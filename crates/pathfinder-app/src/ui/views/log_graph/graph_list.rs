@@ -144,7 +144,7 @@ pub(super) fn render_graph_list(
                                 .w(px(graph_w))
                                 .h_full()
                                 .flex_shrink_0()
-                                .child(paint_graph_lane_cell(row_clone, palette_canvas)),
+                                .child(paint_graph_lane_cell(row_clone, palette_canvas, is_sel)),
                         )
                         .child(ref_pills)
                         .child(

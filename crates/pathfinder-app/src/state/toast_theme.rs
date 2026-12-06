@@ -94,9 +94,10 @@ impl PathFinderApp {
     ) {
         self.settings.theme = pref;
         self.palette = apply_theme_preference(pref, window, cx);
+        let scale = self.settings.ui_scale_factor();
         apply_appearance_preferences(
-            self.settings.ui_font_size,
-            self.settings.mono_font_size,
+            self.settings.ui_font_size * scale,
+            self.settings.mono_font_size * scale,
             self.settings.scrollbar_always_visible,
             cx,
         );
@@ -113,14 +114,40 @@ impl PathFinderApp {
     ) {
         self.settings.theme = pref;
         self.palette = apply_theme_with_system_hint(pref, system_is_dark, window, cx);
+        let scale = self.settings.ui_scale_factor();
         apply_appearance_preferences(
-            self.settings.ui_font_size,
-            self.settings.mono_font_size,
+            self.settings.ui_font_size * scale,
+            self.settings.mono_font_size * scale,
             self.settings.scrollbar_always_visible,
             cx,
         );
         self.persist_settings();
         cx.notify();
+    }
+
+    /// Sets UI zoom (`75%..=300%`, 5% steps), syncs the slider & window rem size live, and saves.
+    pub fn set_ui_scale_percent(
+        &mut self,
+        percent: u16,
+        window: Option<&mut Window>,
+        cx: &mut Context<Self>,
+    ) {
+        let clamped = percent.clamp(75, 300);
+        let snapped = ((clamped + 2) / 5 * 5).clamp(75, 300);
+        if self.settings.ui_scale_percent == snapped {
+            return;
+        }
+        self.settings.ui_scale_percent = snapped;
+        let factor = self.settings.ui_scale_factor();
+        if let Some(w) = window {
+            w.set_rem_size(gpui_kit::px(16.0 * factor));
+            self.ui_scale_slider.update(cx, |s, cx| {
+                if (s.value().start() - snapped as f32).abs() > 0.1 {
+                    s.set_value(snapped as f32, w, cx);
+                }
+            });
+        }
+        self.apply_appearance_prefs(cx);
     }
 
     pub fn set_perspective(&mut self, perspective: Perspective, cx: &mut Context<Self>) {

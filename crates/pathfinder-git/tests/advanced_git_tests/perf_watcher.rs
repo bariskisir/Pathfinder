@@ -76,6 +76,7 @@ fn test_diff_truncation_word_diff_cpu_guard_and_5000_commit_graph_perf() {
             subject: format!("commit {i}"),
             body: String::new(),
             refs: Vec::new(),
+            unpushed: false,
         });
     }
     let t2 = Instant::now();

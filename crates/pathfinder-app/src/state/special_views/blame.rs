@@ -10,6 +10,7 @@ impl PathFinderApp {
         cx: &mut Context<Self>,
     ) {
         self.open_menu = None;
+        self.detail_windows.focus_special_view = true;
         self.blame_commit_picker_open = false;
         self.special_view_focus = if path.is_some() {
             crate::state::SplitFocusArea::Code

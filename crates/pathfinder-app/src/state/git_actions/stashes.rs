@@ -37,23 +37,33 @@ impl PathFinderApp {
             return;
         };
 
+        self.detail_windows.focus_inspector = true;
         self.modal = ActiveModal::StashInspector {
             selector: selector.clone(),
             message,
             selected_file_idx: 0,
         };
-        self.commit_gen = self.commit_gen.wrapping_add(1);
-        let my_gen = self.commit_gen;
+        self.stash_gen = self.stash_gen.wrapping_add(1);
+        let my_gen = self.stash_gen;
         cx.notify();
 
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
                 let diffs = cx
                     .background_executor()
-                    .spawn(async move { repo.show_stash_diff(&selector).unwrap_or_default() })
+                    .spawn(async move {
+                        let mut list = repo.show_stash_diff(&selector).unwrap_or_default();
+                        list.sort_by(|a, b| {
+                            a.display_path()
+                                .to_lowercase()
+                                .cmp(&b.display_path().to_lowercase())
+                                .then_with(|| a.display_path().cmp(b.display_path()))
+                        });
+                        list
+                    })
                     .await;
                 let _ = this.update(cx, |app, cx| {
-                    if my_gen == app.commit_gen
+                    if my_gen == app.stash_gen
                         && let Some(tab) = app
                             .tabs
                             .iter_mut()

@@ -18,31 +18,6 @@ pub(super) fn render_primary_groups(
     if groups.sync {
         row = row
             .child(tb_btn(
-                "fetch",
-                IconName::Download,
-                t("toolbar.fetch"),
-                c.info_fg,
-                has_repo,
-                c,
-                Box::new(|a, w, cx| {
-                    let prune = a.settings.fetch_prune;
-                    let tags = a.settings.fetch_tags;
-                    a.open_modal_with_defaults(
-                        ActiveModal::FetchOptions {
-                            all_remotes: true,
-                            prune,
-                            tags,
-                        },
-                        ("Remote", "origin"),
-                        ("", ""),
-                        ("", ""),
-                        w,
-                        cx,
-                    );
-                }),
-                cx,
-            ))
-            .child(tb_btn(
                 "pull",
                 IconName::ArrowDown,
                 t("toolbar.pull"),
@@ -79,6 +54,31 @@ pub(super) fn render_primary_groups(
                         },
                         ("Remote", &rem),
                         ("Branch", &br),
+                        ("", ""),
+                        w,
+                        cx,
+                    );
+                }),
+                cx,
+            ))
+            .child(tb_btn(
+                "fetch",
+                IconName::Download,
+                t("toolbar.fetch"),
+                c.info_fg,
+                has_repo,
+                c,
+                Box::new(|a, w, cx| {
+                    let prune = a.settings.fetch_prune;
+                    let tags = a.settings.fetch_tags;
+                    a.open_modal_with_defaults(
+                        ActiveModal::FetchOptions {
+                            all_remotes: true,
+                            prune,
+                            tags,
+                        },
+                        ("Remote", "origin"),
+                        ("", ""),
                         ("", ""),
                         w,
                         cx,

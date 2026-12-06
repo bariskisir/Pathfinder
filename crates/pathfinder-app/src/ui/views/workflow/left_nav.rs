@@ -5,7 +5,7 @@ use crate::ui::working_tree::render_branches_pane;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px, rems,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::{ReflogEntry, StashEntry};
@@ -37,7 +37,7 @@ pub(super) fn render_left_bottom(
             .py(px(1.5))
             .rounded(px(3.0))
             .cursor_pointer()
-            .text_size(px(11.0))
+            .text_size(rems(0.6875))
             .whitespace_nowrap()
             .bg(if on {
                 accent
@@ -61,7 +61,7 @@ pub(super) fn render_left_bottom(
     };
 
     let nav_bar = div()
-        .h(px(26.0))
+        .min_h(rems(1.625))
         .w_full()
         .px(px(4.0))
         .flex()

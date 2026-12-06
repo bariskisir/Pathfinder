@@ -152,7 +152,7 @@ pub(super) fn render_blame_lines(
                     MouseButton::Left,
                     cx.listener(|this, _, w, cx| {
                         this.special_view_focus = SplitFocusArea::Code;
-                        w.focus(&this.focus_handle, cx);
+                        this.focus_special_view_root(w, cx);
                     }),
                 )
                 .child(lines_vlist)

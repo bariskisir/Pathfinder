@@ -24,7 +24,7 @@ use crate::ui::widgets::AppActionFn;
 use dropdown::render_menu_dropdown;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder as _, px,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder as _, px, rems,
 };
 
 pub(super) const MENU_ITEM_HEIGHT: f32 = 24.0;
@@ -133,8 +133,8 @@ pub fn render_menu_bar(
                     div()
                         .id(SharedString::from(format!("menu-{:?}", menu)))
                         .debug_selector(move || format!("menu-btn-{:?}", menu))
-                        .px(px(7.0))
-                        .py(px(3.0))
+                        .px(rems(0.4375))
+                        .py(rems(0.1875))
                         .rounded(px(3.0))
                         .cursor_pointer()
                         .text_color(if is_open { active_fg } else { title_fg })
@@ -177,7 +177,7 @@ pub fn render_menu_bar(
     div()
         .id("top-menu-bar")
         .debug_selector(|| "top-menu-bar".to_string())
-        .h(px(28.0))
+        .min_h(gpui_kit::rems(1.75))
         .w_full()
         .flex()
         .items_center()

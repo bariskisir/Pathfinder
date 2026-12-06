@@ -35,24 +35,28 @@ pub(super) fn render_top_header(
     let short_path = truncate_header_path(&data.path, 64);
     let title_prefix = cat.t("view.file_compare_title").to_string();
 
-    let stage_action_btn = if data.scope == DiffScope::IndexVsHead {
-        pill_btn(
-            "fc-unstage-file".into(),
-            cat.t("changes.unstage_file").to_string(),
-            widget_bg,
-            fg,
-            cx.listener(|this, _, _, cx| this.file_compare_unstage_file(cx)),
-        )
-        .into_any_element()
-    } else {
-        pill_btn(
-            "fc-stage-file".into(),
-            cat.t("changes.stage_file").to_string(),
-            accent,
-            accent_fg,
-            cx.listener(|this, _, _, cx| this.file_compare_stage_file(cx)),
-        )
-        .into_any_element()
+    let stage_action_btn = match data.scope {
+        DiffScope::IndexVsHead => Some(
+            pill_btn(
+                "fc-unstage-file".into(),
+                cat.t("changes.unstage_file").to_string(),
+                widget_bg,
+                fg,
+                cx.listener(|this, _, _, cx| this.file_compare_unstage_file(cx)),
+            )
+            .into_any_element(),
+        ),
+        DiffScope::WorkingTreeVsIndex | DiffScope::WorkingTreeVsHead => Some(
+            pill_btn(
+                "fc-stage-file".into(),
+                cat.t("changes.stage_file").to_string(),
+                accent,
+                accent_fg,
+                cx.listener(|this, _, _, cx| this.file_compare_stage_file(cx)),
+            )
+            .into_any_element(),
+        ),
+        DiffScope::Commit(_) | DiffScope::Range { .. } => None,
     };
 
     let edit_lbl = if data.editing_right {
@@ -149,7 +153,7 @@ pub(super) fn render_top_header(
                         }),
                     ))
                 })
-                .child(stage_action_btn)
+                .when_some(stage_action_btn, |el, btn| el.child(btn))
                 .child(pill_btn(
                     "fc-close".into(),
                     cat.t("common.close").to_string(),

@@ -7,9 +7,9 @@ use std::rc::Rc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BlameHighlightMode {
-    #[default]
     Off,
     Commit,
+    #[default]
     ChangesSince,
 }
 

@@ -32,6 +32,8 @@ impl GitRepository {
         }
         if query.all_refs {
             args.push("--all".to_string());
+        } else if !query.extra_refs.is_empty() {
+            args.extend(query.extra_refs.iter().map(|r| r.trim().to_string()));
         } else if let Some(r) = &query.branch_or_ref
             && !r.trim().is_empty()
         {
@@ -117,6 +119,7 @@ impl GitRepository {
                 subject: f[6].to_string(),
                 body: f[7].trim().to_string(),
                 refs: parse_ref_decorations(f[8]),
+                unpushed: false,
             });
         }
         Ok(commits)
@@ -142,6 +145,14 @@ impl GitRepository {
         let has_more = commits.len() > size;
         if has_more {
             commits.truncate(size);
+        }
+        if !commits.is_empty() {
+            let unpushed = self.unpushed_commit_hashes();
+            if !unpushed.is_empty() {
+                for c in &mut commits {
+                    c.unpushed = unpushed.contains(&c.hash);
+                }
+            }
         }
         Ok((commits, has_more))
     }

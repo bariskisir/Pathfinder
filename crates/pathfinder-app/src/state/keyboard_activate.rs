@@ -7,14 +7,18 @@ impl PathFinderApp {
     /// - `Branches`: checks out selected local/remote branch or tag
     /// - `LogGraph` / `WorkflowGraph` / `Journal`: opens Commit Inspector (or previews stash)
     /// - `Repositories`: opens/activates the selected repository bookmark
-    pub fn activate_selection(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.modal != ActiveModal::None
-            || self.open_menu.is_some()
-            || self.context_menu.is_some()
+    pub fn activate_selection(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.has_blocking_main_modal() || self.open_menu.is_some() || self.context_menu.is_some()
         {
             return;
         }
-        if let Some(special) = self.active_tab().map(|t| t.special_view.clone())
+        let in_special_win = if self.detail_windows.enabled {
+            self.is_special_view_window(window)
+        } else {
+            true
+        };
+        if in_special_win
+            && let Some(special) = self.active_tab().map(|t| t.special_view.clone())
             && !matches!(special, ActiveSpecialView::None)
         {
             if let ActiveSpecialView::Blame {

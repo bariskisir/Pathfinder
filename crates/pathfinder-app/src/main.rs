@@ -1,13 +1,11 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
-use gpui_kit::{
-    App, AppContext as _, Bounds, Menu, MenuItem, TitlebarOptions, WindowBounds, WindowOptions,
-    point, px, size,
-};
+use gpui_kit::{App, AppContext as _, Menu, MenuItem, px, size};
 use pathfinder_app::actions::{
     CheckForUpdates, CloneRepo, OpenPreferences, OpenRepo, QuitApp, RefreshRepo, bind_shortcuts,
 };
-use pathfinder_app::state::PathFinderApp;
+use pathfinder_app::state::{PathFinderApp, resolve_saved_window_bounds};
+use pathfinder_app::ui::chrome::build_os_window_options;
 use pathfinder_core::{APP_NAME, APP_VERSION, AppSettings, WindowBoundsState};
 use std::path::PathBuf;
 
@@ -35,36 +33,6 @@ fn install_native_menus(cx: &mut App) {
     ]);
 }
 
-fn resolve_startup_window_bounds(saved: Option<WindowBoundsState>, cx: &App) -> WindowBounds {
-    if let Some(wb) = saved {
-        let displays: Vec<(f32, f32, f32, f32)> = cx
-            .displays()
-            .into_iter()
-            .map(|d| {
-                let b = d.bounds();
-                (
-                    f32::from(b.origin.x),
-                    f32::from(b.origin.y),
-                    f32::from(b.size.width),
-                    f32::from(b.size.height),
-                )
-            })
-            .collect();
-        let clamped = wb.clamp_to_displays(&displays);
-        let rect = Bounds {
-            origin: point(px(clamped.x), px(clamped.y)),
-            size: size(px(clamped.width), px(clamped.height)),
-        };
-        if clamped.maximized {
-            WindowBounds::Maximized(rect)
-        } else {
-            WindowBounds::Windowed(rect)
-        }
-    } else {
-        WindowBounds::Windowed(Bounds::centered(None, size(px(1260.0), px(780.0)), cx))
-    }
-}
-
 fn main() {
     // Clean up any `.old` executable left over from a previous cross-platform auto-update.
     pathfinder_updater::cleanup_old_binary();
@@ -80,19 +48,16 @@ fn main() {
             bind_shortcuts(cx);
             install_native_menus(cx);
 
-            let window_bounds = resolve_startup_window_bounds(settings.window_bounds, cx);
-            let options = WindowOptions {
-                window_bounds: Some(window_bounds),
-                window_min_size: Some(size(
+            let window_bounds =
+                resolve_saved_window_bounds(settings.window_bounds, false, 1260.0, 780.0, cx);
+            let options = build_os_window_options(
+                format!("{APP_NAME} v{APP_VERSION}"),
+                window_bounds,
+                size(
                     px(WindowBoundsState::MIN_WIDTH),
                     px(WindowBoundsState::MIN_HEIGHT),
-                )),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(format!("{APP_NAME} v{APP_VERSION}").into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            };
+                ),
+            );
 
             let settings_clone = settings.clone();
             let settings_path_clone = settings_path.clone();
@@ -100,13 +65,15 @@ fn main() {
 
             gpui_kit::open_window(options, cx, move |window, cx| {
                 cx.new(|cx| {
-                    PathFinderApp::new(
+                    let mut app = PathFinderApp::new(
                         settings_clone,
                         settings_path_clone,
                         initial_repo_clone,
                         window,
                         cx,
-                    )
+                    );
+                    app.set_detached_detail_windows(true);
+                    app
                 })
             })
             .expect("failed to open Pathfinder main window");

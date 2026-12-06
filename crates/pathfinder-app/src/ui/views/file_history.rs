@@ -67,7 +67,7 @@ pub fn render_file_history_view(
             MouseButton::Left,
             cx.listener(|this, _, w, cx| {
                 this.special_view_focus = SplitFocusArea::List;
-                w.focus(&this.focus_handle, cx);
+                this.focus_special_view_root(w, cx);
             }),
         );
 
@@ -93,7 +93,7 @@ pub fn render_file_history_view(
                 .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
                 .on_click(cx.listener(move |this, _, w, cx| {
                     this.special_view_focus = SplitFocusArea::List;
-                    w.focus(&this.focus_handle, cx);
+                    this.focus_special_view_root(w, cx);
                     this.select_file_history_commit(idx, cx);
                 }))
                 .flex()
@@ -146,7 +146,7 @@ pub fn render_file_history_view(
             MouseButton::Left,
             cx.listener(|this, _, w, cx| {
                 this.special_view_focus = SplitFocusArea::Code;
-                w.focus(&this.focus_handle, cx);
+                this.focus_special_view_root(w, cx);
             }),
         )
         .child(diff_view);

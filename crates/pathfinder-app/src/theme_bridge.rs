@@ -38,8 +38,8 @@ pub fn apply_appearance_preferences(
     scrollbar_always: bool,
     cx: &mut App,
 ) {
-    let ui_sz = ui_font_size.clamp(10.0, 20.0);
-    let mono_sz = mono_font_size.clamp(10.0, 20.0);
+    let ui_sz = ui_font_size.clamp(8.0, 64.0);
+    let mono_sz = mono_font_size.clamp(8.0, 64.0);
     let sb_mode = if scrollbar_always {
         ScrollbarMode::Always
     } else {
@@ -104,11 +104,16 @@ pub fn apply_theme_with_system_hint(
         c.border = color_to_hsla(p.border);
         c.ring = color_to_hsla(p.focus_border);
         c.input = color_to_hsla(p.input_border);
-        c.caret = color_to_hsla(p.editor_fg);
+        c.caret = color_to_hsla(if p.mode.is_dark() {
+            p.info_fg
+        } else {
+            p.accent_blue
+        });
         c.selection = color_to_hsla(p.editor_selection_bg);
 
         c.title_bar = color_to_hsla(p.title_bar_bg);
         c.title_bar_border = color_to_hsla(p.border);
+        c.window_border = color_to_hsla(p.border);
         c.status_bar = color_to_hsla(p.status_bar_bg);
         c.status_bar_border = color_to_hsla(p.status_bar_border);
 
@@ -171,6 +176,7 @@ pub fn apply_theme_with_system_hint(
         c.link_active = color_to_hsla(p.link_fg);
 
         c.danger = color_to_hsla(p.error_fg);
+        c.danger_foreground = color_to_hsla(p.accent_blue_fg);
         c.warning = color_to_hsla(p.warning_fg);
         c.info = color_to_hsla(p.info_fg);
         c.success = color_to_hsla(p.gutter_added);

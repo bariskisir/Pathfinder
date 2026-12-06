@@ -58,6 +58,7 @@ impl PathFinderApp {
             ..Default::default()
         };
         let ver = release.version.clone();
+        let is_exe_setup = release.asset_name.to_ascii_lowercase().ends_with(".exe");
 
         cx.spawn(async move |weak, cx| {
             let result = cx
@@ -71,6 +72,10 @@ impl PathFinderApp {
                         this.update_state = UpdateUiState::InstalledPendingRestart { version: ver };
                         let msg = this.t("toast.update_installed").to_string();
                         this.notify_toast(ToastKind::Success, msg, cx);
+                        if is_exe_setup && !cfg!(any(test, feature = "test-support")) {
+                            this.persist_settings();
+                            cx.quit();
+                        }
                     }
                     Err(e) => {
                         let err_s = e.to_string();

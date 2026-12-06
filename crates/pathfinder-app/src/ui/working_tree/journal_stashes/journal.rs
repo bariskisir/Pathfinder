@@ -39,7 +39,6 @@ pub(super) fn render_journal_list(
         move |this, range, _window, cx| {
             let p = this.palette.clone();
             let fg = color_to_hsla(p.editor_fg);
-            let muted = color_to_hsla(p.muted_fg);
             let border = color_to_hsla(p.border);
             let sel_bg = color_to_hsla(p.list_active_selection_bg);
             let sel_fg = color_to_hsla(p.list_active_selection_fg);
@@ -133,7 +132,11 @@ pub(super) fn render_journal_list(
                                 .items_center()
                                 .gap(px(4.0))
                                 .overflow_hidden()
-                                .child(div().text_color(lane_color).child("●"))
+                                .child(div().text_color(lane_color).child(if c.unpushed {
+                                    "○"
+                                } else {
+                                    "●"
+                                }))
                                 .child(
                                     div()
                                         .flex_1()
@@ -143,13 +146,6 @@ pub(super) fn render_journal_list(
                                         .whitespace_nowrap()
                                         .child(c.subject.clone()),
                                 ),
-                        )
-                        .child(
-                            div()
-                                .flex_shrink_0()
-                                .font_family("Consolas")
-                                .text_color(if is_sel { sel_fg } else { muted })
-                                .child(c.short_hash.clone()),
                         )
                         .into_any_element(),
                 );

@@ -6,6 +6,7 @@ mod commit_inspector;
 mod confirm_branch_tag;
 mod confirm_stash;
 mod fetch_options;
+mod inspector_controls;
 mod inspector_file_bar;
 mod inspector_files;
 mod inspector_footer;

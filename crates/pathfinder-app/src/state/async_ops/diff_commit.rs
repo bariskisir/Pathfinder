@@ -60,19 +60,46 @@ impl PathFinderApp {
     /// Asynchronously loads signature, note, changed files, and patch diff for a commit.
     pub fn select_commit_async(&mut self, hash: String, cx: &mut Context<Self>) {
         let diff_opts = self.diff_options();
-        let Some(tab) = self.active_tab_mut() else {
-            return;
+        let (repo, canonical_root, reuse_loaded) = {
+            let Some(tab) = self.active_tab_mut() else {
+                return;
+            };
+            let same_hash = tab.selected_commit_hash.as_deref() == Some(hash.as_str());
+            if same_hash && tab.loading_commit_hash.as_deref() == Some(hash.as_str()) {
+                // Click 1 already kicked off this exact commit's load; don't cancel or wipe it.
+                cx.notify();
+                return;
+            }
+            if same_hash && !tab.selected_commit_files.is_empty() {
+                let needs_first_diff =
+                    tab.selected_commit_file_idx != 0 || tab.selected_commit_diffs.is_empty();
+                (
+                    tab.repo.clone(),
+                    tab.repo.root().to_path_buf(),
+                    Some(needs_first_diff),
+                )
+            } else {
+                tab.selected_commit_hash = Some(hash.clone());
+                tab.loading_commit_hash = Some(hash.clone());
+                tab.selected_commit_file_idx = 0;
+                tab.selected_commit_files = Rc::new(Vec::new());
+                tab.selected_commit_diffs = Rc::new(Vec::new());
+                tab.selected_commit_sig = None;
+                tab.selected_commit_note = None;
+                (tab.repo.clone(), tab.repo.root().to_path_buf(), None)
+            }
         };
-        tab.selected_commit_hash = Some(hash.clone());
-        tab.selected_commit_file_idx = 0;
-        tab.selected_commit_files = Rc::new(Vec::new());
-        tab.selected_commit_diffs = Rc::new(Vec::new());
-        tab.selected_commit_sig = None;
-        tab.selected_commit_note = None;
-        let repo = tab.repo.clone();
-        let canonical_root = repo.root().to_path_buf();
+        if let Some(needs_first_diff) = reuse_loaded {
+            if needs_first_diff {
+                self.select_commit_file_async(0, cx);
+            } else {
+                cx.notify();
+            }
+            return;
+        }
 
         self.commit_gen = self.commit_gen.wrapping_add(1);
+        self.commit_file_gen = self.commit_file_gen.wrapping_add(1);
         let my_gen = self.commit_gen;
         cx.notify();
 
@@ -84,14 +111,25 @@ impl PathFinderApp {
                     .await;
 
                 let _ = this.update(cx, |app, cx| {
-                    if my_gen == app.commit_gen
-                        && let Some(tab) = app
-                            .tabs
-                            .iter_mut()
-                            .find(|t| t.repo.root() == canonical_root.as_path())
+                    if let Some(tab) = app
+                        .tabs
+                        .iter_mut()
+                        .find(|t| t.repo.root() == canonical_root.as_path())
                     {
-                        tab.apply_commit_detail(detail);
-                        cx.notify();
+                        let same =
+                            tab.selected_commit_hash.as_deref() == Some(detail.hash.as_str());
+                        if my_gen == app.commit_gen
+                            || (same && tab.selected_commit_files.is_empty())
+                        {
+                            tab.apply_commit_detail(detail);
+                            app.commit_inspector_change_idx = 0;
+                            cx.notify();
+                        } else if same
+                            && tab.loading_commit_hash.as_deref() == Some(detail.hash.as_str())
+                        {
+                            tab.loading_commit_hash = None;
+                            cx.notify();
+                        }
                     }
                 });
             },
@@ -111,12 +149,13 @@ impl PathFinderApp {
             return;
         };
 
-        self.commit_gen = self.commit_gen.wrapping_add(1);
-        let my_gen = self.commit_gen;
+        self.commit_file_gen = self.commit_file_gen.wrapping_add(1);
+        let my_gen = self.commit_file_gen;
         cx.notify();
 
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+                let hash_for_apply = hash.clone();
                 let diffs = cx
                     .background_executor()
                     .spawn(async move {
@@ -130,13 +169,20 @@ impl PathFinderApp {
                     .await;
 
                 let _ = this.update(cx, |app, cx| {
-                    if my_gen == app.commit_gen
+                    if my_gen == app.commit_file_gen
                         && let Some(tab) = app
                             .tabs
                             .iter_mut()
                             .find(|t| t.repo.root() == canonical_root.as_path())
+                        && tab.selected_commit_hash.as_deref() == Some(hash_for_apply.as_str())
                     {
+                        tab.selected_commit_overview_ruler = Rc::new(
+                            crate::ui::views::overview_ruler::compute_diff_overview_ruler(
+                                diffs.first(),
+                            ),
+                        );
                         tab.selected_commit_diffs = Rc::new(diffs);
+                        app.commit_inspector_change_idx = 0;
                         cx.notify();
                     }
                 });
