@@ -49,10 +49,13 @@ pub fn apply_binary_update(target_exe: &Path, new_binary_bytes: &[u8]) -> Update
         .ok_or_else(|| std::io::Error::other("target executable has no file name"))?
         .to_string_lossy();
 
-    let staged_path = parent.join(format!("{file_name}.new"));
+    let mut staged = tempfile::Builder::new()
+        .prefix(".pathfinder-stage-")
+        .tempfile_in(parent)?;
+    std::io::Write::write_all(&mut staged, new_binary_bytes)?;
+    staged.as_file().sync_all()?;
+    let staged_path = staged.into_temp_path();
     let backup_path = parent.join(format!("{file_name}.old"));
-
-    fs::write(&staged_path, new_binary_bytes)?;
 
     #[cfg(unix)]
     {
@@ -67,12 +70,12 @@ pub fn apply_binary_update(target_exe: &Path, new_binary_bytes: &[u8]) -> Update
         fs::rename(target_exe, &backup_path)?;
     }
 
-    if let Err(err) = fs::rename(&staged_path, target_exe) {
+    if let Err(err) = staged_path.persist(target_exe) {
         // Roll back if swap fails.
         if backup_path.exists() {
             let _ = fs::rename(&backup_path, target_exe);
         }
-        return Err(UpdateError::Io(err));
+        return Err(UpdateError::Io(err.error));
     }
 
     Ok(backup_path)
@@ -96,15 +99,21 @@ pub fn cleanup_old_binary() {
 
 /// Convenience helper performing download, optional verification, and installer launch (`.exe`)
 /// or self-binary atomic replacement (`.zip` / `.tar.gz`).
+#[tracing::instrument(name = "updater.install", level = "info", skip_all, fields(version = %release.version))]
 pub fn install_update(release: &ReleaseInfo, config: &UpdateConfig) -> UpdateResult<PathBuf> {
     if release.asset_name.to_ascii_lowercase().ends_with(".exe") {
         let setup_bytes = download_verified_asset_bytes(release, config)?;
         let safe_name = Path::new(&release.asset_name)
             .file_name()
             .and_then(|s| s.to_str())
-            .filter(|s| !s.is_empty())
+            .filter(|s| !s.is_empty() && *s != "." && *s != "..")
             .unwrap_or("pathfinder-setup.exe");
-        let setup_path = std::env::temp_dir().join(safe_name);
+        // Use a unique private temp directory instead of a predictable shared temp path (TOCTOU).
+        let private_dir = tempfile::Builder::new()
+            .prefix("pathfinder-setup-")
+            .tempdir()?
+            .keep();
+        let setup_path = private_dir.join(safe_name);
         fs::write(&setup_path, &setup_bytes)?;
         spawn_detached_installer(&setup_path)?;
         return Ok(setup_path);

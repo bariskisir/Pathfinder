@@ -1,0 +1,153 @@
+---
+source: crates/pathfinder-git/tests/all.rs
+expression: parsed
+---
+[
+  {
+    "old_path": "src/lib.rs",
+    "new_path": "src/lib.rs",
+    "is_binary": false,
+    "is_new_file": false,
+    "is_deleted_file": false,
+    "is_renamed": false,
+    "old_mode": null,
+    "new_mode": null,
+    "hunks": [
+      {
+        "old_start": 1,
+        "old_lines": 3,
+        "new_start": 1,
+        "new_lines": 4,
+        "header": "@@ -1,3 +1,4 @@",
+        "lines": [
+          {
+            "kind": "Context",
+            "old_lineno": 1,
+            "new_lineno": 1,
+            "content": "pub fn greet() {",
+            "inline_spans": [],
+            "has_cr": false
+          },
+          {
+            "kind": "Deletion",
+            "old_lineno": 2,
+            "new_lineno": null,
+            "content": "    let x = 1;",
+            "inline_spans": [
+              {
+                "start": 0,
+                "end": 4,
+                "emphasized": false
+              },
+              {
+                "start": 4,
+                "end": 7,
+                "emphasized": false
+              },
+              {
+                "start": 7,
+                "end": 8,
+                "emphasized": false
+              },
+              {
+                "start": 8,
+                "end": 9,
+                "emphasized": false
+              },
+              {
+                "start": 9,
+                "end": 10,
+                "emphasized": false
+              },
+              {
+                "start": 10,
+                "end": 11,
+                "emphasized": false
+              },
+              {
+                "start": 11,
+                "end": 12,
+                "emphasized": false
+              },
+              {
+                "start": 12,
+                "end": 14,
+                "emphasized": true
+              }
+            ],
+            "has_cr": false
+          },
+          {
+            "kind": "Addition",
+            "old_lineno": null,
+            "new_lineno": 2,
+            "content": "    let x = 2;",
+            "inline_spans": [
+              {
+                "start": 0,
+                "end": 4,
+                "emphasized": false
+              },
+              {
+                "start": 4,
+                "end": 7,
+                "emphasized": false
+              },
+              {
+                "start": 7,
+                "end": 8,
+                "emphasized": false
+              },
+              {
+                "start": 8,
+                "end": 9,
+                "emphasized": false
+              },
+              {
+                "start": 9,
+                "end": 10,
+                "emphasized": false
+              },
+              {
+                "start": 10,
+                "end": 11,
+                "emphasized": false
+              },
+              {
+                "start": 11,
+                "end": 12,
+                "emphasized": false
+              },
+              {
+                "start": 12,
+                "end": 14,
+                "emphasized": true
+              }
+            ],
+            "has_cr": false
+          },
+          {
+            "kind": "Addition",
+            "old_lineno": null,
+            "new_lineno": 3,
+            "content": "    let y = 3;",
+            "inline_spans": [],
+            "has_cr": false
+          },
+          {
+            "kind": "Context",
+            "old_lineno": 3,
+            "new_lineno": 4,
+            "content": "}",
+            "inline_spans": [],
+            "has_cr": false
+          }
+        ]
+      }
+    ],
+    "additions": 2,
+    "deletions": 1,
+    "truncated": false,
+    "total_lines": 5
+  }
+]

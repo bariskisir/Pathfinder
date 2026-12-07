@@ -1,12 +1,22 @@
+//! Desktop toolbar buttons, split-chevron styling, and semantic color tokens.
+
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::AppActionFn;
+use gpui_kit::Context;
+use gpui_kit::Hsla;
+use gpui_kit::InteractiveElement;
+use gpui_kit::IntoElement;
+use gpui_kit::ParentElement;
+use gpui_kit::SharedString;
+use gpui_kit::StatefulInteractiveElement;
+use gpui_kit::Styled;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::Icon;
-use gpui_kit::{
-    Context, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px, rems,
-};
+use gpui_kit::div;
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::px;
+use gpui_kit::rems;
 use pathfinder_core::PathFinderPalette;
 
 #[derive(Clone, Copy)]
@@ -43,36 +53,53 @@ impl ToolbarColors {
 }
 
 pub(super) fn vsep(border: Hsla) -> impl IntoElement {
-    div().w(px(1.0)).h(rems(1.75)).mx(rems(0.125)).bg(border)
+    div().w(px(1.0)).h(rems(2.0)).mx(rems(0.25)).bg(border)
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn tb_btn_inner(
-    id: &'static str,
-    icon: IconName,
-    label: String,
-    tint: Hsla,
-    enabled: bool,
-    active: bool,
+pub(super) fn cluster_gap() -> impl IntoElement {
+    div().w(rems(0.625)).flex_shrink_0()
+}
+
+pub(super) struct ToolbarButtonSpec {
+    pub id: &'static str,
+    pub icon: IconName,
+    pub label: String,
+    pub tint: Hsla,
+    pub enabled: bool,
+    pub active: bool,
+    pub has_dropdown: bool,
+}
+
+pub(super) fn render_toolbar_btn(
+    spec: ToolbarButtonSpec,
     c: &ToolbarColors,
     on_tap: AppActionFn,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement {
     let hover = c.hover;
     let accent_hover = c.accent_hover;
+    let id = spec.id;
+    let enabled = spec.enabled;
+    let active = spec.active;
+    let label_text = if spec.has_dropdown {
+        format!("{} ▾", spec.label)
+    } else {
+        spec.label
+    };
+
     div()
         .id(SharedString::from(format!("tb-{id}")))
         .debug_selector(move || format!("tb-{id}"))
-        .min_w(rems(2.375))
-        .h(rems(2.5))
-        .px(rems(0.3125))
-        .py(rems(0.125))
+        .min_w(rems(2.625))
+        .h(rems(2.875))
+        .px(rems(0.375))
+        .py(rems(0.1875))
         .rounded(px(4.0))
         .flex()
         .flex_col()
         .items_center()
         .justify_center()
-        .gap(rems(0.125))
+        .gap(rems(0.1875))
         .flex_shrink_0()
         .bg(if active {
             c.accent
@@ -100,35 +127,25 @@ pub(super) fn tb_btn_inner(
                     on_tap(this, window, cx);
                 }))
         })
-        .child(Icon::new(icon).size(rems(0.9375)).text_color(if active {
-            c.accent_fg
-        } else if enabled {
-            tint
-        } else {
-            c.muted
-        }))
+        .child(
+            Icon::new(spec.icon)
+                .size(rems(1.0625))
+                .text_color(if active {
+                    c.accent_fg
+                } else if enabled {
+                    spec.tint
+                } else {
+                    c.muted
+                }),
+        )
         .child(
             div()
-                .text_size(rems(0.65625))
+                .text_size(rems(0.6875))
                 .whitespace_nowrap()
                 .when(active, |el| {
                     el.font_weight(gpui_kit::FontWeight::SEMIBOLD)
                         .debug_selector(move || format!("tb-{id}-active"))
                 })
-                .child(label),
+                .child(label_text),
         )
-}
-
-#[allow(clippy::too_many_arguments)]
-pub(super) fn tb_btn(
-    id: &'static str,
-    icon: IconName,
-    label: String,
-    tint: Hsla,
-    enabled: bool,
-    c: &ToolbarColors,
-    on_tap: AppActionFn,
-    cx: &mut Context<PathFinderApp>,
-) -> impl IntoElement {
-    tb_btn_inner(id, icon, label, tint, enabled, false, c, on_tap, cx)
 }

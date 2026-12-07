@@ -92,7 +92,7 @@ pub(super) fn render_action_bar(
                         p,
                         cat,
                     ),
-                    |el, pill| el.child(pill),
+                    gpui_kit::ParentElement::child,
                 ),
         )
         .child(

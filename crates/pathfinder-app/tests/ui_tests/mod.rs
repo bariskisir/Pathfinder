@@ -35,6 +35,7 @@ mod menus_virtual;
 mod menus_virtual_log;
 mod menus_virtual_menu;
 mod missing_git;
+mod multi_commit_squash;
 mod prefs_tabs;
 mod review_perspective;
 mod syntax_shortcuts;

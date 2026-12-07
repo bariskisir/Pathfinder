@@ -137,7 +137,14 @@ impl GitRepository {
             crate::error::GitError::CommandFailed { stderr, .. } => {
                 Self::is_non_fast_forward_stderr(stderr)
             }
-            _ => false,
+            crate::error::GitError::NotARepository(_)
+            | crate::error::GitError::ConflictDetected(_)
+            | crate::error::GitError::InvalidPatch(_)
+            | crate::error::GitError::ParseError(_)
+            | crate::error::GitError::InvalidInput(_)
+            | crate::error::GitError::Io(_)
+            | crate::error::GitError::Watcher(_)
+            | crate::error::GitError::TimedOut { .. } => false,
         }
     }
 }

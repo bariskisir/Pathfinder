@@ -1,3 +1,12 @@
+//! Cross-platform Git execution engine, diff/patch builder, 3-way conflict solver,
+//! commit graph layout engine, and debounced filesystem watcher for **Pathfinder**.
+//!
+//! All read-only commands pass `--no-optional-locks`, subprocesses are bounded by a
+//! concurrency semaphore and timeout, and URL/header credentials are redacted before
+//! logging or surfacing errors.
+
+#![deny(clippy::print_stdout, clippy::print_stderr)]
+
 pub mod bisect;
 pub mod conflict;
 pub mod diff;
@@ -27,7 +36,10 @@ pub use diff::{
     SplitDiffRow, build_untracked_file_diff, build_untracked_file_diff_limited,
     diff_texts_in_memory, parse_unified_diff, parse_unified_diff_with_limit, to_split_rows,
 };
-pub use error::{GitError, GitResult};
+pub use error::Error;
+pub use error::GitError;
+pub use error::GitResult;
+pub use error::Result;
 pub use git_flow::GitFlowConfig;
 pub use graph::{CommitEntry, GraphEdge, GraphRow, RefDecoration, RefKind, compute_commit_graph};
 pub use grep::GrepMatch;

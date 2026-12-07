@@ -3,10 +3,19 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Abstraction for loading locale string tables (Dependency Inversion Principle).
+/// Abstraction for discovering and loading localization catalogs from disk or memory.
+///
+/// # Contract
+/// - Implementations must be side-effect free and deterministic for a given `locale_code`.
+/// - `load_strings` returns `None` when the requested catalog does not exist or fails to parse
+///   rather than panicking, allowing [`Catalog`](crate::Catalog) to fall back to English.
+/// - `discover_locale_codes` returns normalized BCP-47-like catalog stems (e.g. `"en"`, `"tr"`).
 pub trait LocaleSource {
+    /// Loads the key-to-string table for `locale_code`, or `None` if unavailable.
     fn load_strings(&self, locale_code: &str) -> Option<BTreeMap<String, String>>;
+    /// Lists all locale codes discovered by this source.
     fn discover_locale_codes(&self) -> Vec<String>;
+    /// Returns the backing directory path if catalogs are loaded from the filesystem.
     fn locale_directory(&self) -> Option<PathBuf>;
 }
 

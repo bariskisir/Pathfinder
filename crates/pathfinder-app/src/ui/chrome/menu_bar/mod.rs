@@ -127,12 +127,12 @@ pub fn render_menu_bar(
 
         left = left.child(
             div()
-                .id(SharedString::from(format!("menu-wrap-{:?}", menu)))
+                .id(SharedString::from(format!("menu-wrap-{menu:?}")))
                 .relative()
                 .child(
                     div()
-                        .id(SharedString::from(format!("menu-{:?}", menu)))
-                        .debug_selector(move || format!("menu-btn-{:?}", menu))
+                        .id(SharedString::from(format!("menu-{menu:?}")))
+                        .debug_selector(move || format!("menu-btn-{menu:?}"))
                         .px(rems(0.4375))
                         .py(rems(0.1875))
                         .rounded(px(3.0))
@@ -170,7 +170,7 @@ pub fn render_menu_bar(
                         }))
                         .child(label),
                 )
-                .when_some(dropdown, |el, dd| el.child(dd)),
+                .when_some(dropdown, gpui_kit::ParentElement::child),
         );
     }
 

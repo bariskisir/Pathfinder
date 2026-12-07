@@ -37,7 +37,7 @@ pub fn verify_context_menus_and_modals(
             window.draw(cx).clear(cx);
         });
     }
-    app_entity.update(cx, |app, cx| app.close_context_menu(cx));
+    app_entity.update(cx, pathfinder_app::state::PathFinderApp::close_context_menu);
 
     // 8. Render ALL major modals across the app to verify zero panics
     let modals = vec![
@@ -63,7 +63,7 @@ pub fn verify_context_menus_and_modals(
         ActiveModal::DeleteBranchConfirm {
             name: "side".into(),
             is_remote: false,
-            force: false,
+            force: true,
         },
         ActiveModal::DeleteTagConfirm {
             name: "v0.1.0".into(),
@@ -147,4 +147,29 @@ pub fn verify_context_menus_and_modals(
             window.draw(cx).clear(cx);
         });
     }
+
+    // 9. Force-deleting an unpushed/unmerged local branch (`side`) succeeds without error.
+    app_entity.update(cx, |app, cx| {
+        app.modal = ActiveModal::None;
+        app.toast = None;
+        app.delete_branch("side", true, cx);
+    });
+    cx.run_until_parked();
+    app_entity.read_with(cx, |app, _| {
+        assert!(
+            !app.active_tab()
+                .unwrap()
+                .branches
+                .iter()
+                .any(|b| !b.is_remote && b.name == "side"),
+            "unpushed/unmerged local branch `side` should be deleted cleanly"
+        );
+        assert!(
+            !app.toast
+                .as_ref()
+                .is_some_and(|t| t.kind == ToastKind::Error),
+            "deleting unpushed branch must not produce an error toast: {:?}",
+            app.toast
+        );
+    });
 }

@@ -114,10 +114,25 @@ fn test_commit_inspector_and_code_diff_keyboard_arrow_navigation(cx: &mut TestAp
     draw(vcx);
     assert_eq!(commit_diff_y(&app, vcx), 0.0);
 
-    // Tab switches back to files list; Escape closes CommitInspector.
+    // Tab switches back to files list; Enter opens File Compare; closing returns; Escape closes.
     vcx.simulate_keystrokes("tab");
     draw(vcx);
     vcx.simulate_keystrokes("down");
+    draw(vcx);
+    assert_eq!(ci_selected_idx(&app, vcx), 1);
+    vcx.simulate_keystrokes("enter");
+    draw(vcx);
+    draw(vcx);
+    app.read_with(vcx, |a, _| {
+        assert!(matches!(
+            a.active_tab().unwrap().special_view,
+            ActiveSpecialView::FileCompare { ref path, .. } if path == "src/beta.rs"
+        ));
+    });
+    app.update(
+        vcx,
+        pathfinder_app::state::PathFinderApp::close_special_view,
+    );
     draw(vcx);
     assert_eq!(ci_selected_idx(&app, vcx), 1);
     vcx.simulate_keystrokes("escape");

@@ -11,7 +11,7 @@ pub(super) fn lfs_submenu(app: &PathFinderApp) -> MenuEntry {
                 "lfs-mgr",
                 t("menu.local.lfs"),
                 "",
-                Box::new(|a, w, cx| a.open_lfs_manager(w, cx)),
+                Box::new(crate::state::PathFinderApp::open_lfs_manager),
             ),
             MenuEntry::Separator,
             item(
@@ -28,7 +28,7 @@ pub(super) fn lfs_submenu(app: &PathFinderApp) -> MenuEntry {
                 "lfs-track",
                 t("menu.local.lfs_track"),
                 "",
-                Box::new(|a, w, cx| a.open_lfs_manager(w, cx)),
+                Box::new(crate::state::PathFinderApp::open_lfs_manager),
             ),
             item(
                 "lfs-pull",

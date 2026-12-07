@@ -1,34 +1,8 @@
 use super::*;
+use pretty_assertions::assert_eq;
 use std::fs;
 use std::path::Path;
 use tempfile::TempDir;
-
-#[test]
-fn defaults_match_specification() {
-    let settings = AppSettings::default();
-    assert_eq!(settings.theme, ThemePreference::System);
-    assert_eq!(settings.language, "en");
-    assert_eq!(DiffViewMode::default(), DiffViewMode::Split);
-    assert_eq!(settings.diff_mode, DiffViewMode::Split);
-    assert!(settings.diff_compact);
-    assert!(settings.diff_word_wrap);
-    assert_eq!(settings.layout_ratios.left_sidebar_px, 170.0);
-    assert_eq!(settings.layout_ratios.right_sidebar_px, 190.0);
-    assert_eq!(settings.default_perspective, Perspective::WorkingTree);
-    assert_eq!(settings.updates.repo_owner, "bariskisir");
-    assert_eq!(settings.updates.repo_name, "pathfinder");
-    assert!(settings.updates.auto_check_on_startup);
-    assert!(settings.pane_visibility.repositories);
-    assert!(settings.pane_visibility.branches);
-    assert!(settings.pane_visibility.files);
-    assert!(settings.pane_visibility.changes);
-    assert!(!settings.pane_visibility.commit);
-    assert!(!settings.pane_visibility.output);
-    assert_eq!(settings.commit_subject_limit, 72);
-    assert!(!settings.allow_force_push);
-    assert_eq!(settings.max_diff_lines, 4_000);
-    assert!(settings.window_bounds.is_none());
-}
 
 #[test]
 fn window_bounds_clamp_recovers_offscreen_and_preserves_valid_monitors() {
@@ -43,11 +17,7 @@ fn window_bounds_clamp_recovers_offscreen_and_preserves_valid_monitors() {
         maximized: true,
     };
     let clamped = on_second.clamp_to_displays(&displays);
-    assert_eq!(clamped.x, 2000.0);
-    assert_eq!(clamped.y, 120.0);
-    assert_eq!(clamped.width, 1400.0);
-    assert_eq!(clamped.height, 900.0);
-    assert!(clamped.maximized);
+    assert_eq!(clamped, on_second);
 
     // Disconnected monitor coordinates recover cleanly inside primary display
     let offscreen = WindowBoundsState {
@@ -63,7 +33,7 @@ fn window_bounds_clamp_recovers_offscreen_and_preserves_valid_monitors() {
 }
 
 #[test]
-fn save_and_load_roundtrip_preserves_all_fields() {
+fn save_and_load_roundtrip_preserves_entire_settings_object() {
     let dir = TempDir::new().unwrap();
     let file = dir.path().join("nested").join("settings.json");
 
@@ -84,32 +54,27 @@ fn save_and_load_roundtrip_preserves_all_fields() {
     settings.record_commit_message("feat: initial release");
 
     settings.save_to_path(&file).unwrap();
-    let loaded = AppSettings::load_from_path(&file);
+    let (loaded, unknown_keys) = AppSettings::load_from_path_with_warnings(&file);
 
-    assert_eq!(loaded.theme, ThemePreference::Dark);
-    assert_eq!(loaded.language, "tr");
-    assert_eq!(loaded.diff_mode, DiffViewMode::Unified);
-    assert!(!loaded.diff_compact);
-    assert!(!loaded.diff_word_wrap);
-    assert!(loaded.ignore_whitespace);
-    assert!(loaded.allow_force_push);
-    assert!(loaded.pane_visibility.output);
-    assert_eq!(loaded.recent_repos.len(), 1);
-    assert!(loaded.recent_repos[0].favorite);
-    assert_eq!(loaded.recent_repos[0].group.as_deref(), Some("Work"));
-    assert_eq!(loaded.recent_commit_messages, vec!["feat: initial release"]);
-    assert_eq!(loaded.open_tabs, vec![PathBuf::from("/repos/pathfinder")]);
+    assert_eq!(unknown_keys, Vec::<String>::new());
+    assert_eq!(loaded, settings);
 }
 
 #[test]
-fn legacy_settings_json_defaults_new_diff_flags_to_true() {
+fn legacy_settings_json_defaults_new_fields_and_reports_unknown_keys() {
     let dir = TempDir::new().unwrap();
     let file = dir.path().join("settings.json");
-    fs::write(&file, r#"{"language": "tr", "diff_mode": "unified"}"#).unwrap();
+    fs::write(
+        &file,
+        r#"{"language": "tr", "diff_mode": "unified", "misspelled_legacy_key": true}"#,
+    )
+    .unwrap();
 
-    let loaded = AppSettings::load_from_path(&file);
+    let (loaded, unknown) = AppSettings::load_from_path_with_warnings(&file);
+    assert_eq!(unknown, vec!["misspelled_legacy_key".to_string()]);
     assert_eq!(loaded.language, "tr");
     assert_eq!(loaded.diff_mode, DiffViewMode::Unified);
+    assert_eq!(loaded.schema_version, SETTINGS_SCHEMA_VERSION);
     assert!(loaded.diff_compact);
     assert!(loaded.diff_word_wrap);
 
@@ -129,9 +94,33 @@ fn corrupted_json_falls_back_cleanly_to_default() {
     fs::write(&file, "{ not valid json !!!").unwrap();
 
     let loaded = AppSettings::load_from_path(&file);
-    assert_eq!(loaded.theme, ThemePreference::System);
-    assert_eq!(loaded.language, "en");
-    assert_eq!(loaded.updates.repo_owner, "bariskisir");
+    assert_eq!(loaded, AppSettings::default());
+}
+
+#[test]
+fn checked_in_settings_schema_matches_generated() {
+    let schema_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs")
+        .join("schemas")
+        .join("settings.schema.json");
+    let expected = AppSettings::json_schema_pretty().unwrap();
+    let actual = fs::read_to_string(&schema_path)
+        .expect("docs/schemas/settings.schema.json missing; run `just write-config-schema`")
+        .replace("\r\n", "\n");
+    assert_eq!(
+        actual, expected,
+        "docs/schemas/settings.schema.json drifted; run `just write-config-schema`"
+    );
+}
+
+#[test]
+fn default_settings_snapshot() {
+    let mut settings = AppSettings::default();
+    // External tool defaults vary per OS (`explorer`/`open`/`xdg-open`), so clear for portable snapshot.
+    settings.external_tools.clear();
+    insta::assert_json_snapshot!("default_app_settings", settings);
 }
 
 #[test]
@@ -173,7 +162,6 @@ fn ordered_repos_places_starred_first_then_insertion_order_with_newest_at_bottom
     settings.register_repo(p1.clone());
     settings.register_repo(p2.clone());
     settings.register_repo(p3.clone());
-    // Re-opening an existing repo preserves its original insertion position.
     settings.register_repo(p1.clone());
 
     let paths = |s: &AppSettings| {
@@ -192,4 +180,38 @@ fn ordered_repos_places_starred_first_then_insertion_order_with_newest_at_bottom
 
     settings.toggle_favorite(&p3);
     assert_eq!(paths(&settings), vec![p2, p1, p3]);
+}
+
+#[test]
+fn low_level_properties_catalog_is_unique_sorted_and_clean() {
+    use super::LOW_LEVEL_PROPERTIES;
+    use std::collections::HashSet;
+
+    assert!(
+        LOW_LEVEL_PROPERTIES.len() >= 250,
+        "expected comprehensive low-level properties catalog, got {}",
+        LOW_LEVEL_PROPERTIES.len()
+    );
+    let mut keys = HashSet::new();
+    let mut prev: Option<&str> = None;
+    for spec in LOW_LEVEL_PROPERTIES {
+        assert!(
+            keys.insert(spec.key),
+            "duplicate low-level property key: {}",
+            spec.key
+        );
+        if let Some(p) = prev {
+            assert!(
+                p <= spec.key,
+                "low-level properties must be sorted: `{p}` came before `{}`",
+                spec.key
+            );
+        }
+        prev = Some(spec.key);
+        assert!(
+            !spec.key.is_empty() && !spec.description.is_empty(),
+            "empty key or description in low-level property `{}`",
+            spec.key
+        );
+    }
 }

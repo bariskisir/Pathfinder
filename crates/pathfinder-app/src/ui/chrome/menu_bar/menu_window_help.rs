@@ -119,13 +119,13 @@ pub(super) fn build_help_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEnt
             "h-find-cmd",
             t("menu.help.find_command"),
             format!("{mod_key}+Shift+P"),
-            Box::new(|a, w, cx| a.open_command_palette(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_command_palette),
         ),
         item(
             "h-find-obj",
             t("menu.help.find_object"),
             format!("{mod_key}+Alt+P"),
-            Box::new(|a, w, cx| a.open_find_object(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_find_object),
         ),
         MenuEntry::Separator,
         item(

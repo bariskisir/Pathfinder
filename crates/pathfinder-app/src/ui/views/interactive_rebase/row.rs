@@ -42,7 +42,7 @@ pub(super) fn render_rebase_row(
         let sh_a = sh_for_reword.clone();
         let msg_a = cur_msg.clone();
         act_row = act_row.child(pill_btn(
-            SharedString::from(format!("ir-a-{idx}-{:?}", a)),
+            SharedString::from(format!("ir-a-{idx}-{a:?}")),
             a.keyword(),
             if on {
                 if a == RebaseAction::Drop {
@@ -73,8 +73,8 @@ pub(super) fn render_rebase_row(
         ));
     }
 
-    let sh_btn = sh_for_reword.clone();
-    let msg_btn = cur_msg.clone();
+    let sh_btn = sh_for_reword;
+    let msg_btn = cur_msg;
     let edited_suffix = cat.t("irebase.edited_suffix");
     let display_subject = item
         .new_message

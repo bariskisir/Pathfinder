@@ -1,28 +1,58 @@
-use super::buttons::{ToolbarColors, tb_btn, tb_btn_inner, vsep};
-use crate::state::{ActiveModal, PathFinderApp};
+//! Primary left-hand toolbar clusters: Remote sync (`Pull`, `Fetch`, `Sync`, `Push`),
+//! `Commit`, and Working Tree staging (`Stage`, `Index Editor`, `Unstage`, `Discard`).
+
+use super::buttons::ToolbarButtonSpec;
+use super::buttons::ToolbarColors;
+use super::buttons::cluster_gap;
+use super::buttons::render_toolbar_btn;
+use super::buttons::vsep;
+use crate::state::ActiveModal;
+use crate::state::PathFinderApp;
+use gpui_kit::Context;
+use gpui_kit::IntoElement;
+use gpui_kit::ParentElement;
+use gpui_kit::Styled;
 use gpui_kit::assets::IconName;
-use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
-use pathfinder_core::{Catalog, ToolbarGroupsVisibility};
+use gpui_kit::div;
+use gpui_kit::px;
+use pathfinder_core::Catalog;
+use pathfinder_core::Perspective;
+use pathfinder_core::ToolbarButtonsVisibility;
+use pathfinder_core::ToolbarGroupsVisibility;
+
+pub(super) struct PrimaryToolbarState {
+    pub has_repo: bool,
+    pub index_editor_active: bool,
+    pub perspective: Perspective,
+}
 
 pub(super) fn render_primary_groups(
     cat: &Catalog,
     c: &ToolbarColors,
     groups: &ToolbarGroupsVisibility,
-    has_repo: bool,
-    index_editor_active: bool,
+    buttons: &ToolbarButtonsVisibility,
+    state: PrimaryToolbarState,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let t = |k: &str| cat.t(k).to_string();
+    let has_repo = state.has_repo;
+    let is_log_window = state.perspective == Perspective::LogGraph;
     let mut row = div().flex().items_center().gap(px(1.0));
+    let mut has_prev = false;
 
     if groups.sync {
-        row = row
-            .child(tb_btn(
-                "pull",
-                IconName::ArrowDown,
-                t("toolbar.pull"),
-                c.accent,
-                has_repo,
+        let any_sync = buttons.pull || buttons.fetch || buttons.sync || buttons.push;
+        if buttons.pull {
+            row = row.child(render_toolbar_btn(
+                ToolbarButtonSpec {
+                    id: "pull",
+                    icon: IconName::ArrowDown,
+                    label: t("toolbar.pull"),
+                    tint: c.accent,
+                    enabled: has_repo,
+                    active: false,
+                    has_dropdown: true,
+                },
                 c,
                 Box::new(|a, w, cx| {
                     let (rem, br) = a
@@ -60,13 +90,19 @@ pub(super) fn render_primary_groups(
                     );
                 }),
                 cx,
-            ))
-            .child(tb_btn(
-                "fetch",
-                IconName::Download,
-                t("toolbar.fetch"),
-                c.info_fg,
-                has_repo,
+            ));
+        }
+        if buttons.fetch {
+            row = row.child(render_toolbar_btn(
+                ToolbarButtonSpec {
+                    id: "fetch",
+                    icon: IconName::Download,
+                    label: t("toolbar.fetch"),
+                    tint: c.info_fg,
+                    enabled: has_repo,
+                    active: false,
+                    has_dropdown: false,
+                },
                 c,
                 Box::new(|a, w, cx| {
                     let prune = a.settings.fetch_prune;
@@ -85,86 +121,152 @@ pub(super) fn render_primary_groups(
                     );
                 }),
                 cx,
-            ))
-            .child(tb_btn(
-                "sync",
-                IconName::ArrowUpDown,
-                t("toolbar.sync"),
-                c.accent,
-                has_repo,
+            ));
+        }
+        if buttons.sync {
+            row = row.child(render_toolbar_btn(
+                ToolbarButtonSpec {
+                    id: "sync",
+                    icon: IconName::ArrowUpDown,
+                    label: t("toolbar.sync"),
+                    tint: c.accent,
+                    enabled: has_repo,
+                    active: false,
+                    has_dropdown: true,
+                },
                 c,
                 Box::new(|a, _, cx| a.sync_repo(cx)),
                 cx,
-            ))
-            .child(tb_btn(
-                "push",
-                IconName::ArrowUp,
-                t("toolbar.push"),
-                c.accent,
-                has_repo,
+            ));
+        }
+        if buttons.push {
+            row = row.child(render_toolbar_btn(
+                ToolbarButtonSpec {
+                    id: "push",
+                    icon: IconName::ArrowUp,
+                    label: t("toolbar.push"),
+                    tint: c.warn_fg,
+                    enabled: has_repo,
+                    active: false,
+                    has_dropdown: true,
+                },
                 c,
                 Box::new(|a, _, cx| a.push_default(cx)),
                 cx,
-            ))
-            .child(vsep(c.border));
+            ));
+        }
+        has_prev = any_sync;
     }
 
     if groups.commit {
-        row = row
-            .child(tb_btn(
-                "commit",
-                IconName::Check,
-                t("commit.button"),
-                c.added_fg,
-                has_repo,
+        let show_commit = !is_log_window && buttons.commit;
+        let any_staging = buttons.stage || buttons.index_editor || buttons.unstage;
+        let show_discard = buttons.discard;
+        let any_commit_cluster = show_commit || any_staging || show_discard;
+
+        if show_commit {
+            if has_prev {
+                row = row.child(vsep(c.border));
+            }
+            row = row.child(render_toolbar_btn(
+                ToolbarButtonSpec {
+                    id: "commit",
+                    icon: IconName::Check,
+                    label: t("commit.button"),
+                    tint: c.added_fg,
+                    enabled: has_repo,
+                    active: false,
+                    has_dropdown: false,
+                },
                 c,
                 Box::new(|a, _, cx| a.open_commit_dialog(cx)),
                 cx,
-            ))
-            .child(vsep(c.border))
-            .child(tb_btn(
-                "stage",
-                IconName::Plus,
-                t("toolbar.stage"),
-                c.added_fg,
-                has_repo,
-                c,
-                Box::new(|a, _, cx| a.stage_selected_files(cx)),
-                cx,
-            ))
-            .child(tb_btn_inner(
-                "index-editor",
-                IconName::FilePen,
-                t("toolbar.index_editor"),
-                c.fg,
-                has_repo,
-                index_editor_active,
-                c,
-                Box::new(|a, w, cx| a.toggle_index_editor_view(w, cx)),
-                cx,
-            ))
-            .child(tb_btn(
-                "unstage",
-                IconName::Minus,
-                t("toolbar.unstage"),
-                c.fg,
-                has_repo,
-                c,
-                Box::new(|a, _, cx| a.unstage_selected_files(cx)),
-                cx,
-            ))
-            .child(vsep(c.border))
-            .child(tb_btn(
-                "discard",
-                IconName::RotateCcw,
-                t("toolbar.discard"),
-                c.conflict_fg,
-                has_repo,
+            ));
+            has_prev = true;
+        }
+
+        if any_staging {
+            if show_commit {
+                row = row.child(cluster_gap());
+            } else if has_prev {
+                row = row.child(vsep(c.border));
+            }
+            if buttons.stage {
+                row = row.child(render_toolbar_btn(
+                    ToolbarButtonSpec {
+                        id: "stage",
+                        icon: IconName::Plus,
+                        label: t("toolbar.stage"),
+                        tint: c.added_fg,
+                        enabled: has_repo,
+                        active: false,
+                        has_dropdown: false,
+                    },
+                    c,
+                    Box::new(|a, _, cx| a.stage_selected_files(cx)),
+                    cx,
+                ));
+            }
+            if buttons.index_editor {
+                row = row.child(render_toolbar_btn(
+                    ToolbarButtonSpec {
+                        id: "index-editor",
+                        icon: IconName::FilePen,
+                        label: t("toolbar.index_editor"),
+                        tint: c.fg,
+                        enabled: has_repo,
+                        active: state.index_editor_active,
+                        has_dropdown: false,
+                    },
+                    c,
+                    Box::new(crate::state::PathFinderApp::toggle_index_editor_view),
+                    cx,
+                ));
+            }
+            if buttons.unstage {
+                row = row.child(render_toolbar_btn(
+                    ToolbarButtonSpec {
+                        id: "unstage",
+                        icon: IconName::Minus,
+                        label: t("toolbar.unstage"),
+                        tint: c.fg,
+                        enabled: has_repo,
+                        active: false,
+                        has_dropdown: false,
+                    },
+                    c,
+                    Box::new(|a, _, cx| a.unstage_selected_files(cx)),
+                    cx,
+                ));
+            }
+            has_prev = true;
+        }
+
+        if show_discard {
+            if has_prev {
+                row = row.child(vsep(c.border));
+            }
+            row = row.child(render_toolbar_btn(
+                ToolbarButtonSpec {
+                    id: "discard",
+                    icon: IconName::RotateCcw,
+                    label: t("toolbar.discard"),
+                    tint: c.conflict_fg,
+                    enabled: has_repo,
+                    active: false,
+                    has_dropdown: false,
+                },
                 c,
                 Box::new(|a, _, cx| a.confirm_discard_selected(cx)),
                 cx,
-            ))
-            .child(vsep(c.border));
+            ));
+        }
+
+        if any_commit_cluster {
+            row = row.child(vsep(c.border));
+        }
+    } else if has_prev {
+        row = row.child(vsep(c.border));
     }
 
     row

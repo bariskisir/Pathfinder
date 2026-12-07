@@ -30,13 +30,24 @@ fn test_detailed_preferences_all_seven_tabs_and_live_i18n_placeholders(cx: &mut 
     cx.run_until_parked();
 
     for tab in [
-        PrefsTab::Appearance,
-        PrefsTab::Git,
-        PrefsTab::Diff,
         PrefsTab::Workspace,
-        PrefsTab::Updates,
-        PrefsTab::ExternalTools,
+        PrefsTab::Git,
+        PrefsTab::StandardWindow,
+        PrefsTab::LogWorkingTree,
+        PrefsTab::LogOptions,
+        PrefsTab::BackgroundCommands,
+        PrefsTab::GitExecutable,
+        PrefsTab::GitConfig,
+        PrefsTab::Authentication,
+        PrefsTab::Appearance,
+        PrefsTab::Diff,
         PrefsTab::Shortcuts,
+        PrefsTab::ExternalTools,
+        PrefsTab::DiffTools,
+        PrefsTab::ConflictSolvers,
+        PrefsTab::Proxy,
+        PrefsTab::Updates,
+        PrefsTab::LowLevel,
     ] {
         app_entity.update(cx, |app, cx| {
             app.modal = ActiveModal::Preferences(tab);
@@ -93,4 +104,10 @@ fn test_detailed_preferences_all_seven_tabs_and_live_i18n_placeholders(cx: &mut 
             assert_eq!(app.t("toolbar.pull"), expected_pull);
         });
     }
+
+    let menu_keys: Vec<&str> = pathfinder_app::state::TopMenu::ALL
+        .iter()
+        .map(|m| m.i18n_key())
+        .collect();
+    insta::assert_json_snapshot!("top_menu_keys", menu_keys);
 }

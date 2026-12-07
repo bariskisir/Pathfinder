@@ -1,16 +1,11 @@
 name: CI
 
 on:
-  # Automatic GitHub CI tests are disabled (tests run locally); only release.yml runs on v* tags.
-  # push:
-  #   branches: [main, master]
-  #   tags:
-  #     - "v*"
-  # pull_request:
   workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
+  RUST_MIN_STACK: 8388608
 
 jobs:
   check-and-test:
@@ -21,29 +16,20 @@ jobs:
       matrix:
         os:
           - windows-latest
-          # - ubuntu-latest
-          # - macos-latest
 
     steps:
       - uses: actions/checkout@v4
 
-      # - name: Install Linux dependencies
-      #   if: runner.os == 'Linux'
-      #   run: |
-      #     sudo apt-get update
-      #     sudo apt-get install -y \
-      #       cmake pkg-config libfontconfig1-dev \
-      #       libx11-dev libx11-xcb-dev libxcb1-dev libxcb-render0-dev \
-      #       libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev \
-      #       libxkbcommon-x11-dev libvulkan-dev libasound2-dev
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
+
+      - name: Install verification tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just,nextest,cargo-deny,cargo-shear
 
       - name: Configure Git identity for integration tests
         run: |
@@ -54,13 +40,18 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked --no-deps -- -D warnings
 
       - name: Run Clippy (UI test-support)
-        run: cargo clippy -p pathfinder-app --all-targets --features test-support -- -D warnings
+        run: cargo clippy -p pathfinder-app --all-targets --features test-support --locked --no-deps -- -D warnings
+
+      - name: Supply-chain and unused dependency checks
+        run: |
+          cargo deny check
+          cargo shear
 
       - name: Run workspace unit & integration tests
-        run: cargo test --workspace
+        run: cargo nextest run --workspace --locked
 
       - name: Run GPUI headless UI tests
-        run: cargo test -p pathfinder-app --features test-support
+        run: cargo nextest run -p pathfinder-app --features test-support --locked

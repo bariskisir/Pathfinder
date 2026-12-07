@@ -154,7 +154,7 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
                 a.modal = ActiveModal::DeleteBranchConfirm {
                     name: br,
                     is_remote,
-                    force: false,
+                    force: !is_remote,
                 };
                 cx.notify();
             }),

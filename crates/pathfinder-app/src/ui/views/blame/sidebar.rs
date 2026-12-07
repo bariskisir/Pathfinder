@@ -52,7 +52,7 @@ pub(super) fn render_blame_sidebar(
             filtered_count
         ]);
         let files_vlist = v_virtual_list(
-            cx.entity().clone(),
+            cx.entity(),
             "blame-files-vlist",
             f_sizes,
             move |this, range, _window, cx| {

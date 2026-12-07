@@ -21,6 +21,18 @@ impl PathFinderApp {
             .unwrap_or_default();
         self.pref_git_path_input
             .update(cx, |s, cx| s.set_value(custom_git, window, cx));
+        self.prefs_search_input
+            .update(cx, |s, cx| s.set_value("", window, cx));
+        self.prefs_low_level_filter_input
+            .update(cx, |s, cx| s.set_value("", window, cx));
+        self.prefs_low_level_value_input
+            .update(cx, |s, cx| s.set_value("", window, cx));
+        self.prefs_low_level_selected_key = None;
+        self.prefs_shortcuts_filter_input
+            .update(cx, |s, cx| s.set_value("", window, cx));
+        self.prefs_shortcuts_assign_input
+            .update(cx, |s, cx| s.set_value("", window, cx));
+        self.prefs_selected_shortcut_idx = None;
         self.modal_input_1
             .update(cx, |s, cx| s.set_value("", window, cx));
         self.modal_input_2
@@ -28,6 +40,8 @@ impl PathFinderApp {
         self.modal_input_3
             .update(cx, |s, cx| s.set_value("", window, cx));
         self.prefs_scroll_handle
+            .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
+        self.prefs_tree_scroll_handle
             .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
         self.modal = ActiveModal::Preferences(tab);
         cx.notify();

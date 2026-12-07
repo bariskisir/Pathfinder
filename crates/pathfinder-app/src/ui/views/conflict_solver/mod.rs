@@ -112,7 +112,7 @@ pub fn render_conflict_solver(
         .flex_col()
         .bg(bg)
         .child(top_header)
-        .when_some(files_bar, |el, bar| el.child(bar))
+        .when_some(files_bar, gpui_kit::ParentElement::child)
         .child(col_headers)
         .child(body_el)
 }

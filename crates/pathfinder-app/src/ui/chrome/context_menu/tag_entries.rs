@@ -1,11 +1,14 @@
 use super::{CtxEntry, citem};
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, LogRefScope, PathFinderApp, ToastKind};
+use pathfinder_git::MergeMode;
+use pathfinder_git::ResetMode;
 
 pub(super) fn build_tag_entries(app: &PathFinderApp, name: String) -> Vec<CtxEntry> {
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
 
-    let (t_co, t_br, t_push) = (name.clone(), name.clone(), name.clone());
+    let (t_co, t_mg, t_br, t_push) = (name.clone(), name.clone(), name.clone(), name.clone());
+    let (t_flt, t_rst) = (name.clone(), name.clone());
     let (t_cmp, t_cpy, t_del, t_rdel) = (name.clone(), name.clone(), name.clone(), name.clone());
     let default_remote = app
         .active_tab()
@@ -20,6 +23,24 @@ pub(super) fn build_tag_entries(app: &PathFinderApp, name: String) -> Vec<CtxEnt
             t("ctx.tag.checkout"),
             false,
             Box::new(move |a, _, cx| a.checkout_ref(&t_co, cx)),
+        ),
+        citem(
+            "tag-mg",
+            t("ctx.branch.merge_into_current"),
+            false,
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::MergeBranch {
+                        mode: MergeMode::Default,
+                        no_commit: false,
+                    },
+                    ("Branch", &t_mg),
+                    ("", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
+            }),
         ),
         citem(
             "tag-br",
@@ -41,6 +62,33 @@ pub(super) fn build_tag_entries(app: &PathFinderApp, name: String) -> Vec<CtxEnt
             t("ctx.tag.push"),
             false,
             Box::new(move |a, _, cx| a.push_tag_to_origin(&t_push, cx)),
+        ),
+        citem(
+            "tag-log",
+            t("ctx.branch.filter_log"),
+            false,
+            Box::new(move |a, _, cx| {
+                a.set_perspective(pathfinder_core::Perspective::LogGraph, cx);
+                a.set_log_ref_scope(LogRefScope::SelectedRef(t_flt.clone()), cx);
+            }),
+        ),
+        citem(
+            "tag-rst",
+            t("menu.local.reset"),
+            true,
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::ResetToRef {
+                        target: t_rst.clone(),
+                        mode: ResetMode::Mixed,
+                    },
+                    ("Ref", &t_rst),
+                    ("", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
+            }),
         ),
         citem(
             "tag-cmp",

@@ -1,168 +1,73 @@
-use super::{ActionCategory, KeyShortcut};
+//! Perspective switching, list navigation, and core window lifecycle shortcuts.
+
+use super::ActionCategory;
+use super::KeyShortcut;
+
+const fn ks(
+    id: &'static str,
+    category: ActionCategory,
+    label: &'static str,
+    key: &'static str,
+) -> KeyShortcut {
+    KeyShortcut {
+        id,
+        category,
+        label,
+        gpui_keystroke: key,
+    }
+}
 
 pub(super) fn nav_and_extra_shortcuts() -> Vec<KeyShortcut> {
+    use ActionCategory::*;
     vec![
-        KeyShortcut {
-            id: "view.working_tree",
-            category: ActionCategory::View,
-            label: "Working Tree Perspective",
-            gpui_keystroke: "alt-1",
-        },
-        KeyShortcut {
-            id: "view.review",
-            category: ActionCategory::View,
-            label: "Review Perspective",
-            gpui_keystroke: "alt-2",
-        },
-        KeyShortcut {
-            id: "view.workflow",
-            category: ActionCategory::View,
-            label: "Workflow Perspective",
-            gpui_keystroke: "alt-3",
-        },
-        KeyShortcut {
-            id: "view.log_graph",
-            category: ActionCategory::View,
-            label: "Log Graph Perspective",
-            gpui_keystroke: "alt-4",
-        },
-        KeyShortcut {
-            id: "window.close_tab",
-            category: ActionCategory::Window,
-            label: "Close Repository Tab",
-            gpui_keystroke: "secondary-w",
-        },
-        KeyShortcut {
-            id: "view.toggle_output",
-            category: ActionCategory::View,
-            label: "Toggle Output Console",
-            gpui_keystroke: "secondary-`",
-        },
-        KeyShortcut {
-            id: "nav.up",
-            category: ActionCategory::View,
-            label: "Select Previous Item",
-            gpui_keystroke: "up",
-        },
-        KeyShortcut {
-            id: "nav.down",
-            category: ActionCategory::View,
-            label: "Select Next Item",
-            gpui_keystroke: "down",
-        },
-        KeyShortcut {
-            id: "nav.extend_up",
-            category: ActionCategory::View,
-            label: "Extend Selection Up",
-            gpui_keystroke: "shift-up",
-        },
-        KeyShortcut {
-            id: "nav.extend_down",
-            category: ActionCategory::View,
-            label: "Extend Selection Down",
-            gpui_keystroke: "shift-down",
-        },
-        KeyShortcut {
-            id: "files.select_all",
-            category: ActionCategory::Local,
-            label: "Select All Files",
-            gpui_keystroke: "secondary-a",
-        },
-        KeyShortcut {
-            id: "nav.activate",
-            category: ActionCategory::View,
-            label: "Open / Activate Selected Item",
-            gpui_keystroke: "enter",
-        },
-        KeyShortcut {
-            id: "nav.page_up",
-            category: ActionCategory::View,
-            label: "Page Up in Active List",
-            gpui_keystroke: "pageup",
-        },
-        KeyShortcut {
-            id: "nav.page_down",
-            category: ActionCategory::View,
-            label: "Page Down in Active List",
-            gpui_keystroke: "pagedown",
-        },
-        KeyShortcut {
-            id: "nav.home",
-            category: ActionCategory::View,
-            label: "Jump to First Item",
-            gpui_keystroke: "home",
-        },
-        KeyShortcut {
-            id: "nav.end",
-            category: ActionCategory::View,
-            label: "Jump to Last Item",
-            gpui_keystroke: "end",
-        },
-        KeyShortcut {
-            id: "local.unstage_all",
-            category: ActionCategory::Local,
-            label: "Unstage All Changes",
-            gpui_keystroke: "secondary-alt-a",
-        },
-        KeyShortcut {
-            id: "local.conflict_solver",
-            category: ActionCategory::Local,
-            label: "Open Conflict Solver",
-            gpui_keystroke: "secondary-alt-c",
-        },
-        KeyShortcut {
-            id: "query.reflog",
-            category: ActionCategory::Query,
-            label: "Open Reflog Explorer",
-            gpui_keystroke: "secondary-alt-r",
-        },
-        KeyShortcut {
-            id: "repo.settings",
-            category: ActionCategory::Repository,
-            label: "Repository Settings",
-            gpui_keystroke: "secondary-alt-,",
-        },
-        KeyShortcut {
-            id: "view.prev_change",
-            category: ActionCategory::View,
-            label: "Previous Change",
-            gpui_keystroke: "shift-f6",
-        },
-        KeyShortcut {
-            id: "view.next_change",
-            category: ActionCategory::View,
-            label: "Next Change",
-            gpui_keystroke: "f6",
-        },
-        KeyShortcut {
-            id: "branch.add_tag",
-            category: ActionCategory::Branch,
-            label: "Add Tag",
-            gpui_keystroke: "shift-f7",
-        },
-        KeyShortcut {
-            id: "edit.clear_output",
-            category: ActionCategory::View,
-            label: "Clear Output Console",
-            gpui_keystroke: "secondary-backspace",
-        },
-        KeyShortcut {
-            id: "help.find_command",
-            category: ActionCategory::Window,
-            label: "Find Command (Command Palette)",
-            gpui_keystroke: "secondary-shift-p",
-        },
-        KeyShortcut {
-            id: "help.find_object",
-            category: ActionCategory::Query,
-            label: "Find Object (Files / Refs / Commits)",
-            gpui_keystroke: "secondary-alt-p",
-        },
-        KeyShortcut {
-            id: "app.quit",
-            category: ActionCategory::Window,
-            label: "Quit Pathfinder",
-            gpui_keystroke: "secondary-q",
-        },
+        ks(
+            "view.working_tree",
+            View,
+            "Working Tree Perspective",
+            "alt-1",
+        ),
+        ks("view.review", View, "Review Perspective", "alt-2"),
+        ks("view.workflow", View, "Workflow Perspective", "alt-3"),
+        ks("view.log_graph", View, "Log Graph Perspective", "alt-4"),
+        ks(
+            "window.close_tab",
+            Window,
+            "Close Repository Tab",
+            "secondary-w",
+        ),
+        ks(
+            "view.toggle_output",
+            View,
+            "Toggle Output Console",
+            "secondary-`",
+        ),
+        ks("nav.up", View, "Select Previous Item", "up"),
+        ks("nav.down", View, "Select Next Item", "down"),
+        ks("nav.extend_up", View, "Extend Selection Up", "shift-up"),
+        ks(
+            "nav.extend_down",
+            View,
+            "Extend Selection Down",
+            "shift-down",
+        ),
+        ks("files.select_all", Local, "Select All Files", "secondary-a"),
+        ks(
+            "nav.activate",
+            View,
+            "Open / Activate Selected Item",
+            "enter",
+        ),
+        ks("nav.page_up", View, "Page Up in Active List", "pageup"),
+        ks(
+            "nav.page_down",
+            View,
+            "Page Down in Active List",
+            "pagedown",
+        ),
+        ks("nav.home", View, "Jump to First Item", "home"),
+        ks("nav.end", View, "Jump to Last Item", "end"),
+        ks("view.prev_change", View, "Previous Change", "shift-f6"),
+        ks("view.next_change", View, "Next Change", "f6"),
+        ks("app.quit", Window, "Quit Pathfinder", "secondary-q"),
     ]
 }

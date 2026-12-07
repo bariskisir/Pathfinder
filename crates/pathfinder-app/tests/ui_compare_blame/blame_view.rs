@@ -1,4 +1,4 @@
-use crate::common::{create_temp_git_repo, double_click_selector, draw_frame, launch_app};
+use super::common::{create_temp_git_repo, double_click_selector, draw_frame, launch_app};
 use gpui_kit::TestAppContext;
 use pathfinder_app::state::{ActiveModal, ActiveSpecialView};
 use pathfinder_app::ui::views::blame::blame_row_meta;

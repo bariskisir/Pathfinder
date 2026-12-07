@@ -5,6 +5,7 @@ mod clone;
 mod commit_files;
 mod commit_inspect;
 mod commit_rewrite;
+mod commit_squash;
 mod commits;
 mod config_maint;
 mod conflict_ops;

@@ -34,7 +34,7 @@ pub(crate) fn gutter_icon_btn(
 
     let mut el = div()
         .id(SharedString::from(id))
-        .debug_selector(move || dbg_id.clone())
+        .debug_selector(move || dbg_id)
         .w(px(18.0))
         .h(px(17.0))
         .rounded(px(3.0))

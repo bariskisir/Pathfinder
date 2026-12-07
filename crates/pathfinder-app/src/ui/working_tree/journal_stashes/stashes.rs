@@ -3,7 +3,7 @@ use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{
     ClickEvent, Context, InteractiveElement, MouseButton, MouseDownEvent, ParentElement,
-    SharedString, StatefulInteractiveElement, Styled, div, px,
+    SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px, rems,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::StashEntry;
@@ -16,6 +16,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
 ) -> E {
+    let bg = color_to_hsla(p.editor_bg);
     let fg = color_to_hsla(p.editor_fg);
     let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
@@ -27,7 +28,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
     if stashes.is_empty() {
         return body.child(
             div()
-                .p(px(8.0))
+                .p(px(10.0))
                 .text_xs()
                 .text_color(muted)
                 .child(cat.t("stashes.empty").to_string()),
@@ -45,6 +46,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
         } else {
             format!("{} ({})", st.selector, st.branch_hint)
         };
+        let branch_badge = (!st.branch_hint.is_empty()).then(|| st.branch_hint.clone());
 
         body = body.child(
             div()
@@ -52,21 +54,17 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                 .debug_selector(move || format!("st-{idx}"))
                 .h(px(JOURNAL_ROW_HEIGHT))
                 .w_full()
-                .pl(px(6.0))
+                .pl(px(10.0))
                 .pr(px(14.0))
-                .rounded(px(3.0))
                 .border_b_1()
-                .border_color(border)
+                .border_color(border.opacity(0.45))
                 .cursor_pointer()
                 .flex()
                 .items_center()
-                .gap(px(4.0))
+                .justify_between()
+                .gap(px(6.0))
                 .text_xs()
-                .bg(if is_st_sel {
-                    sel_bg
-                } else {
-                    gpui_kit::transparent_black()
-                })
+                .bg(if is_st_sel { sel_bg } else { bg })
                 .hover(move |s| if is_st_sel { s.bg(sel_bg) } else { s.bg(hover) })
                 .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
                 .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
@@ -92,15 +90,46 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                         );
                     }),
                 )
-                .child(div().text_color(dot_color).child("●"))
                 .child(
                     div()
                         .flex_1()
                         .min_w(px(0.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.0))
                         .overflow_hidden()
-                        .whitespace_nowrap()
-                        .text_color(if is_st_sel { sel_fg } else { fg })
-                        .child(st.message.clone()),
+                        .child(
+                            div()
+                                .w(px(8.0))
+                                .h(px(8.0))
+                                .rounded(px(4.0))
+                                .flex_shrink_0()
+                                .bg(dot_color),
+                        )
+                        .when_some(branch_badge, |el, br| {
+                            let mut pill_bg = dot_color;
+                            pill_bg.a = 0.18;
+                            el.child(
+                                div()
+                                    .px(px(5.0))
+                                    .py(px(0.5))
+                                    .rounded(px(3.0))
+                                    .bg(pill_bg)
+                                    .text_size(rems(0.6875))
+                                    .text_color(if is_st_sel { sel_fg } else { dot_color })
+                                    .whitespace_nowrap()
+                                    .child(br),
+                            )
+                        })
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(0.0))
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_color(if is_st_sel { sel_fg } else { fg })
+                                .child(st.message.clone()),
+                        ),
                 ),
         );
     }

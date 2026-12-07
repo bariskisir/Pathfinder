@@ -11,14 +11,40 @@ pub(super) fn build_commit_entries(
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
 
+    let selected_hashes = app
+        .active_tab()
+        .map(|tab| tab.selected_commit_hashes.clone())
+        .unwrap_or_default();
+    let is_multi = selected_hashes.len() >= 2;
+    let count_s = selected_hashes.len().to_string();
+
     let (h_insp, h_log, h_co) = (hash.clone(), hash.clone(), hash.clone());
+    let (h_mg, h_rb, h_ff) = (hash.clone(), hash.clone(), hash.clone());
     let (h_br, h_tag, h_cp) = (hash.clone(), hash.clone(), hash.clone());
     let (h_rv, h_ir, h_rst) = (hash.clone(), hash.clone(), hash.clone());
     let (s_cp, s_rv) = (subject.clone(), subject.clone());
 
     let mut out = vec![
-        CtxEntry::Header(format!("{short_hash} · {}", truncate_str(&subject, 26))),
+        CtxEntry::Header(if is_multi {
+            cat.tf("ctx.commit.selected_count", &[("count", &count_s)])
+        } else {
+            format!("{short_hash} · {}", truncate_str(&subject, 26))
+        }),
         CtxEntry::Separator,
+    ];
+    if is_multi {
+        let sel_sq = selected_hashes;
+        out.push(citem(
+            "cm-squash-sel",
+            cat.tf("ctx.commit.squash_selected", &[("count", &count_s)]),
+            false,
+            Box::new(move |a, w, cx| {
+                a.open_squash_selected_commits_modal(sel_sq.clone(), w, cx);
+            }),
+        ));
+        out.push(CtxEntry::Separator);
+    }
+    out.extend([
         citem(
             "cm-insp",
             t("ctx.commit.inspect"),
@@ -37,6 +63,48 @@ pub(super) fn build_commit_entries(
             t("ctx.commit.checkout"),
             false,
             Box::new(move |a, _, cx| a.checkout_ref(&h_co, cx)),
+        ),
+        citem(
+            "cm-mg",
+            t("menu.branch.merge"),
+            false,
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::MergeBranch {
+                        mode: pathfinder_git::MergeMode::Default,
+                        no_commit: false,
+                    },
+                    ("Branch", &h_mg),
+                    ("", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
+            }),
+        ),
+        citem(
+            "cm-rb",
+            t("menu.branch.rebase"),
+            false,
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::RebaseBranch {
+                        autostash: true,
+                        rebase_merges: false,
+                    },
+                    ("Onto", &h_rb),
+                    ("Upstream", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
+            }),
+        ),
+        citem(
+            "cm-ff",
+            t("menu.branch.ff_merge"),
+            false,
+            Box::new(move |a, _, cx| a.fast_forward_merge_ref(h_ff.clone(), cx)),
         ),
         citem(
             "cm-br",
@@ -106,7 +174,7 @@ pub(super) fn build_commit_entries(
             false,
             Box::new(move |a, _, cx| a.open_interactive_rebase(h_ir.clone(), cx)),
         ),
-    ];
+    ]);
 
     commit_extra::append_rewrite_entries(&mut out, app, &hash, &short_hash);
 

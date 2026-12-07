@@ -1,12 +1,14 @@
 use super::local_row::render_local_branch_row;
-use super::rows::{render_remote_branch_row, render_tag_row};
+use super::rows::{
+    render_head_row, render_remote_branch_row, render_section_header_row, render_tag_row,
+};
 use crate::state::{BranchListRow, PathFinderApp};
 use gpui_kit::{Context, IntoElement};
 use pathfinder_core::Perspective;
 use std::ops::Range;
 
-/// Builds the visible slice of branch / tag rows; in the Log Graph perspective every row
-/// carries a checkbox that selects the refs the commit graph is built from.
+/// Builds the visible slice of collapsible Branches & Tags tree rows.
+/// In `Perspective::LogGraph`, ref rows include filter checkboxes.
 pub(super) fn build_branch_rows(
     this: &PathFinderApp,
     range: Range<usize>,
@@ -29,44 +31,92 @@ pub(super) fn build_branch_rows(
     let chk = |n: &str| show_checks.then(|| checked.iter().any(|c| c == n));
 
     let end = range.end.min(rows.len());
+    let mut local_ord = rows[..range.start.min(rows.len())]
+        .iter()
+        .filter(|r| matches!(r, BranchListRow::LocalBranch { .. }))
+        .count();
+    let mut remote_ord = rows[..range.start.min(rows.len())]
+        .iter()
+        .filter(|r| matches!(r, BranchListRow::RemoteBranch { .. }))
+        .count();
+    let mut tag_ord = rows[..range.start.min(rows.len())]
+        .iter()
+        .filter(|r| matches!(r, BranchListRow::Tag { .. }))
+        .count();
+
     let mut out = Vec::with_capacity(end.saturating_sub(range.start));
     for (idx, row) in rows.iter().enumerate().take(end).skip(range.start) {
         let el = match row {
+            BranchListRow::Head { short_hash } => {
+                render_head_row(short_hash, chk("HEAD"), &p, cx).into_any_element()
+            }
+            BranchListRow::SectionHeader {
+                kind,
+                label,
+                subtitle,
+                count,
+                expanded,
+            } => render_section_header_row(
+                idx,
+                kind,
+                label,
+                subtitle.as_deref(),
+                *count,
+                *expanded,
+                &p,
+                cx,
+            )
+            .into_any_element(),
             BranchListRow::LocalBranch {
                 name,
                 is_current,
+                upstream,
                 ahead,
                 behind,
-            } => render_local_branch_row(
-                idx,
-                name,
-                *is_current,
-                *ahead,
-                *behind,
-                selected_branch == Some(name.as_str()),
-                chk(name),
-                &p,
-                cx,
-            )
-            .into_any_element(),
-            BranchListRow::RemoteBranch { name } => render_remote_branch_row(
-                idx,
-                name,
-                selected_branch == Some(name.as_str()),
-                chk(name),
-                &p,
-                cx,
-            )
-            .into_any_element(),
-            BranchListRow::Tag { name } => render_tag_row(
-                idx,
-                name,
-                selected_tag == Some(name.as_str()),
-                chk(name),
-                &p,
-                cx,
-            )
-            .into_any_element(),
+            } => {
+                let ord = local_ord;
+                local_ord += 1;
+                render_local_branch_row(
+                    ord,
+                    name,
+                    *is_current,
+                    upstream.as_deref(),
+                    *ahead,
+                    *behind,
+                    selected_branch == Some(name.as_str()),
+                    chk(name),
+                    &p,
+                    cx,
+                )
+                .into_any_element()
+            }
+            BranchListRow::RemoteBranch { name, short_name } => {
+                let ord = remote_ord;
+                remote_ord += 1;
+                render_remote_branch_row(
+                    ord,
+                    name,
+                    short_name,
+                    selected_branch == Some(name.as_str()),
+                    chk(name),
+                    &p,
+                    cx,
+                )
+                .into_any_element()
+            }
+            BranchListRow::Tag { name } => {
+                let ord = tag_ord;
+                tag_ord += 1;
+                render_tag_row(
+                    ord,
+                    name,
+                    selected_tag == Some(name.as_str()),
+                    chk(name),
+                    &p,
+                    cx,
+                )
+                .into_any_element()
+            }
         };
         out.push(el);
     }

@@ -4,6 +4,7 @@ mod setup_tests;
 use crate::*;
 use flate2::Compression;
 use flate2::write::GzEncoder;
+use pretty_assertions::assert_eq;
 use std::io::{BufRead, BufReader, Cursor, Write};
 use std::net::TcpListener;
 use std::thread;
@@ -78,10 +79,27 @@ pub(super) fn spawn_mock_release_server(
 
 #[test]
 fn default_config_targets_bariskisir_pathfinder() {
+    #[derive(serde::Serialize)]
+    struct DefaultUpdateConfigSnapshot {
+        repo_owner: String,
+        repo_name: String,
+        api_base_url: String,
+        include_prereleases: bool,
+    }
+
     let cfg = UpdateConfig::default();
     assert_eq!(cfg.repo_owner, "bariskisir");
     assert_eq!(cfg.repo_name, "pathfinder");
     assert_eq!(cfg.api_base_url, "https://api.github.com");
+    insta::assert_json_snapshot!(
+        "default_update_config",
+        DefaultUpdateConfigSnapshot {
+            repo_owner: cfg.repo_owner,
+            repo_name: cfg.repo_name,
+            api_base_url: cfg.api_base_url,
+            include_prereleases: cfg.include_prereleases,
+        }
+    );
 }
 
 #[test]

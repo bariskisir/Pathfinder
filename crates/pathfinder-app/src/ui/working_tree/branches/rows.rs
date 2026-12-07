@@ -1,35 +1,182 @@
 use super::ref_check::render_ref_checkbox;
-use crate::state::{BRANCH_ROW_HEIGHT, ContextMenuTarget, FocusedPane, PathFinderApp};
+use crate::state::{
+    BRANCH_ROW_HEIGHT, BranchSectionKind, ContextMenuTarget, FocusedPane, PathFinderApp,
+};
 use crate::theme_bridge::color_to_hsla;
+use gpui_kit::assets::IconName;
+use gpui_kit::component::Icon;
 use gpui_kit::{
-    ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px,
+    ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder as _, px,
 };
 use pathfinder_core::PathFinderPalette;
 
+pub(super) fn render_head_row(
+    short_hash: &str,
+    check: Option<bool>,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let fg = color_to_hsla(p.sidebar_fg);
+    let muted = color_to_hsla(p.muted_fg);
+    let accent = color_to_hsla(p.accent_blue);
+    let checkbox = check.map(|c| render_ref_checkbox("lchk-head".to_string(), "HEAD", c, p, cx));
+
+    div()
+        .id("br-head-row")
+        .debug_selector(|| "br-head-row".to_string())
+        .h(px(BRANCH_ROW_HEIGHT))
+        .w_full()
+        .pl(px(8.0))
+        .pr(px(14.0))
+        .flex()
+        .items_center()
+        .gap(px(5.0))
+        .text_xs()
+        .children(checkbox)
+        .child(
+            Icon::new(IconName::GitCommitHorizontal)
+                .size(px(12.0))
+                .text_color(accent),
+        )
+        .child(
+            div()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(fg)
+                .child("HEAD"),
+        )
+        .child(
+            div()
+                .text_color(muted)
+                .font_family("Consolas")
+                .child(format!("({short_hash})")),
+        )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn render_section_header_row(
+    idx: usize,
+    kind: &BranchSectionKind,
+    label: &str,
+    subtitle: Option<&str>,
+    count: usize,
+    expanded: bool,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let fg = color_to_hsla(p.sidebar_fg);
+    let muted = color_to_hsla(p.muted_fg);
+    let hover = color_to_hsla(p.list_hover_bg);
+    let accent = color_to_hsla(p.accent_blue);
+
+    let (sec_id, icon_name, icon_color) = match kind {
+        BranchSectionKind::Local => ("br-sec-local".to_string(), IconName::GitBranch, accent),
+        BranchSectionKind::Remote(r) => (format!("br-sec-remote-{r}"), IconName::Cloud, muted),
+        BranchSectionKind::Tags => (
+            "br-sec-tags".to_string(),
+            IconName::Tags,
+            color_to_hsla(p.warning_fg),
+        ),
+    };
+    let dbg_id = sec_id.clone();
+    let kind_click = kind.clone();
+    let kind_ctx = kind.clone();
+    let url_ctx = subtitle.map(str::to_string);
+    let title_str = format!("{label} ({count})");
+    let sub_str = subtitle.map(|u| format!("— {u}"));
+
+    div()
+        .id(SharedString::from(format!("{sec_id}-{idx}")))
+        .debug_selector(move || dbg_id)
+        .h(px(BRANCH_ROW_HEIGHT))
+        .w_full()
+        .pl(px(4.0))
+        .pr(px(14.0))
+        .rounded(px(3.0))
+        .flex()
+        .items_center()
+        .gap(px(4.0))
+        .cursor_pointer()
+        .text_xs()
+        .hover(move |s| s.bg(hover))
+        .on_click(cx.listener(move |this, _, w, cx| {
+            this.focus_pane(FocusedPane::Branches, w, cx);
+            if let Some(tab) = this.active_tab_mut() {
+                tab.toggle_branch_section(&kind_click);
+            }
+            cx.notify();
+        }))
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, evt: &MouseDownEvent, w, cx| {
+                cx.stop_propagation();
+                this.focus_pane(FocusedPane::Branches, w, cx);
+                this.open_context_menu(
+                    ContextMenuTarget::BranchSection {
+                        kind: kind_ctx.clone(),
+                        url: url_ctx.clone(),
+                    },
+                    evt.position,
+                    cx,
+                );
+            }),
+        )
+        .child(
+            Icon::new(if expanded {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            })
+            .size(px(11.0))
+            .text_color(muted),
+        )
+        .child(Icon::new(icon_name).size(px(12.0)).text_color(icon_color))
+        .child(
+            div()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(fg)
+                .whitespace_nowrap()
+                .child(title_str),
+        )
+        .when_some(sub_str, |el, s| {
+            el.child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_color(muted)
+                    .child(s),
+            )
+        })
+}
+
 pub(super) fn render_remote_branch_row(
     idx: usize,
-    name: &str,
+    full_name: &str,
+    short_name: &str,
     is_sel: bool,
     check: Option<bool>,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
-    let checkbox = check.map(|c| render_ref_checkbox(format!("lchk-remote-{idx}"), name, c, p, cx));
+    let checkbox =
+        check.map(|c| render_ref_checkbox(format!("lchk-remote-{idx}"), full_name, c, p, cx));
     let fg = color_to_hsla(p.sidebar_fg);
     let muted = color_to_hsla(p.muted_fg);
     let sel_bg = color_to_hsla(p.list_active_selection_bg);
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
 
-    let rname = name.to_string();
-    let rctx = name.to_string();
+    let rname = full_name.to_string();
+    let rctx = full_name.to_string();
     div()
         .id(SharedString::from(format!("rbr-{idx}")))
         .debug_selector(move || format!("rbr-{idx}"))
         .h(px(BRANCH_ROW_HEIGHT))
         .w_full()
-        .pl(px(10.0))
+        .pl(px(22.0))
         .pr(px(14.0))
         .rounded(px(3.0))
         .flex()
@@ -79,13 +226,18 @@ pub(super) fn render_remote_branch_row(
             }),
         )
         .children(checkbox)
-        .child("☁")
+        .child(
+            Icon::new(IconName::GitBranch)
+                .size(px(11.0))
+                .text_color(if is_sel { sel_fg } else { muted }),
+        )
         .child(
             div()
                 .flex_1()
+                .min_w(px(0.0))
                 .overflow_hidden()
                 .whitespace_nowrap()
-                .child(name.to_string()),
+                .child(short_name.to_string()),
         )
 }
 
@@ -99,6 +251,7 @@ pub(super) fn render_tag_row(
 ) -> impl IntoElement + use<> {
     let checkbox = check.map(|c| render_ref_checkbox(format!("lchk-tag-{idx}"), name, c, p, cx));
     let fg = color_to_hsla(p.sidebar_fg);
+    let warn = color_to_hsla(p.warning_fg);
     let sel_bg = color_to_hsla(p.list_active_selection_bg);
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
@@ -110,7 +263,7 @@ pub(super) fn render_tag_row(
         .debug_selector(move || format!("tag-{idx}"))
         .h(px(BRANCH_ROW_HEIGHT))
         .w_full()
-        .pl(px(10.0))
+        .pl(px(22.0))
         .pr(px(14.0))
         .rounded(px(3.0))
         .flex()
@@ -154,10 +307,15 @@ pub(super) fn render_tag_row(
             }),
         )
         .children(checkbox)
-        .child("🏷")
+        .child(
+            Icon::new(IconName::Tag)
+                .size(px(11.0))
+                .text_color(if is_sel { sel_fg } else { warn }),
+        )
         .child(
             div()
                 .flex_1()
+                .min_w(px(0.0))
                 .overflow_hidden()
                 .whitespace_nowrap()
                 .child(name.to_string()),

@@ -60,6 +60,10 @@ impl PathFinderApp {
             return;
         }
         self.modal = ActiveModal::None;
+        if let Some(tab) = self.active_tab_mut() {
+            tab.selected_commit_hashes.clear();
+            tab.commit_selection_anchor = None;
+        }
         let busy = self.t("busy.squashing_commits").to_string();
         let ok = self.t("toast.squashed_commits").to_string();
         self.run_async_git_op(

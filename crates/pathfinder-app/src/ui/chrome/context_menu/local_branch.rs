@@ -10,9 +10,9 @@ pub(super) fn build_local_branch_entries(
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
 
-    let (b_co, b_mg, b_rb) = (name.clone(), name.clone(), name.clone());
+    let (b_co, b_mg, b_rb, b_ff) = (name.clone(), name.clone(), name.clone(), name.clone());
     let (b_new, b_ren, b_up) = (name.clone(), name.clone(), name.clone());
-    let (b_unup, b_flt, b_cpy) = (name.clone(), name.clone(), name.clone());
+    let (b_unup, b_flt, b_cpy, b_rst) = (name.clone(), name.clone(), name.clone(), name.clone());
 
     let mut out = vec![CtxEntry::Header(name.clone()), CtxEntry::Separator];
     if !is_current {
@@ -59,10 +59,34 @@ pub(super) fn build_local_branch_entries(
                     );
                 }),
             ),
+            citem(
+                "br-ff",
+                t("menu.branch.ff_merge"),
+                false,
+                Box::new(move |a, _, cx| a.fast_forward_merge_ref(b_ff.clone(), cx)),
+            ),
             CtxEntry::Separator,
         ]);
     }
     out.extend([
+        citem(
+            "br-rst",
+            t("menu.local.reset"),
+            true,
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::ResetToRef {
+                        target: b_rst.clone(),
+                        mode: pathfinder_git::ResetMode::Mixed,
+                    },
+                    ("Ref", &b_rst),
+                    ("", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
+            }),
+        ),
         citem(
             "br-new",
             t("ctx.branch.create_from"),

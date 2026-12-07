@@ -1,4 +1,4 @@
-use crate::common::{click_selector, create_temp_git_repo, draw_frame, launch_app};
+use super::common::{click_selector, create_temp_git_repo, draw_frame, launch_app};
 use gpui_kit::TestAppContext;
 use pathfinder_app::state::ActiveSpecialView;
 use pathfinder_app::ui::views::overview_ruler::OverviewMarkerKind;
@@ -22,7 +22,7 @@ fn test_file_compare_full_file_default_and_overview_ruler(cx: &mut TestAppContex
     .unwrap();
 
     // Create 3 distinct changes: modified (~line 10), added (~line 45), removed (~line 80).
-    let mut edited = base.clone();
+    let mut edited = base;
     edited[9] = "let line_10 = 999; // modified".into();
     edited.insert(45, "let inserted_mid = 450;".into());
     edited.remove(80);

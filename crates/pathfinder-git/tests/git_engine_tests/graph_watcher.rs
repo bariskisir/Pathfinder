@@ -22,7 +22,7 @@ fn test_watcher_filtering_and_live_notification() {
 
     let watcher = RepoWatcher::watch(dir.path(), Duration::from_millis(20)).unwrap();
     fs::write(dir.path().join("watch_trigger.txt"), "hello").unwrap();
-    let signal = watcher.recv_timeout(Duration::from_secs(3));
+    let signal = watcher.recv_changed();
     assert!(signal.is_some(), "watcher should emit signal on file write");
 }
 

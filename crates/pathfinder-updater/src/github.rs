@@ -42,6 +42,7 @@ fn make_agent(timeout: Duration) -> ureq::Agent {
 }
 
 /// Queries GitHub Releases (`bariskisir/pathfinder` by default) for a newer release.
+#[tracing::instrument(name = "updater.check", level = "info", skip_all)]
 pub fn check_for_updates(config: &UpdateConfig) -> UpdateResult<UpdateCheckResult> {
     let current = parse_semver(&config.current_version)?;
     let base = config.api_base_url.trim_end_matches('/');
@@ -134,6 +135,7 @@ fn select_platform_asset(assets: &[GithubAsset], platform: TargetPlatform) -> Op
 }
 
 /// Downloads the release asset and validates SHA-256 against `SHA256SUMS.txt` when present.
+#[tracing::instrument(name = "updater.download_asset", level = "info", skip_all, fields(asset = %release.asset_name))]
 pub fn download_verified_asset_bytes(
     release: &ReleaseInfo,
     config: &UpdateConfig,
@@ -146,8 +148,17 @@ pub fn download_verified_asset_bytes(
         .header("User-Agent", &ua)
         .call()
         .map_err(|e| UpdateError::Network(e.to_string()))?;
+    const MAX_DOWNLOAD_BYTES: u64 = 256 * 1024 * 1024;
     let mut asset_bytes = Vec::new();
-    resp.body_mut().as_reader().read_to_end(&mut asset_bytes)?;
+    resp.body_mut()
+        .as_reader()
+        .take(MAX_DOWNLOAD_BYTES + 1)
+        .read_to_end(&mut asset_bytes)?;
+    if asset_bytes.len() as u64 > MAX_DOWNLOAD_BYTES {
+        return Err(UpdateError::Network(
+            "release asset exceeds maximum allowed download size".to_string(),
+        ));
+    }
 
     if let Some(sums_url) = &release.checksums_url {
         let mut sums_resp = agent

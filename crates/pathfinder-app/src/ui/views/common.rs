@@ -63,7 +63,7 @@ pub(crate) fn pill_btn(
     let dbg_id = id.to_string();
     div()
         .id(id)
-        .debug_selector(move || dbg_id.clone())
+        .debug_selector(move || dbg_id)
         .px(px(8.0))
         .py(px(3.0))
         .rounded(px(4.0))

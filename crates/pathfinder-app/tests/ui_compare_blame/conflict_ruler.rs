@@ -1,4 +1,4 @@
-use crate::common::{click_selector, create_temp_git_repo, draw_frame, launch_app};
+use super::common::{click_selector, create_temp_git_repo, draw_frame, launch_app};
 use gpui_kit::TestAppContext;
 use pathfinder_app::ui::views::overview_ruler::{OverviewMarkerKind, compute_diff_overview_ruler};
 use pathfinder_git::{ConflictResolution, DiffHunk, DiffLine, DiffLineKind, FileDiff};

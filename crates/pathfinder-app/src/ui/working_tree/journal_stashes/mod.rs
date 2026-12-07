@@ -3,19 +3,17 @@ mod stashes;
 
 use crate::state::{FocusedPane, PathFinderApp, RightLowerTab};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::working_tree::pane_header_with_slot;
+use crate::ui::working_tree::{PaneTabSpec, render_pane_tab_header};
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, Window, div,
 };
 use std::rc::Rc;
 
-/// Right Bottom Pane: Journal (current branch history) & Stashes switcher.
-/// - Journal commit: virtualized infinite scroll; single-click selects, double-click opens
-///   Commit Log Inspector, right-click opens full Commit context menu.
-/// - Stash: double-click previews diff, right-click opens full Stash context menu.
+/// Right Bottom Full-Width Pane: Tabbed `Journal ×` | `Stashes` matching Screenshots 167–182.
+/// - Journal: mini single-lane graph, ref pills, subject (no commit hash), author monogram & human date.
+/// - Stashes: unified compact rows with yellow dot, double-click preview, right-click context menu.
 pub fn render_journal_stashes_pane(
     app: &mut PathFinderApp,
     _window: &mut Window,
@@ -25,11 +23,7 @@ pub fn render_journal_stashes_pane(
     let cat = app.catalog.clone();
     let t = |k: &str| cat.t(k).to_string();
 
-    let bg = color_to_hsla(p.sidebar_bg);
-    let muted = color_to_hsla(p.muted_fg);
-    let border = color_to_hsla(p.border);
-    let accent = color_to_hsla(p.accent_blue);
-    let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let bg = color_to_hsla(p.editor_bg);
 
     let (
         active_tab,
@@ -62,78 +56,56 @@ pub fn render_journal_stashes_pane(
 
     let journal_tab_label = if journal_has_more {
         format!("{} ({journal_len}+)", t("pane.journal"))
-    } else {
+    } else if journal_len > 0 {
         format!("{} ({journal_len})", t("pane.journal"))
+    } else {
+        t("pane.journal")
+    };
+    let stashes_tab_label = if stash_rows.is_empty() {
+        t("pane.stashes")
+    } else {
+        format!("{} ({})", t("pane.stashes"), stash_rows.len())
     };
 
-    let tab_bar = div()
-        .min_h(gpui_kit::rems(1.5))
-        .w_full()
-        .px(px(6.0))
-        .flex()
-        .items_center()
-        .gap(px(4.0))
-        .bg(color_to_hsla(p.panel_bg))
-        .border_b_1()
-        .border_color(border)
-        .child(
-            div()
-                .id("rl-journal")
-                .debug_selector(|| "rl-journal".to_string())
-                .px(px(5.0))
-                .py(px(1.5))
-                .rounded(px(3.0))
-                .cursor_pointer()
-                .text_xs()
-                .whitespace_nowrap()
-                .bg(if active_tab == RightLowerTab::Journal {
-                    accent
-                } else {
-                    gpui_kit::transparent_black()
-                })
-                .text_color(if active_tab == RightLowerTab::Journal {
-                    accent_fg
-                } else {
-                    muted
-                })
-                .on_click(cx.listener(|this, _, w, cx| {
-                    this.focus_pane(FocusedPane::Journal, w, cx);
-                    if let Some(tab) = this.active_tab_mut() {
+    let focused = app.focused_pane == FocusedPane::Journal;
+    let header_bar = render_pane_tab_header(
+        vec![
+            PaneTabSpec {
+                id: "rl-journal",
+                label: journal_tab_label,
+                active: active_tab == RightLowerTab::Journal,
+                on_select: Some(Box::new(|a, cx| {
+                    a.focused_pane = FocusedPane::Journal;
+                    if let Some(tab) = a.active_tab_mut() {
                         tab.right_lower_tab = RightLowerTab::Journal;
                     }
                     cx.notify();
-                }))
-                .child(journal_tab_label),
-        )
-        .child(
-            div()
-                .id("rl-stashes")
-                .debug_selector(|| "rl-stashes".to_string())
-                .px(px(5.0))
-                .py(px(1.5))
-                .rounded(px(3.0))
-                .cursor_pointer()
-                .text_xs()
-                .whitespace_nowrap()
-                .bg(if active_tab == RightLowerTab::Stashes {
-                    accent
-                } else {
-                    gpui_kit::transparent_black()
-                })
-                .text_color(if active_tab == RightLowerTab::Stashes {
-                    accent_fg
-                } else {
-                    muted
-                })
-                .on_click(cx.listener(|this, _, w, cx| {
-                    this.focus_pane(FocusedPane::Journal, w, cx);
-                    if let Some(tab) = this.active_tab_mut() {
+                })),
+                on_close: Some(Box::new(|a, cx| {
+                    a.settings.pane_visibility.journal = false;
+                    a.persist_settings();
+                    cx.notify();
+                })),
+            },
+            PaneTabSpec {
+                id: "rl-stashes",
+                label: stashes_tab_label,
+                active: active_tab == RightLowerTab::Stashes,
+                on_select: Some(Box::new(|a, cx| {
+                    a.focused_pane = FocusedPane::Journal;
+                    if let Some(tab) = a.active_tab_mut() {
                         tab.right_lower_tab = RightLowerTab::Stashes;
                     }
                     cx.notify();
-                }))
-                .child(format!("{} ({})", t("pane.stashes"), stash_rows.len())),
-        );
+                })),
+                on_close: None,
+            },
+        ],
+        focused,
+        None,
+        &p,
+        cx,
+    );
 
     let body: gpui_kit::AnyElement = match active_tab {
         RightLowerTab::Journal => {
@@ -145,6 +117,7 @@ pub fn render_journal_stashes_pane(
                 .flex_1()
                 .w_full()
                 .overflow_y_scrollbar()
+                .bg(bg)
                 .flex()
                 .flex_col()
                 .on_mouse_down(
@@ -169,7 +142,6 @@ pub fn render_journal_stashes_pane(
         .flex()
         .flex_col()
         .bg(bg)
-        .child(pane_header_with_slot(t("pane.history"), &p, None))
-        .child(tab_bar)
+        .child(header_bar)
         .child(body)
 }

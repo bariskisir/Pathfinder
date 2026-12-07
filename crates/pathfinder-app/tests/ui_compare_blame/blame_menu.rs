@@ -1,4 +1,4 @@
-use crate::common::{
+use super::common::{
     click_selector, create_temp_git_repo, draw_frame, launch_app, right_click_selector,
 };
 use gpui_kit::TestAppContext;

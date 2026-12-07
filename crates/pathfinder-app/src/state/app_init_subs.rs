@@ -51,8 +51,6 @@ pub(super) fn register_app_subscriptions(
                 cx,
             );
             cx.notify();
-        } else {
-            crate::native_titlebar::sync_native_window_titlebar(window, &this.palette);
         }
     }));
     subs.push(cx.observe_window_bounds(window, |this, window, _cx| {
@@ -170,19 +168,21 @@ pub(super) fn open_startup_repositories(
         let _ = app.open_repository_path(p, cx);
         return;
     }
-    let open_list = app.settings.open_tabs.clone();
-    if let Some(first) = open_list.first() {
-        app.selected_repo_path = Some(first.clone());
-    }
-    for p in open_list {
-        let _ = app.open_repository_path(p, cx);
-    }
-    if app.tabs.is_empty() && app.active_jobs == 0 {
-        if let Some(first_saved) = app.settings.ordered_repos().first() {
-            app.selected_repo_path = Some(first_saved.path.clone());
-            let _ = app.open_repository_path(first_saved.path.clone(), cx);
-        } else if let Ok(cwd) = std::env::current_dir() {
-            let _ = app.open_repository_path(cwd, cx);
+    if app.settings.reopen_last_repos {
+        let open_list = app.settings.open_tabs.clone();
+        if let Some(first) = open_list.first() {
+            app.selected_repo_path = Some(first.clone());
+        }
+        for p in open_list {
+            let _ = app.open_repository_path(p, cx);
+        }
+        if app.tabs.is_empty() && app.active_jobs == 0 {
+            if let Some(first_saved) = app.settings.ordered_repos().first() {
+                app.selected_repo_path = Some(first_saved.path.clone());
+                let _ = app.open_repository_path(first_saved.path.clone(), cx);
+            } else if let Ok(cwd) = std::env::current_dir() {
+                let _ = app.open_repository_path(cwd, cx);
+            }
         }
     }
 }

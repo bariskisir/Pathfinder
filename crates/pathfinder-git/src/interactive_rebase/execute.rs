@@ -63,7 +63,7 @@ impl GitRepository {
                             RebaseAction::Fixup => {
                                 j += 1;
                             }
-                            _ => break,
+                            RebaseAction::Pick | RebaseAction::Reword | RebaseAction::Edit => break,
                         }
                     }
                     if chain_has_squash {
@@ -76,7 +76,7 @@ impl GitRepository {
                     }
                     idx = j;
                 }
-                _ => {
+                RebaseAction::Squash | RebaseAction::Fixup | RebaseAction::Drop => {
                     idx += 1;
                 }
             }

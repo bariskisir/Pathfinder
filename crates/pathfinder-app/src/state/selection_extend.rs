@@ -18,6 +18,13 @@ impl PathFinderApp {
         {
             return;
         }
+        if matches!(
+            self.focused_pane,
+            FocusedPane::Journal | FocusedPane::LogGraph | FocusedPane::WorkflowGraph
+        ) {
+            self.extend_commit_selection(self.focused_pane, delta, cx);
+            return;
+        }
         if self.focused_pane != FocusedPane::Files {
             return;
         }

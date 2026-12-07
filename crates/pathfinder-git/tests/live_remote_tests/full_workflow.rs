@@ -1,4 +1,4 @@
-use crate::peer_sync::verify_peer_sync_tags_and_cleanup;
+use super::peer_sync::verify_peer_sync_tags_and_cleanup;
 use crate::{live_remote_url, unique_suffix};
 use pathfinder_git::{
     CloneOptions, CommitOptions, GitCommandSpec, GitRepository, OutputLog, PushOptions,

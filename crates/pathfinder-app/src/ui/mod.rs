@@ -1,9 +1,7 @@
 pub mod chrome;
 mod detail_window;
-mod detail_window_chrome;
-mod detail_window_host;
-mod detail_window_state;
 pub mod dialogs;
+pub mod format;
 mod root_actions;
 mod root_nav_actions;
 pub mod views;
@@ -11,7 +9,8 @@ mod welcome;
 pub mod widgets;
 pub mod working_tree;
 
-pub(crate) use detail_window_state::{DetailWindowSlot, DetailWindowsState};
+pub(crate) use detail_window::DetailWindowSlot;
+pub(crate) use detail_window::DetailWindowsState;
 
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
@@ -111,7 +110,7 @@ impl Render for PathFinderApp {
 
         let root = root_actions::wire_workspace_actions(root, cx);
         let root = root_nav_actions::wire_navigation_actions(root, cx);
-        let app_close = cx.entity().clone();
+        let app_close = cx.entity();
         let csd_titlebar = chrome::render_csd_titlebar(
             self.formatted_window_title(),
             &p,
@@ -126,10 +125,10 @@ impl Render for PathFinderApp {
         );
 
         let content = root
-            .when_some(csd_titlebar, |el, tb| el.child(tb))
+            .when_some(csd_titlebar, gpui_kit::ParentElement::child)
             .child(menu_bar)
-            .when_some(toolbar, |el, tb| el.child(tb))
-            .when_some(action_banner, |el, b| el.child(b))
+            .when_some(toolbar, gpui_kit::ParentElement::child)
+            .when_some(action_banner, gpui_kit::ParentElement::child)
             .child(
                 div()
                     .flex_1()
@@ -137,10 +136,10 @@ impl Render for PathFinderApp {
                     .overflow_hidden()
                     .child(main_workspace),
             )
-            .when_some(bottom_notification, |el, n| el.child(n))
+            .when_some(bottom_notification, gpui_kit::ParentElement::child)
             .child(status_bar)
-            .when_some(context_menu_overlay, |el, m| el.child(m))
-            .when_some(modal_overlay, |el, m| el.child(m))
+            .when_some(context_menu_overlay, gpui_kit::ParentElement::child)
+            .when_some(modal_overlay, gpui_kit::ParentElement::child)
             .into_any_element();
         chrome::wrap_csd_window_border(content, window)
     }

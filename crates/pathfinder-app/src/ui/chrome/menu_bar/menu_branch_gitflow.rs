@@ -11,7 +11,7 @@ pub(super) fn git_flow_submenu(app: &PathFinderApp) -> MenuEntry {
                 "gf-cfg",
                 t("menu.branch.gf_cfg"),
                 "",
-                Box::new(|a, w, cx| a.open_git_flow_config_modal(w, cx)),
+                Box::new(crate::state::PathFinderApp::open_git_flow_config_modal),
             ),
             MenuEntry::Separator,
             item(

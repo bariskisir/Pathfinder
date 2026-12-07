@@ -23,7 +23,13 @@ fn delete_modify_chosen_side(doc: &ConflictDocument) -> Option<bool> {
     match resolution {
         ConflictResolution::Ours if doc.ours_text.is_none() => Some(false),
         ConflictResolution::Theirs if doc.theirs_text.is_none() => Some(true),
-        _ => None,
+        ConflictResolution::Unresolved
+        | ConflictResolution::Ours
+        | ConflictResolution::Theirs
+        | ConflictResolution::Base
+        | ConflictResolution::BothOursFirst
+        | ConflictResolution::BothTheirsFirst
+        | ConflictResolution::Custom(_) => None,
     }
 }
 

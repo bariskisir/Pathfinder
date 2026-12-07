@@ -1,5 +1,5 @@
 use super::graph_list::render_local_changes_row;
-use crate::state::{ContextMenuTarget, FocusedPane, PathFinderApp, WORKFLOW_ROW_HEIGHT};
+use crate::state::{FocusedPane, PathFinderApp, WORKFLOW_ROW_HEIGHT};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::log_graph::paint_graph_lane_cell;
 use gpui_kit::component::{VirtualListScrollHandle, v_virtual_list};
@@ -16,7 +16,7 @@ pub(super) fn render_wf_vlist(
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     v_virtual_list(
-        cx.entity().clone(),
+        cx.entity(),
         "wf-graph-vlist",
         wf_row_sizes,
         move |this, range, _window, cx| {
@@ -29,7 +29,7 @@ pub(super) fn render_wf_vlist(
             });
             if should_advance_page {
                 cx.spawn(async move |this, cx| {
-                    let _ = this.update(cx, |app, cx| app.load_next_log_page(cx));
+                    let _ = this.update(cx, crate::state::PathFinderApp::load_next_log_page);
                 })
                 .detach();
             }
@@ -68,8 +68,7 @@ pub(super) fn render_wf_vlist(
                 let idx = vis_idx - 1;
                 let row = &tab.log_graph[idx];
                 let c = &row.commit;
-                let is_sel = !tab.workflow_show_working_tree
-                    && tab.selected_commit_hash.as_deref() == Some(c.hash.as_str());
+                let is_sel = !tab.workflow_show_working_tree && tab.is_commit_selected(&c.hash);
                 let hash_click = c.hash.clone();
                 let hash_ctx = c.hash.clone();
                 let short_ctx = c.short_hash.clone();
@@ -121,32 +120,25 @@ pub(super) fn render_wf_vlist(
                         .text_color(if is_sel { sel_fg } else { fg })
                         .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
                         .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
-                            this.focus_pane(FocusedPane::WorkflowGraph, w, cx);
-                            if let Some(t) = this.active_tab_mut() {
-                                t.workflow_show_working_tree = false;
-                            }
-                            if evt.click_count() >= 2 {
-                                this.inspect_commit_popup(hash_click.clone(), cx);
-                            } else {
-                                this.select_commit_in_active_tab(hash_click.clone(), cx);
-                            }
+                            this.handle_commit_row_click(
+                                hash_click.clone(),
+                                FocusedPane::WorkflowGraph,
+                                evt,
+                                w,
+                                cx,
+                            );
                         }))
                         .on_mouse_down(
                             MouseButton::Right,
                             cx.listener(move |this, evt: &MouseDownEvent, w, cx| {
                                 cx.stop_propagation();
-                                this.focus_pane(FocusedPane::WorkflowGraph, w, cx);
-                                if let Some(t) = this.active_tab_mut() {
-                                    t.workflow_show_working_tree = false;
-                                }
-                                this.select_commit_in_active_tab(hash_ctx.clone(), cx);
-                                this.open_context_menu(
-                                    ContextMenuTarget::Commit {
-                                        hash: hash_ctx.clone(),
-                                        short_hash: short_ctx.clone(),
-                                        subject: subj_ctx.clone(),
-                                    },
+                                this.handle_commit_row_right_click(
+                                    hash_ctx.clone(),
+                                    short_ctx.clone(),
+                                    subj_ctx.clone(),
+                                    FocusedPane::WorkflowGraph,
                                     evt.position,
+                                    w,
                                     cx,
                                 );
                             }),

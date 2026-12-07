@@ -93,7 +93,7 @@ pub(super) fn resolve_submenu(app: &PathFinderApp, mod_key: &str) -> MenuEntry {
                 "rerere",
                 t("menu.local.rerere"),
                 "",
-                Box::new(|a, w, cx| a.open_rerere_manager(w, cx)),
+                Box::new(crate::state::PathFinderApp::open_rerere_manager),
             ),
         ],
     )

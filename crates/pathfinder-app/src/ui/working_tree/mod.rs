@@ -4,6 +4,7 @@ mod commit;
 mod files;
 mod journal_stashes;
 mod output;
+pub(crate) mod pane_header;
 mod repositories;
 mod review;
 
@@ -14,6 +15,7 @@ pub use commit::render_commit_pane;
 pub use files::render_files_pane;
 pub use journal_stashes::render_journal_stashes_pane;
 pub use output::render_output_pane;
+pub(crate) use pane_header::{PaneTabSpec, render_pane_tab_header};
 pub use repositories::render_repositories_pane;
 pub use review::render_review_perspective;
 
@@ -39,14 +41,14 @@ pub(crate) fn pane_header_with_slot(
         .flex()
         .items_center()
         .justify_between()
-        .bg(color_to_hsla(p.widget_bg))
+        .bg(color_to_hsla(p.panel_bg))
         .border_b_1()
         .border_color(color_to_hsla(p.border))
         .text_xs()
         .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-        .text_color(color_to_hsla(p.sidebar_fg))
+        .text_color(color_to_hsla(p.tab_active_fg))
         .child(title.into())
-        .when_some(right_slot, |el, r| el.child(r))
+        .when_some(right_slot, gpui_kit::ParentElement::child)
 }
 
 pub(crate) fn change_color(kind: FileChangeKind, p: &PathFinderPalette) -> gpui_kit::Hsla {
@@ -65,7 +67,7 @@ pub(crate) fn change_color(kind: FileChangeKind, p: &PathFinderPalette) -> gpui_
 }
 
 /// Wraps any main workspace perspective with the optional bottom Output Console
-/// when `PaneVisibility::output` is toggled on from the `View` menu.
+/// when `PaneVisibility::output` is toggled on from the `Window` menu.
 pub fn wrap_with_optional_output(
     app: &mut PathFinderApp,
     prefix: &'static str,
@@ -91,10 +93,11 @@ pub fn wrap_with_optional_output(
 }
 
 /// Renders the primary Working Tree perspective:
-/// - Left column: Unified Repositories + Directories tree (top) & Branches/Tags (bottom)
-/// - Center column: Files table (top) & Changes/Diff viewer (bottom)
-/// - Right column: Commit composer (top) & Journal/Stashes (bottom)
-/// - Bottom (hidden by default): Output console when enabled via `View -> Output`
+/// - Left column: `Repositories` (top) & collapsible tree `Branches` (bottom)
+/// - Right workspace area (split vertically):
+///   - Top row: `Files` table (left) + optional `Commit` composer & `Journal / Stashes` (right, half-height)
+///   - Bottom row: Full-width `Changes` split/unified diff viewer spanning beneath both `Files` and `Journal`
+/// - Optional bottom `Output` console when enabled via `Window -> Output`
 pub fn render_working_tree_perspective(
     app: &mut PathFinderApp,
     window: &mut Window,
@@ -103,8 +106,9 @@ pub fn render_working_tree_perspective(
     let pv = app.settings.pane_visibility.clone();
     let mask = pv.layout_mask();
     let show_left = pv.repositories || pv.branches;
-    let show_center = pv.files || pv.changes;
-    let show_right = pv.commit || pv.journal;
+    let show_top_right = pv.commit || pv.journal;
+    let show_top = pv.files || show_top_right;
+    let show_workspace = show_top || pv.changes;
 
     let mut columns = h_resizable(SharedString::from(format!("wt-cols-{mask}")));
 
@@ -113,7 +117,7 @@ pub fn render_working_tree_perspective(
         if pv.repositories {
             left_stack = left_stack.child(
                 resizable_panel()
-                    .size(px(320.0))
+                    .size(px(280.0))
                     .child(render_repositories_pane(app, window, cx)),
             );
         }
@@ -121,57 +125,71 @@ pub fn render_working_tree_perspective(
             left_stack =
                 left_stack.child(resizable_panel().child(render_branches_pane(app, window, cx)));
         }
+        let sidebar_w = app
+            .settings
+            .layout_ratios
+            .left_sidebar_px
+            .clamp(170.0, 420.0);
         columns = columns.child(
             resizable_panel()
-                .size(px(app
-                    .settings
-                    .layout_ratios
-                    .left_sidebar_px
-                    .clamp(170.0, 420.0)))
-                .size_range(px(170.0)..px(420.0))
+                .size(px(sidebar_w))
+                .size_range(px(170.0)..px(440.0))
                 .child(left_stack),
         );
     }
 
-    if show_center {
-        let mut center_stack = v_resizable(SharedString::from(format!("wt-center-{mask}")));
-        if pv.files {
-            center_stack = center_stack.child(
-                resizable_panel()
-                    .size(px(270.0))
-                    .child(render_files_pane(app, window, cx)),
-            );
-        }
-        if pv.changes {
-            center_stack =
-                center_stack.child(resizable_panel().child(render_changes_pane(app, window, cx)));
-        }
-        columns = columns.child(resizable_panel().child(center_stack));
-    }
+    if show_workspace {
+        let avail_h = (f32::from(window.viewport_size().height) - 120.0).max(320.0);
+        let top_h = (avail_h * 0.42).clamp(130.0, 480.0);
+        let mut right_rows = v_resizable(SharedString::from(format!("wt-rows-{mask}")));
 
-    if show_right {
-        let mut right_stack = v_resizable(SharedString::from(format!("wt-right-{mask}")));
-        if pv.commit {
-            right_stack = right_stack.child(
+        if show_top {
+            let mut top_cols = h_resizable(SharedString::from(format!("wt-top-{mask}")));
+            if pv.files {
+                top_cols =
+                    top_cols.child(resizable_panel().child(render_files_pane(app, window, cx)));
+            }
+            if show_top_right {
+                let right_panel = if pv.commit && pv.journal {
+                    v_resizable(SharedString::from(format!("wt-top-right-{mask}")))
+                        .child(
+                            resizable_panel()
+                                .size(px((top_h * 0.5).max(80.0)))
+                                .child(render_commit_pane(app, window, cx)),
+                        )
+                        .child(
+                            resizable_panel().child(render_journal_stashes_pane(app, window, cx)),
+                        )
+                        .into_any_element()
+                } else if pv.commit {
+                    render_commit_pane(app, window, cx).into_any_element()
+                } else {
+                    render_journal_stashes_pane(app, window, cx).into_any_element()
+                };
+                top_cols = top_cols.child(
+                    resizable_panel()
+                        .size(px(app
+                            .settings
+                            .layout_ratios
+                            .right_sidebar_px
+                            .clamp(190.0, 460.0)))
+                        .size_range(px(190.0)..px(480.0))
+                        .child(right_panel),
+                );
+            }
+            right_rows = right_rows.child(
                 resizable_panel()
-                    .size(px(240.0))
-                    .child(render_commit_pane(app, window, cx)),
+                    .size(px(top_h))
+                    .size_range(px(110.0)..px(560.0))
+                    .child(top_cols),
             );
         }
-        if pv.journal {
-            right_stack = right_stack
-                .child(resizable_panel().child(render_journal_stashes_pane(app, window, cx)));
+
+        if pv.changes {
+            right_rows =
+                right_rows.child(resizable_panel().child(render_changes_pane(app, window, cx)));
         }
-        columns = columns.child(
-            resizable_panel()
-                .size(px(app
-                    .settings
-                    .layout_ratios
-                    .right_sidebar_px
-                    .clamp(190.0, 460.0)))
-                .size_range(px(190.0)..px(460.0))
-                .child(right_stack),
-        );
+        columns = columns.child(resizable_panel().child(right_rows));
     }
 
     wrap_with_optional_output(app, "wt", columns.into_any_element(), window, cx)

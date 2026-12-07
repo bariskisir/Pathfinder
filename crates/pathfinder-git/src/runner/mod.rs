@@ -1,5 +1,6 @@
 mod output_log;
 mod probe;
+mod redact;
 mod system_git;
 mod types;
 

@@ -16,11 +16,11 @@ impl PathFinderApp {
         &mut self,
         path: PathBuf,
         cx: &mut Context<Self>,
-    ) -> Result<(), String> {
+    ) -> anyhow::Result<()> {
         if !self.git_installation.is_available() {
             self.modal = ActiveModal::GitMissing;
             cx.notify();
-            return Err(self.t("git_missing.title").to_string());
+            anyhow::bail!("{}", self.t("git_missing.title"));
         }
 
         // Already open in a tab -> activate immediately without blocking.
@@ -164,7 +164,7 @@ impl PathFinderApp {
                 if let Some(dir) = folder {
                     let _ = this.update(cx, |app, cx| {
                         if let Err(err) = app.open_repository_path(dir, cx) {
-                            app.notify_toast(ToastKind::Error, err, cx);
+                            app.notify_toast(ToastKind::Error, err.to_string(), cx);
                         }
                     });
                 }

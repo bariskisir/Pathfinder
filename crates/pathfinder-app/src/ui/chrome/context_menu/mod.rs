@@ -10,6 +10,7 @@ mod popup_scroll;
 mod remote_branch;
 mod repo_entries;
 mod repo_extra;
+mod section_and_commit_file;
 mod stash_blame;
 mod tag_entries;
 

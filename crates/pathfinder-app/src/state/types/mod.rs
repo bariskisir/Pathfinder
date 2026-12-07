@@ -80,14 +80,41 @@ pub enum WorkflowNavTab {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PrefsTab {
-    Appearance,
-    Git,
-    GitConfig,
-    Diff,
+    /// Main Window (perspective mode cards & startup options)
     Workspace,
-    Updates,
-    ExternalTools,
+    /// Commands (Commit, Push / Force Push, Pull & Fetch, Refresh, Checkout)
+    Git,
+    /// Commands -> Standard Window
+    StandardWindow,
+    /// Commands -> Log and Working Tree window
+    LogWorkingTree,
+    /// Commands -> Log and Working Tree window -> Log
+    LogOptions,
+    /// Commands -> Background Commands
+    BackgroundCommands,
+    /// Git Executable (path, Browse, version indicators)
+    GitExecutable,
+    /// Git Config (7-tab global config + config file paths)
+    GitConfig,
+    /// Authentication (SSH & Git credentials overview)
+    Authentication,
+    /// User Interface (Language, Theme, UI Scale, Date/Time, File Name Matches)
+    Appearance,
+    /// User Interface -> Built-in Text Editors (Font & Colors, Behavior, Languages)
+    Diff,
+    /// Keyboard Shortcuts (filterable table + custom bindings)
     Shortcuts,
+    /// Tools (External tools)
+    ExternalTools,
+    /// Tools -> Diff Tools
+    DiffTools,
+    /// Tools -> Conflict Solvers
+    ConflictSolvers,
+    /// Proxy settings
+    Proxy,
+    /// Pathfinder Updates
+    Updates,
+    /// Low-level Properties
     LowLevel,
 }
 

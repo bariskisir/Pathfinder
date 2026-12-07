@@ -8,6 +8,7 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
 
     let (r_co, r_mg, r_rb, r_new) = (name.clone(), name.clone(), name.clone(), name.clone());
     let (r_cmp, r_flt, r_cpy, r_del) = (name.clone(), name.clone(), name.clone(), name.clone());
+    let (r_rst, r_push) = (name.clone(), name.clone());
 
     vec![
         CtxEntry::Header(name),
@@ -82,6 +83,44 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
             Box::new(move |a, _, cx| {
                 a.set_perspective(pathfinder_core::Perspective::LogGraph, cx);
                 a.set_log_ref_scope(LogRefScope::SelectedRef(r_flt.clone()), cx);
+            }),
+        ),
+        citem(
+            "rbr-push-to",
+            t("menu.remote.push_to"),
+            false,
+            Box::new(move |a, w, cx| {
+                let (rem, br) = r_push.split_once('/').unwrap_or(("origin", &r_push));
+                a.open_modal_with_defaults(
+                    ActiveModal::PushTo {
+                        force_with_lease: false,
+                        force: false,
+                        push_tags: false,
+                    },
+                    ("Remote", rem),
+                    ("Branch", br),
+                    ("", ""),
+                    w,
+                    cx,
+                );
+            }),
+        ),
+        citem(
+            "rbr-rst",
+            t("menu.local.reset"),
+            true,
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::ResetToRef {
+                        target: r_rst.clone(),
+                        mode: pathfinder_git::ResetMode::Mixed,
+                    },
+                    ("Ref", &r_rst),
+                    ("", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
             }),
         ),
         citem(
@@ -177,7 +216,7 @@ pub(super) fn append_local_branch_tail(
                 a.modal = ActiveModal::DeleteBranchConfirm {
                     name: b_del.clone(),
                     is_remote: false,
-                    force: false,
+                    force: true,
                 };
                 cx.notify();
             }),

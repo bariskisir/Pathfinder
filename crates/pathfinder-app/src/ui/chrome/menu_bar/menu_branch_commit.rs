@@ -112,18 +112,17 @@ pub(super) fn open_selected_commit_modal(
             };
             cx.notify();
         }
-        "squash" => a.open_modal_with_defaults(
-            ActiveModal::SquashCommits {
-                hash,
-                short_hash: short,
-                squash_to_head: false,
-            },
-            ("Message", &subj),
-            ("", ""),
-            ("", ""),
-            w,
-            cx,
-        ),
+        "squash" => {
+            let selected = a
+                .active_tab()
+                .map(|t| t.selected_commit_hashes.clone())
+                .unwrap_or_default();
+            if selected.len() >= 2 {
+                a.open_squash_selected_commits_modal(selected, w, cx);
+            } else {
+                a.open_squash_commit_modal(hash, short, false, w, cx);
+            }
+        }
         "msg" => a.open_modal_with_defaults(
             ActiveModal::EditCommitMessage {
                 hash,

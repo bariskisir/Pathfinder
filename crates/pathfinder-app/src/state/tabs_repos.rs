@@ -120,21 +120,21 @@ impl PathFinderApp {
         false
     }
 
-    pub fn start_watcher_poll_loop(&self, cx: &mut Context<Self>) {
-        cx.spawn(
+    /// Starts the owned background watcher loop; dropping `PathFinderApp` cancels the task cleanly.
+    pub fn start_watcher_poll_loop(&mut self, cx: &mut Context<Self>) {
+        self.watcher_task = Some(cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
                 loop {
                     cx.background_executor()
                         .timer(Duration::from_millis(1_500))
                         .await;
-                    let alive = this.update(cx, |app, cx| app.poll_watchers(cx)).is_ok();
+                    let alive = this.update(cx, super::PathFinderApp::poll_watchers).is_ok();
                     if !alive {
                         break;
                     }
                 }
             },
-        )
-        .detach();
+        ));
     }
 
     pub fn poll_watchers(&mut self, cx: &mut Context<Self>) {
@@ -149,7 +149,7 @@ impl PathFinderApp {
         let changed = self
             .active_tab()
             .and_then(|t| t.watcher.as_ref())
-            .is_some_and(|w| w.drain_changed());
+            .is_some_and(pathfinder_git::RepoWatcher::drain_changed);
         if changed {
             self.last_watcher_refresh = Some(Instant::now());
             self.refresh_active_repo_with_recount(false, cx);

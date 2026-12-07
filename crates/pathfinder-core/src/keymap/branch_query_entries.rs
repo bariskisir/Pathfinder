@@ -1,0 +1,252 @@
+//! Branch, Git-Flow, Subtree, Bisect, Query, Window, and Help keyboard shortcuts.
+
+use super::ActionCategory;
+use super::KeyShortcut;
+
+const fn ks(
+    id: &'static str,
+    category: ActionCategory,
+    label: &'static str,
+    key: &'static str,
+) -> KeyShortcut {
+    KeyShortcut {
+        id,
+        category,
+        label,
+        gpui_keystroke: key,
+    }
+}
+
+pub(super) fn branch_query_window_help_shortcuts() -> Vec<KeyShortcut> {
+    use ActionCategory::*;
+    vec![
+        // Branch & Git-Flow
+        ks("branch.create", Branch, "Add Branch...", "f7"),
+        ks("branch.add_tag", Branch, "Add Tag...", "shift-f7"),
+        ks("branch.checkout", Branch, "Check Out...", "secondary-g"),
+        ks("branch.ff_merge", Branch, "Fast-Forward Merge", ""),
+        ks("branch.integrate_main", Branch, "Integrate Main", ""),
+        ks("branch.merge", Branch, "Merge...", "secondary-m"),
+        ks(
+            "branch.cherry_pick",
+            Branch,
+            "Cherry-Pick...",
+            "secondary-shift-m",
+        ),
+        ks("branch.revert", Branch, "Revert...", "secondary-alt-m"),
+        ks("branch.rebase", Branch, "Rebase...", "secondary-shift-r"),
+        ks("branch.rebase_step", Branch, "Rebase Step", ""),
+        ks("branch.rebase_skip", Branch, "Rebase Skip...", ""),
+        ks(
+            "branch.rebase_interactive",
+            Branch,
+            "Rebase Interactive From...",
+            "",
+        ),
+        ks("branch.modify_commit", Branch, "Modify...", ""),
+        ks("branch.split_commit", Branch, "Split...", ""),
+        ks("branch.split_off_files", Branch, "Split Off Files...", ""),
+        ks("branch.squash", Branch, "Squash...", "secondary-j"),
+        ks("branch.edit_message", Branch, "Edit Message...", ""),
+        ks("branch.edit_author", Branch, "Edit Author...", ""),
+        ks("branch.rename", Branch, "Branch Rename...", ""),
+        ks("branch.delete", Branch, "Branch Delete...", ""),
+        ks("branch.set_tracked", Branch, "Set Tracked Branch...", ""),
+        ks("branch.stop_tracking", Branch, "Stop Tracking...", ""),
+        ks("branch.tag_details", Branch, "Show Tag Details", ""),
+        ks("branch.abort", Branch, "Abort (branch operation)", ""),
+        ks("branch.continue", Branch, "Continue (branch operation)", ""),
+        ks("branch.gitflow_menu", Branch, "Git-Flow...", ""),
+        ks(
+            "branch.gitflow_start_feature",
+            Branch,
+            "Git-Flow: Start Feature...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_integrate_develop",
+            Branch,
+            "Git-Flow: Integrate Develop...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_finish_feature",
+            Branch,
+            "Git-Flow: Finish Feature...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_start_hotfix",
+            Branch,
+            "Git-Flow: Start Hotfix...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_finish_hotfix",
+            Branch,
+            "Git-Flow: Finish Hotfix...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_start_release",
+            Branch,
+            "Git-Flow: Start Release...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_finish_release",
+            Branch,
+            "Git-Flow: Finish Release...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_start_support",
+            Branch,
+            "Git-Flow: Start Support Branch...",
+            "",
+        ),
+        ks(
+            "branch.gitflow_configure",
+            Branch,
+            "Git-Flow: Configure...",
+            "",
+        ),
+        ks("branch.subtree_add", Branch, "Subtree Add...", ""),
+        ks("branch.subtree_merge", Branch, "Subtree Merge...", ""),
+        ks("branch.subtree_push", Branch, "Subtree Push...", ""),
+        ks("branch.subtree_split", Branch, "Subtree Split...", ""),
+        ks("branch.subtree_reset", Branch, "Subtree Reset...", ""),
+        ks("branch.bisect_start", Branch, "Bisect Start...", ""),
+        ks("branch.bisect_good", Branch, "Bisect Mark HEAD as Good", ""),
+        ks("branch.bisect_bad", Branch, "Bisect Mark HEAD as Bad", ""),
+        ks("branch.bisect_try", Branch, "Bisect Try Commit", ""),
+        ks("branch.sort_by_name", Branch, "Sort Refs by Name", ""),
+        ks(
+            "branch.sort_by_name_desc",
+            Branch,
+            "Sort Refs by Name (numbers descending)",
+            "",
+        ),
+        ks(
+            "branch.sort_by_time",
+            Branch,
+            "Sort Refs by Commit Time",
+            "",
+        ),
+        ks(
+            "branch.select_obsolete",
+            Branch,
+            "Branches: Select Obsolete Local Branches",
+            "",
+        ),
+        // Query & Notes
+        ks("query.log", Query, "Log / Commit Graph", "secondary-l"),
+        ks(
+            "query.file_history",
+            Query,
+            "File History",
+            "secondary-shift-l",
+        ),
+        ks("query.blame", Query, "Blame", "secondary-shift-b"),
+        ks(
+            "query.search",
+            Query,
+            "Filter Files / Commits",
+            "secondary-f",
+        ),
+        ks(
+            "query.grep",
+            Query,
+            "Search in Repository (git grep)",
+            "secondary-shift-g",
+        ),
+        ks(
+            "query.reflog",
+            Query,
+            "Open Reflog Explorer",
+            "secondary-alt-r",
+        ),
+        ks("query.add_note", Query, "Add Note...", ""),
+        ks("query.remove_note", Query, "Remove Note", ""),
+        ks("query.close_note", Query, "Close Note", ""),
+        // Window
+        ks("window.new", Window, "New Window", "secondary-n"),
+        ks("window.show_standard", Window, "Show Workflow Window", ""),
+        ks(
+            "window.show_working_tree",
+            Window,
+            "Show Working Tree Window",
+            "",
+        ),
+        ks(
+            "window.show_log",
+            Window,
+            "Show Log Window",
+            "secondary-shift-n",
+        ),
+        ks("window.fullscreen", Window, "Full Screen", "f11"),
+        ks("window.maximize_view", Window, "Maximize View", "shift-f11"),
+        ks("window.hide_view", Window, "Hide View", ""),
+        ks(
+            "window.activate_repos",
+            Window,
+            "Activate Repositories",
+            "secondary-shift-1",
+        ),
+        ks(
+            "window.activate_branches",
+            Window,
+            "Activate Branches",
+            "secondary-shift-2",
+        ),
+        ks(
+            "window.activate_files",
+            Window,
+            "Activate Files",
+            "secondary-shift-3",
+        ),
+        ks(
+            "window.activate_changes",
+            Window,
+            "Activate Changes",
+            "secondary-shift-4",
+        ),
+        ks(
+            "window.activate_journal",
+            Window,
+            "Activate Journal / Graph",
+            "secondary-shift-5",
+        ),
+        ks(
+            "window.activate_commit",
+            Window,
+            "Activate Commit",
+            "secondary-shift-6",
+        ),
+        ks(
+            "window.activate_output",
+            Window,
+            "Activate Output",
+            "secondary-shift-7",
+        ),
+        ks("window.reset_perspective", Window, "Reset Perspective", ""),
+        // Help
+        ks(
+            "help.find_command",
+            Help,
+            "Find Command...",
+            "secondary-shift-p",
+        ),
+        ks(
+            "help.find_object",
+            Help,
+            "Find Object...",
+            "secondary-alt-p",
+        ),
+        ks("help.website", Help, "Pathfinder Website", ""),
+        ks("help.docs", Help, "Online Documentation", ""),
+        ks("help.check_updates", Help, "Check for New Version...", ""),
+        ks("help.diagnostics", Help, "System Diagnostics...", ""),
+        ks("help.about", Help, "About Pathfinder", ""),
+    ]
+}

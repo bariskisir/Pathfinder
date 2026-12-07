@@ -7,6 +7,11 @@ authors.workspace = true
 repository.workspace = true
 description = "Pathfinder desktop Git client powered by Rust and GPUI"
 
+[lib]
+name = "pathfinder_app"
+path = "src/lib.rs"
+doctest = false
+
 [[bin]]
 name = "pathfinder"
 path = "src/main.rs"
@@ -16,21 +21,27 @@ default = []
 test-support = ["gpui-kit/test-support"]
 
 [dependencies]
-pathfinder-core.workspace = true
-pathfinder-git.workspace = true
-pathfinder-updater.workspace = true
-gpui-kit.workspace = true
-chrono.workspace = true
-rfd.workspace = true
-
-[target.'cfg(target_os = "windows")'.dependencies]
-raw-window-handle = "0.6"
+anyhow = { workspace = true }
+chrono = { workspace = true, features = ["clock", "std"] }
+gpui-kit = { workspace = true, features = ["component", "assets", "syntect"] }
+pathfinder-core = { workspace = true }
+pathfinder-git = { workspace = true }
+pathfinder-updater = { workspace = true }
+regex = { workspace = true, features = ["std", "unicode-perl"] }
+rfd = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter", "fmt"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui-kit = { workspace = true, features = ["x11"] }
 
 [target.'cfg(windows)'.build-dependencies]
-winresource = "0.1"
+winresource = { workspace = true }
 
 [dev-dependencies]
-tempfile.workspace = true
+insta = { workspace = true, features = ["json"] }
+pretty_assertions = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

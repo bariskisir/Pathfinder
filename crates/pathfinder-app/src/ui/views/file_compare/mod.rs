@@ -1,9 +1,9 @@
-mod action_bar;
 mod body;
 mod cells;
 mod columns;
 mod header;
 mod hunk_row;
+mod inline_strip;
 mod layout;
 mod plain_row;
 
@@ -13,7 +13,10 @@ pub(crate) use layout::file_compare_change_count;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::overview_ruler::OverviewRulerModel;
-use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, div};
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, ParentElement, Styled, div,
+    prelude::FluentBuilder as _,
+};
 use pathfinder_git::{DiffScope, FileDiff};
 use std::rc::Rc;
 
@@ -105,6 +108,21 @@ pub fn render_file_compare_view(
     );
     let col_headers = columns::render_col_headers(&data, is_binary, can_edit_right, &p, &cat, cx);
 
+    let bottom_strip = (!is_binary).then(|| {
+        inline_strip::render_inline_diff_and_status(
+            &data.path,
+            &data.left_label,
+            &data.right_label,
+            fd_opt,
+            active_change_idx,
+            editing_right_line,
+            additions,
+            deletions,
+            &p,
+            &cat,
+        )
+    });
+
     let body_el: gpui_kit::AnyElement = if is_binary {
         columns::render_binary_body(&data.path, repo_root, &p, &cat)
     } else {
@@ -155,4 +173,5 @@ pub fn render_file_compare_view(
         .child(top_header)
         .child(col_headers)
         .child(body_el)
+        .when_some(bottom_strip, gpui_kit::ParentElement::child)
 }

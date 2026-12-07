@@ -86,44 +86,45 @@ pub(crate) fn compute_split_block_palette(
         };
     }
 
+    let mod_bg = with_alpha(modified, if dark { 0.13 } else { 0.11 });
     let (left_bg, right_bg, left_bar, right_bar, ribbon_base, stroke_base) = match kind {
         SplitBlockKind::Modified => (
-            color_to_hsla(p.diff_removed_line_bg),
-            color_to_hsla(p.diff_inserted_line_bg),
-            with_alpha(deleted, 0.65),
-            with_alpha(added, 0.65),
-            added,
-            added,
+            mod_bg,
+            mod_bg,
+            with_alpha(modified, 0.72),
+            with_alpha(modified, 0.72),
+            modified,
+            modified,
         ),
         SplitBlockKind::PureAddition => (
             color_to_hsla(p.editor_bg),
             color_to_hsla(p.diff_inserted_line_bg),
-            with_alpha(added, 0.65),
             with_alpha(added, 0.70),
+            with_alpha(added, 0.75),
             added,
             added,
         ),
         SplitBlockKind::PureDeletion => (
             color_to_hsla(p.diff_removed_line_bg),
             color_to_hsla(p.editor_bg),
+            with_alpha(deleted, 0.75),
             with_alpha(deleted, 0.70),
-            with_alpha(deleted, 0.65),
             deleted,
             deleted,
         ),
     };
 
     let fill_alpha = if is_active {
-        if dark { 0.16 } else { 0.13 }
+        if dark { 0.22 } else { 0.18 }
     } else if dark {
-        0.10
+        0.13
     } else {
-        0.09
+        0.12
     };
     let stroke = if is_active {
-        with_alpha(color_to_hsla(p.focus_border), 0.55)
+        with_alpha(color_to_hsla(p.focus_border), 0.70)
     } else {
-        with_alpha(stroke_base, if dark { 0.34 } else { 0.32 })
+        with_alpha(stroke_base, if dark { 0.48 } else { 0.46 })
     };
 
     SplitBlockPalette {

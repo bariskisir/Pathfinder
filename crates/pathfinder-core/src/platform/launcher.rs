@@ -107,7 +107,7 @@ pub fn open_in_terminal(dir: &Path) -> std::io::Result<()> {
         }
         Err(std::io::Error::new(
             std::io::ErrorKind::NotFound,
-            "No supported terminal emulator found in PATH",
+            "no supported terminal emulator found in PATH",
         ))
     }
 }

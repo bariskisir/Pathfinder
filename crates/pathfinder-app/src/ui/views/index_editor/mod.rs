@@ -48,7 +48,7 @@ pub fn render_index_editor(
         .flex()
         .items_center()
         .gap(px(6.0))
-        .when_some(hover_hint, |el, pill| el.child(pill))
+        .when_some(hover_hint, gpui_kit::ParentElement::child)
         .child(pill_btn(
             "ie-save".into(),
             cat.t("index_editor.save_changes").to_string(),

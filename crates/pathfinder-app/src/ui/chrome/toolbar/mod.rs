@@ -1,15 +1,27 @@
+//! Main desktop icon-above-label toolbar directly beneath the menu bar.
+
 mod buttons;
 mod left_primary;
 mod left_secondary;
 mod right;
 
-use crate::state::{ActiveSpecialView, PathFinderApp};
+use crate::state::ActiveSpecialView;
+use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use buttons::ToolbarColors;
-use gpui_kit::{Context, IntoElement, ParentElement, Styled, Window, div, px};
+use gpui_kit::Context;
+use gpui_kit::IntoElement;
+use gpui_kit::ParentElement;
+use gpui_kit::Styled;
+use gpui_kit::Window;
+use gpui_kit::div;
+use gpui_kit::px;
+use gpui_kit::rems;
+use left_primary::PrimaryToolbarState;
+use left_secondary::SecondaryToolbarState;
 
 /// Desktop icon-above-label toolbar directly beneath the menu bar with
-/// grouped Git workflow buttons and right-aligned perspective switcher.
+/// grouped Git workflow clusters and compact right-aligned perspective controls.
 pub fn render_toolbar(
     app: &mut PathFinderApp,
     _window: &mut Window,
@@ -28,8 +40,10 @@ pub fn render_toolbar(
     let index_editor_active = matches!(active_view, Some(ActiveSpecialView::IndexEditor { .. }));
     let blame_active = matches!(active_view, Some(ActiveSpecialView::Blame { .. }));
     let conflicts_active = matches!(active_view, Some(ActiveSpecialView::ConflictSolver(_)));
+    let perspective = app.perspective;
 
     let groups = app.settings.toolbar_groups.clone();
+    let buttons = app.settings.toolbar_buttons.clone();
     let left = div()
         .flex()
         .items_center()
@@ -38,26 +52,34 @@ pub fn render_toolbar(
             &cat,
             &colors,
             &groups,
-            has_repo,
-            index_editor_active,
+            &buttons,
+            PrimaryToolbarState {
+                has_repo,
+                index_editor_active,
+                perspective,
+            },
             cx,
         ))
         .child(left_secondary::render_secondary_groups(
             &cat,
             &colors,
             &groups,
-            has_repo,
-            conflicts,
-            blame_active,
-            conflicts_active,
+            &buttons,
+            SecondaryToolbarState {
+                has_repo,
+                conflicts,
+                blame_active,
+                conflicts_active,
+                perspective,
+            },
             cx,
         ));
 
     let right_controls = right::render_right_controls(app, &p, &cat, &colors, cx);
 
     div()
-        .min_h(gpui_kit::rems(2.875))
-        .py(gpui_kit::rems(0.1875))
+        .min_h(rems(3.125))
+        .py(rems(0.1875))
         .w_full()
         .flex()
         .items_center()

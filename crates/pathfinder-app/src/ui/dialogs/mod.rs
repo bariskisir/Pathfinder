@@ -1,20 +1,27 @@
-mod advanced_dialogs;
-mod branch_dialogs;
+//! Modal dialog dispatcher organized cleanly by workflow domain.
+
+mod advanced;
+mod branch;
 mod force_push_dialog;
 mod git_missing;
-mod history_file_dialogs;
-mod info_dialogs;
-mod local_dialogs;
+mod history;
+mod info;
+mod local;
 mod message_dialog;
 mod modal_overlay;
-pub(crate) mod palette_dialogs;
 mod preferences;
-mod repo_dialogs;
+mod quick_find;
+mod repository;
+mod toolbar_config;
 mod updater;
-mod workflow_popups;
+pub(crate) mod user_git_config;
+mod workflow;
 
-use crate::state::{ActiveModal, PathFinderApp};
-use gpui_kit::{Context, IntoElement, Window};
+use crate::state::ActiveModal;
+use crate::state::PathFinderApp;
+use gpui_kit::Context;
+use gpui_kit::IntoElement;
+use gpui_kit::Window;
 
 /// Renders Commit Details or Stash Details body inside a detached secondary OS window.
 pub(crate) fn render_detached_inspector_body(
@@ -23,7 +30,7 @@ pub(crate) fn render_detached_inspector_body(
     p: &pathfinder_core::PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> (String, f32, gpui_kit::AnyElement) {
-    workflow_popups::render(app, modal_kind, p, cx)
+    workflow::render(app, modal_kind, p, cx)
 }
 
 /// Renders the active modal dialog by dispatching to its dedicated domain module.
@@ -46,7 +53,7 @@ pub fn render_active_modal(
         ActiveModal::GitMissing => git_missing::render(app, &p, cx),
         ActiveModal::Preferences(tab) => (
             app.t("prefs.title").to_string(),
-            800.0,
+            880.0,
             preferences::render(app, tab, &p, cx).into_any_element(),
         ),
         ActiveModal::UpdaterDialog => {
@@ -71,7 +78,7 @@ pub fn render_active_modal(
         | ActiveModal::RevertOptions { .. }
         | ActiveModal::CommitInspector { .. }
         | ActiveModal::StashInspector { .. }
-        | ActiveModal::RebaseReword { .. } => workflow_popups::render(app, modal_kind, &p, cx),
+        | ActiveModal::RebaseReword { .. } => workflow::render(app, modal_kind, &p, cx),
 
         ActiveModal::CloneRepo(_)
         | ActiveModal::InitRepo
@@ -79,7 +86,9 @@ pub fn render_active_modal(
         | ActiveModal::ManageRemotes { .. }
         | ActiveModal::PushTo { .. }
         | ActiveModal::RepoSettings { .. }
-        | ActiveModal::CommitMessageHistory => repo_dialogs::render(app, modal_kind, &p, cx),
+        | ActiveModal::CommitMessageHistory
+        | ActiveModal::SetShallowDepth
+        | ActiveModal::FixCaseChange { .. } => repository::render(app, modal_kind, &p, cx),
 
         ActiveModal::CreateBranch
         | ActiveModal::CheckoutRef
@@ -90,7 +99,7 @@ pub fn render_active_modal(
         | ActiveModal::ResetToRef { .. }
         | ActiveModal::CreateTag { .. }
         | ActiveModal::GitFlowConfig
-        | ActiveModal::GitFlowAction(_) => branch_dialogs::render(app, modal_kind, &p, cx),
+        | ActiveModal::GitFlowAction(_) => branch::render(app, modal_kind, &p, cx),
 
         ActiveModal::SaveStash { .. }
         | ActiveModal::DiscardConfirm { .. }
@@ -100,7 +109,7 @@ pub fn render_active_modal(
         | ActiveModal::CreateArchive
         | ActiveModal::BundleDialog
         | ActiveModal::CompareRefs
-        | ActiveModal::BisectDialog => local_dialogs::render(app, modal_kind, &p, cx),
+        | ActiveModal::BisectDialog => local::render(app, modal_kind, &p, cx),
 
         ActiveModal::SubmodulesManager
         | ActiveModal::SubtreeManager { .. }
@@ -109,7 +118,7 @@ pub fn render_active_modal(
         | ActiveModal::NotesManager { .. }
         | ActiveModal::SparseCheckoutManager { .. }
         | ActiveModal::RerereManager { .. }
-        | ActiveModal::HooksManager { .. } => advanced_dialogs::render(app, modal_kind, &p, cx),
+        | ActiveModal::HooksManager { .. } => advanced::render(app, modal_kind, &p, cx),
 
         ActiveModal::EditCommitMessage { .. }
         | ActiveModal::EditCommitAuthor { .. }
@@ -122,9 +131,7 @@ pub fn render_active_modal(
         | ActiveModal::ScanRepos { .. }
         | ActiveModal::SelectCommitMessageFromLog
         | ActiveModal::SaveCommitFileAs { .. }
-        | ActiveModal::DeleteRemoteTagConfirm { .. } => {
-            history_file_dialogs::render(app, modal_kind, &p, cx)
-        }
+        | ActiveModal::DeleteRemoteTagConfirm { .. } => history::render(app, modal_kind, &p, cx),
 
         ActiveModal::ForcePushConfirm {
             branch,
@@ -148,15 +155,16 @@ pub fn render_active_modal(
             message_dialog::render(app, kind, message, &p, cx)
         }
 
-        ActiveModal::CommandPalette
-        | ActiveModal::FindObject { .. }
-        | ActiveModal::ConfigureToolbar
-        | ActiveModal::SetShallowDepth
-        | ActiveModal::FixCaseChange { .. }
-        | ActiveModal::UserGitConfig { .. } => palette_dialogs::render(app, modal_kind, &p, cx),
+        ActiveModal::CommandPalette | ActiveModal::FindObject { .. } => {
+            quick_find::render(app, modal_kind, &p, cx)
+        }
+        ActiveModal::ConfigureToolbar => toolbar_config::render(app, &p, cx),
+        ActiveModal::UserGitConfig { entries } => {
+            user_git_config::render_modal(app, &entries, &p, cx)
+        }
 
         ActiveModal::DiagnosticsDialog | ActiveModal::AboutDialog => {
-            info_dialogs::render(app, modal_kind, &p, cx)
+            info::render(app, modal_kind, &p, cx)
         }
     };
 

@@ -7,13 +7,25 @@ authors.workspace = true
 repository.workspace = true
 description = "Full-featured Git engine, diff/patch builder, 3-way conflict solver, and commit graph layout for Pathfinder"
 
+[lib]
+name = "pathfinder_git"
+path = "src/lib.rs"
+doctest = false
+
 [dependencies]
-pathfinder-core.workspace = true
-serde.workspace = true
-thiserror.workspace = true
-chrono.workspace = true
-similar.workspace = true
-notify.workspace = true
-parking_lot.workspace = true
-tempfile.workspace = true
-tokio.workspace = true
+chrono = { workspace = true, features = ["clock", "serde", "std"] }
+notify = { workspace = true }
+parking_lot = { workspace = true }
+pathfinder-core = { workspace = true }
+serde = { workspace = true, features = ["derive", "std"] }
+similar = { workspace = true, features = ["inline", "text"] }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+insta = { workspace = true, features = ["json"] }
+pretty_assertions = { workspace = true }
+
+[lints]
+workspace = true

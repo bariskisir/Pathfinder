@@ -1,0 +1,1107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AppSettings",
+  "description": "Complete user configuration persisted at `<config_dir>/settings.json`.",
+  "type": "object",
+  "properties": {
+    "allow_force_push": {
+      "type": "boolean",
+      "default": false
+    },
+    "auto_fetch_interval_secs": {
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
+    "auto_refresh_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "commit_comment_mode": {
+      "$ref": "#/$defs/CommitCommentMode",
+      "default": "ask"
+    },
+    "commit_line_length_guides": {
+      "type": "boolean",
+      "default": false
+    },
+    "commit_strip_whitespace": {
+      "type": "boolean",
+      "default": true
+    },
+    "commit_subject_limit": {
+      "type": "integer",
+      "format": "uint",
+      "default": 72,
+      "minimum": 0
+    },
+    "compare_with_wt_when_staged": {
+      "type": "boolean",
+      "default": false
+    },
+    "confirm_before_discard": {
+      "type": "boolean",
+      "default": true
+    },
+    "conflict_solvers": {
+      "type": "array",
+      "default": [
+        {
+          "arguments": "",
+          "builtin": true,
+          "command": "Built-in Conflict Solver",
+          "pattern": "*"
+        }
+      ],
+      "items": {
+        "$ref": "#/$defs/DiffToolRule"
+      }
+    },
+    "custom_shortcuts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {}
+    },
+    "date_format": {
+      "type": "string",
+      "default": "yyyy-MM-dd"
+    },
+    "default_perspective": {
+      "$ref": "#/$defs/Perspective",
+      "default": "working_tree"
+    },
+    "default_pull_mode": {
+      "$ref": "#/$defs/DefaultPullMode",
+      "default": "merge"
+    },
+    "detect_renames": {
+      "type": "boolean",
+      "default": true
+    },
+    "detect_renames_untracked": {
+      "type": "boolean",
+      "default": true
+    },
+    "diff_compact": {
+      "type": "boolean",
+      "default": true
+    },
+    "diff_context_lines": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 3,
+      "minimum": 0
+    },
+    "diff_mode": {
+      "$ref": "#/$defs/DiffViewMode",
+      "default": "split"
+    },
+    "diff_tools": {
+      "type": "array",
+      "default": [
+        {
+          "arguments": "",
+          "builtin": true,
+          "command": "Built-in file compare",
+          "pattern": "*"
+        }
+      ],
+      "items": {
+        "$ref": "#/$defs/DiffToolRule"
+      }
+    },
+    "diff_word_wrap": {
+      "type": "boolean",
+      "default": true
+    },
+    "double_click_stages": {
+      "type": "boolean",
+      "default": false
+    },
+    "editor_behavior": {
+      "$ref": "#/$defs/EditorBehaviorSettings",
+      "default": {
+        "autoindent": true,
+        "focus_next_after_take": false,
+        "font_family": "Consolas",
+        "highlight_current_line": false,
+        "home_end_on_line": true,
+        "home_first_non_ws": true,
+        "indent_from_prev_non_empty": true,
+        "left_right_limit_to_line": true,
+        "tab_enters_spaces": false,
+        "trim_whitespace": true
+      }
+    },
+    "external_tools": {
+      "type": "array",
+      "default": [
+        {
+          "arguments": [
+            "${repoPath}"
+          ],
+          "command": "explorer",
+          "name": "Open Repository Folder",
+          "working_dir_template": "${repoPath}"
+        },
+        {
+          "arguments": [
+            "${filePath}"
+          ],
+          "command": "notepad",
+          "name": "Open Selected File in Default Editor",
+          "working_dir_template": "${repoPath}"
+        }
+      ],
+      "items": {
+        "$ref": "#/$defs/ExternalTool"
+      }
+    },
+    "fetch_prune": {
+      "type": "boolean",
+      "default": true
+    },
+    "fetch_tags": {
+      "type": "boolean",
+      "default": true
+    },
+    "file_filter_regex": {
+      "type": "boolean",
+      "default": false
+    },
+    "file_filters": {
+      "$ref": "#/$defs/FileFilterSettings",
+      "default": {
+        "recursive_subdirectories": true,
+        "separate_working_tree_and_index": false,
+        "show_assume_unchanged": false,
+        "show_ignored": false,
+        "show_rename_sources": false,
+        "show_skipped": false,
+        "show_submodules": true,
+        "show_unchanged": false,
+        "show_untracked": true
+      }
+    },
+    "filename_match_mode": {
+      "$ref": "#/$defs/FilenameMatchMode",
+      "default": "ignore_case"
+    },
+    "git_executable": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "ignore_whitespace": {
+      "type": "boolean",
+      "default": false
+    },
+    "inspector_window_bounds": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WindowBoundsState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "language": {
+      "type": "string",
+      "default": "en"
+    },
+    "layout_ratios": {
+      "$ref": "#/$defs/LayoutRatios",
+      "default": {
+        "commit_pane_ratio": 0.41999998688697815,
+        "files_pane_ratio": 0.44999998807907104,
+        "left_sidebar_px": 170.0,
+        "output_pane_px": 120.0,
+        "right_sidebar_px": 190.0
+      }
+    },
+    "log_filter_regex": {
+      "type": "boolean",
+      "default": false
+    },
+    "low_level_properties": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {}
+    },
+    "max_diff_lines": {
+      "type": "integer",
+      "format": "uint",
+      "default": 4000,
+      "minimum": 0
+    },
+    "mono_font_size": {
+      "type": "number",
+      "format": "float",
+      "default": 12.5
+    },
+    "open_tabs": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "pane_visibility": {
+      "$ref": "#/$defs/PaneVisibility",
+      "default": {
+        "branches": true,
+        "changes": true,
+        "commit": false,
+        "files": true,
+        "journal": true,
+        "output": false,
+        "repositories": true
+      }
+    },
+    "proxy": {
+      "$ref": "#/$defs/ProxySettings",
+      "default": {
+        "host": "",
+        "mode": "system",
+        "port": 0,
+        "username": ""
+      }
+    },
+    "pull_autostash": {
+      "type": "boolean",
+      "default": true
+    },
+    "push_all_tags": {
+      "type": "boolean",
+      "default": false
+    },
+    "recent_commit_messages": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "recent_repos": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RepoBookmark"
+      }
+    },
+    "refresh_in_background": {
+      "type": "boolean",
+      "default": true
+    },
+    "reopen_last_repos": {
+      "type": "boolean",
+      "default": true
+    },
+    "repo_groups": {
+      "type": "array",
+      "default": [
+        {
+          "expanded": true,
+          "name": "Repositories"
+        }
+      ],
+      "items": {
+        "$ref": "#/$defs/RepoGroup"
+      }
+    },
+    "schema_version": {
+      "description": "Persisted configuration schema version.",
+      "type": "integer",
+      "format": "uint32",
+      "default": 1,
+      "minimum": 0
+    },
+    "scrollbar_always_visible": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_line_numbers": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_resolve_dialog_external": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_toolbar": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_welcome_dialog": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_whitespace_chars": {
+      "type": "boolean",
+      "default": false
+    },
+    "special_view_window_bounds": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WindowBoundsState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "theme": {
+      "$ref": "#/$defs/ThemePreference",
+      "default": "system"
+    },
+    "time_format": {
+      "type": "string",
+      "default": "HH:mm"
+    },
+    "toolbar_buttons": {
+      "$ref": "#/$defs/ToolbarButtonsVisibility",
+      "default": {
+        "apply_stash": true,
+        "blame": true,
+        "branch": true,
+        "commit": true,
+        "conflicts": false,
+        "discard": true,
+        "fetch": true,
+        "git_flow": true,
+        "index_editor": true,
+        "investigate": false,
+        "log": false,
+        "log_graph": true,
+        "merge": true,
+        "pull": true,
+        "push": true,
+        "rebase": true,
+        "refresh": true,
+        "review": true,
+        "save_stash": true,
+        "stage": true,
+        "sync": true,
+        "unstage": true,
+        "workflow": true,
+        "working_tree": true
+      }
+    },
+    "toolbar_groups": {
+      "$ref": "#/$defs/ToolbarGroupsVisibility",
+      "default": {
+        "branch": true,
+        "commit": true,
+        "inspect": true,
+        "perspectives": true,
+        "stash": true,
+        "sync": true
+      }
+    },
+    "ui_font_size": {
+      "type": "number",
+      "format": "float",
+      "default": 13.0
+    },
+    "ui_scale_percent": {
+      "type": "integer",
+      "format": "uint16",
+      "default": 100,
+      "maximum": 65535,
+      "minimum": 0
+    },
+    "updates": {
+      "$ref": "#/$defs/UpdateSettings",
+      "default": {
+        "auto_check_on_startup": true,
+        "include_prereleases": false,
+        "repo_name": "pathfinder",
+        "repo_owner": "bariskisir"
+      }
+    },
+    "verbose_dates": {
+      "type": "boolean",
+      "default": true
+    },
+    "warn_submodule_config": {
+      "type": "boolean",
+      "default": true
+    },
+    "window_bounds": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WindowBoundsState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "word_level_diff": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "$defs": {
+    "CommitCommentMode": {
+      "description": "Handling of comment lines (prefixed with `core.commentChar`) in commit messages.",
+      "oneOf": [
+        {
+          "description": "Preserve commit message verbatim without stripping comments.",
+          "type": "string",
+          "const": "keep_as_is"
+        },
+        {
+          "description": "Prompt when potential comment lines are detected.",
+          "type": "string",
+          "const": "ask"
+        },
+        {
+          "description": "Automatically strip lines starting with `#` / `core.commentChar`.",
+          "type": "string",
+          "const": "strip"
+        }
+      ]
+    },
+    "DefaultPullMode": {
+      "description": "Default strategy for `git pull`.",
+      "oneOf": [
+        {
+          "description": "Merge fetched upstream changes into the current branch.",
+          "type": "string",
+          "const": "merge"
+        },
+        {
+          "description": "Rebase local commits onto the fetched upstream branch.",
+          "type": "string",
+          "const": "rebase"
+        },
+        {
+          "description": "Abort unless the branch can fast-forward cleanly.",
+          "type": "string",
+          "const": "fast_forward_only"
+        }
+      ]
+    },
+    "DiffToolRule": {
+      "description": "Pattern-to-tool rule used by Diff Tools and Conflict Solvers preferences.",
+      "type": "object",
+      "properties": {
+        "arguments": {
+          "description": "Command-line argument template (`${leftFile}`, `${rightFile}`, `${mergedFile}`).",
+          "type": "string",
+          "default": ""
+        },
+        "builtin": {
+          "description": "Whether this rule invokes Pathfinder's built-in viewer/solver.",
+          "type": "boolean",
+          "default": true
+        },
+        "command": {
+          "description": "Executable command path or display name when `builtin` is true.",
+          "type": "string",
+          "default": "Built-in"
+        },
+        "pattern": {
+          "description": "Glob pattern matched against repository-relative file paths (e.g. `*`, `*.png`).",
+          "type": "string",
+          "default": "*"
+        }
+      }
+    },
+    "DiffViewMode": {
+      "description": "Diff presentation style in the Changes pane and commit inspector.",
+      "oneOf": [
+        {
+          "description": "Single-column unified patch view.",
+          "type": "string",
+          "const": "unified"
+        },
+        {
+          "description": "Two-column side-by-side split view with Bezier hunk connectors.",
+          "type": "string",
+          "const": "split"
+        }
+      ]
+    },
+    "EditorBehaviorSettings": {
+      "description": "Built-in diff and inline compare editor preferences.",
+      "type": "object",
+      "properties": {
+        "autoindent": {
+          "description": "Automatically indent new lines in inline editors.",
+          "type": "boolean",
+          "default": true
+        },
+        "focus_next_after_take": {
+          "description": "Jump focus to the next hunk after Take Left / Take Right.",
+          "type": "boolean",
+          "default": false
+        },
+        "font_family": {
+          "description": "Monospace font family used in diff, compare, and blame panes.",
+          "type": "string",
+          "default": "Consolas"
+        },
+        "highlight_current_line": {
+          "description": "Highlight the active cursor line in text panes.",
+          "type": "boolean",
+          "default": false
+        },
+        "home_end_on_line": {
+          "description": "Restrict Home/End navigation to the active line.",
+          "type": "boolean",
+          "default": true
+        },
+        "home_first_non_ws": {
+          "description": "Jump Home to the first non-whitespace character before column 0.",
+          "type": "boolean",
+          "default": true
+        },
+        "indent_from_prev_non_empty": {
+          "description": "Copy indentation from the previous non-empty line.",
+          "type": "boolean",
+          "default": true
+        },
+        "left_right_limit_to_line": {
+          "description": "Limit Left/Right arrow navigation to the current line.",
+          "type": "boolean",
+          "default": true
+        },
+        "tab_enters_spaces": {
+          "description": "Whether Tab inserts and Backspace removes indentation spaces.",
+          "type": "boolean",
+          "default": false
+        },
+        "trim_whitespace": {
+          "description": "Trim trailing whitespace when saving inline edits.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "ExternalTool": {
+      "type": "object",
+      "properties": {
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "command": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "working_dir_template": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "name",
+        "command",
+        "arguments"
+      ]
+    },
+    "FileFilterSettings": {
+      "description": "File state visibility toggles in the Working Tree Files pane and View menu.",
+      "type": "object",
+      "properties": {
+        "recursive_subdirectories": {
+          "description": "Include files inside subdirectories of the selected folder.",
+          "type": "boolean",
+          "default": true
+        },
+        "separate_working_tree_and_index": {
+          "description": "Split Working Tree and Index status columns when viewing files.",
+          "type": "boolean",
+          "default": false
+        },
+        "show_assume_unchanged": {
+          "description": "Include files marked `--assume-unchanged`.",
+          "type": "boolean",
+          "default": false
+        },
+        "show_ignored": {
+          "description": "Include `.gitignore`d files in the Working Tree list.",
+          "type": "boolean",
+          "default": false
+        },
+        "show_rename_sources": {
+          "description": "Show original source paths alongside renamed files.",
+          "type": "boolean",
+          "default": false
+        },
+        "show_skipped": {
+          "description": "Include files marked `--skip-worktree`.",
+          "type": "boolean",
+          "default": false
+        },
+        "show_submodules": {
+          "description": "Show files belonging to nested submodules.",
+          "type": "boolean",
+          "default": true
+        },
+        "show_unchanged": {
+          "description": "Include unmodified tracked files in the Working Tree list.",
+          "type": "boolean",
+          "default": false
+        },
+        "show_untracked": {
+          "description": "Include untracked/unversioned files in the Working Tree list.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "FilenameMatchMode": {
+      "description": "Case sensitivity strategy for the File Filter input.",
+      "oneOf": [
+        {
+          "description": "Match exact character case (`Foo` matches `Foo`, not `foo`).",
+          "type": "string",
+          "const": "exact"
+        },
+        {
+          "description": "Case-insensitive substring matching (`Foo` matches `Foo` and `foo`).",
+          "type": "string",
+          "const": "ignore_case"
+        },
+        {
+          "description": "Case-insensitive unless the filter contains uppercase characters.",
+          "type": "string",
+          "const": "smart_upper_case"
+        }
+      ]
+    },
+    "LayoutRatios": {
+      "type": "object",
+      "properties": {
+        "commit_pane_ratio": {
+          "type": "number",
+          "format": "float",
+          "default": 0.41999998688697815
+        },
+        "files_pane_ratio": {
+          "type": "number",
+          "format": "float",
+          "default": 0.44999998807907104
+        },
+        "left_sidebar_px": {
+          "type": "number",
+          "format": "float",
+          "default": 170.0
+        },
+        "output_pane_px": {
+          "type": "number",
+          "format": "float",
+          "default": 120.0
+        },
+        "right_sidebar_px": {
+          "type": "number",
+          "format": "float",
+          "default": 190.0
+        }
+      }
+    },
+    "PaneVisibility": {
+      "type": "object",
+      "properties": {
+        "branches": {
+          "type": "boolean",
+          "default": true
+        },
+        "changes": {
+          "type": "boolean",
+          "default": true
+        },
+        "commit": {
+          "type": "boolean",
+          "default": false
+        },
+        "files": {
+          "type": "boolean",
+          "default": true
+        },
+        "journal": {
+          "type": "boolean",
+          "default": true
+        },
+        "output": {
+          "type": "boolean",
+          "default": false
+        },
+        "repositories": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "Perspective": {
+      "description": "Main window workspace perspective.",
+      "oneOf": [
+        {
+          "description": "File-oriented Working Tree perspective (Repositories, Branches, Files, Changes, Journal).",
+          "type": "string",
+          "const": "working_tree"
+        },
+        {
+          "description": "Focused side-by-side review layout.",
+          "type": "string",
+          "const": "review"
+        },
+        {
+          "description": "Workflow-oriented combined Working Tree + Commit Graph layout.",
+          "type": "string",
+          "const": "workflow"
+        },
+        {
+          "description": "Commit-oriented Log Graph perspective.",
+          "type": "string",
+          "const": "log_graph"
+        }
+      ]
+    },
+    "ProxyMode": {
+      "description": "Network proxy selection for Git HTTP(S) and update checks.",
+      "oneOf": [
+        {
+          "description": "Connect directly without any proxy.",
+          "type": "string",
+          "const": "none"
+        },
+        {
+          "description": "Respect OS / environment proxy configuration.",
+          "type": "string",
+          "const": "system"
+        },
+        {
+          "description": "Route requests through an explicit manual proxy host and port.",
+          "type": "string",
+          "const": "manual"
+        }
+      ]
+    },
+    "ProxySettings": {
+      "description": "Network proxy settings persisted in `AppSettings`.",
+      "type": "object",
+      "properties": {
+        "host": {
+          "description": "Manual proxy host (used only when `mode == ProxyMode::Manual`).",
+          "type": "string",
+          "default": ""
+        },
+        "mode": {
+          "description": "Active proxy resolution mode.",
+          "$ref": "#/$defs/ProxyMode",
+          "default": "system"
+        },
+        "port": {
+          "description": "Manual proxy port (used only when `mode == ProxyMode::Manual`).",
+          "type": "integer",
+          "format": "uint16",
+          "default": 0,
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "username": {
+          "description": "Optional proxy username (passwords are never stored in settings JSON).",
+          "type": "string",
+          "default": ""
+        }
+      }
+    },
+    "RepoBookmark": {
+      "description": "Persisted repository bookmark shown in the Repositories sidebar.",
+      "type": "object",
+      "properties": {
+        "favorite": {
+          "description": "Whether this repository is pinned as a favorite.",
+          "type": "boolean",
+          "default": false
+        },
+        "group": {
+          "description": "Optional logical group name.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "name": {
+          "description": "Display name of the repository.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Filesystem root directory of the repository.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path"
+      ]
+    },
+    "RepoGroup": {
+      "description": "Collapsible group of repository bookmarks.",
+      "type": "object",
+      "properties": {
+        "expanded": {
+          "description": "Whether the group is currently expanded in the sidebar.",
+          "type": "boolean",
+          "default": false
+        },
+        "name": {
+          "description": "Display name of the repository group.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "ThemePreference": {
+      "description": "User-selected theme mode persisted in settings. Defaults to `System`.",
+      "type": "string",
+      "enum": [
+        "system",
+        "dark",
+        "light"
+      ]
+    },
+    "ToolbarButtonsVisibility": {
+      "description": "Per-button toolbar visibility switches configurable via `Configure Toolbar...`.",
+      "type": "object",
+      "properties": {
+        "apply_stash": {
+          "description": "Show Apply Stash button in the Stash group.",
+          "type": "boolean",
+          "default": true
+        },
+        "blame": {
+          "description": "Show Blame button in the Inspect group (on by default).",
+          "type": "boolean",
+          "default": true
+        },
+        "branch": {
+          "description": "Show Branch button in the Branch group.",
+          "type": "boolean",
+          "default": true
+        },
+        "commit": {
+          "description": "Show Commit button in the Commit group.",
+          "type": "boolean",
+          "default": true
+        },
+        "conflicts": {
+          "description": "Show Conflicts button in the Inspect group (opt-in; off by default).",
+          "type": "boolean",
+          "default": false
+        },
+        "discard": {
+          "description": "Show Discard button in the Commit group.",
+          "type": "boolean",
+          "default": true
+        },
+        "fetch": {
+          "description": "Show Fetch button in the Sync group.",
+          "type": "boolean",
+          "default": true
+        },
+        "git_flow": {
+          "description": "Show Git-Flow button in the Branch group.",
+          "type": "boolean",
+          "default": true
+        },
+        "index_editor": {
+          "description": "Show Index Editor button in the Commit group.",
+          "type": "boolean",
+          "default": true
+        },
+        "investigate": {
+          "description": "Show Search / Grep button in the Inspect group (opt-in; off by default).",
+          "type": "boolean",
+          "default": false
+        },
+        "log": {
+          "description": "Show Log button in the Inspect group (opt-in; off by default).",
+          "type": "boolean",
+          "default": false
+        },
+        "log_graph": {
+          "description": "Show Log Graph button in the Perspectives group.",
+          "type": "boolean",
+          "default": true
+        },
+        "merge": {
+          "description": "Show Merge button in the Branch group.",
+          "type": "boolean",
+          "default": true
+        },
+        "pull": {
+          "description": "Show Pull button in the Sync group.",
+          "type": "boolean",
+          "default": true
+        },
+        "push": {
+          "description": "Show Push button in the Sync group.",
+          "type": "boolean",
+          "default": true
+        },
+        "rebase": {
+          "description": "Show Rebase button in the Branch group.",
+          "type": "boolean",
+          "default": true
+        },
+        "refresh": {
+          "description": "Show Refresh button in the Branch group.",
+          "type": "boolean",
+          "default": true
+        },
+        "review": {
+          "description": "Show Review button in the Perspectives group.",
+          "type": "boolean",
+          "default": true
+        },
+        "save_stash": {
+          "description": "Show Save Stash button in the Stash group.",
+          "type": "boolean",
+          "default": true
+        },
+        "stage": {
+          "description": "Show Stage button in the Commit group.",
+          "type": "boolean",
+          "default": true
+        },
+        "sync": {
+          "description": "Show Sync button in the Sync group.",
+          "type": "boolean",
+          "default": true
+        },
+        "unstage": {
+          "description": "Show Unstage button in the Commit group.",
+          "type": "boolean",
+          "default": true
+        },
+        "workflow": {
+          "description": "Show Workflow button in the Perspectives group.",
+          "type": "boolean",
+          "default": true
+        },
+        "working_tree": {
+          "description": "Show Working Tree button in the Perspectives group.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "ToolbarGroupsVisibility": {
+      "description": "Toolbar section visibility switches configurable via `Configure Toolbar...`.",
+      "type": "object",
+      "properties": {
+        "branch": {
+          "description": "Show Git-Flow / Branch / Merge / Rebase / Refresh buttons.",
+          "type": "boolean",
+          "default": true
+        },
+        "commit": {
+          "description": "Show Commit / Stage / Index Editor / Unstage / Discard buttons.",
+          "type": "boolean",
+          "default": true
+        },
+        "inspect": {
+          "description": "Show Log / Blame / Investigate / Conflicts buttons.",
+          "type": "boolean",
+          "default": true
+        },
+        "perspectives": {
+          "description": "Show right-side perspective switcher buttons (Working Tree / Review / Workflow / Log Graph).",
+          "type": "boolean",
+          "default": true
+        },
+        "stash": {
+          "description": "Show Save Stash / Apply Stash buttons.",
+          "type": "boolean",
+          "default": true
+        },
+        "sync": {
+          "description": "Show Pull / Fetch / Sync / Push buttons.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "UpdateSettings": {
+      "description": "Auto-update check preferences for GitHub Releases.",
+      "type": "object",
+      "properties": {
+        "auto_check_on_startup": {
+          "description": "Check for new Pathfinder releases automatically on startup.",
+          "type": "boolean",
+          "default": true
+        },
+        "include_prereleases": {
+          "description": "Include pre-release builds when checking for updates.",
+          "type": "boolean",
+          "default": false
+        },
+        "repo_name": {
+          "description": "GitHub repository name serving release assets.",
+          "type": "string",
+          "default": "pathfinder"
+        },
+        "repo_owner": {
+          "description": "GitHub repository owner serving release assets.",
+          "type": "string",
+          "default": "bariskisir"
+        }
+      }
+    },
+    "WindowBoundsState": {
+      "description": "Persisted desktop window position, dimensions, and maximized state.",
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": "number",
+          "format": "float"
+        },
+        "maximized": {
+          "type": "boolean",
+          "default": false
+        },
+        "width": {
+          "type": "number",
+          "format": "float"
+        },
+        "x": {
+          "type": "number",
+          "format": "float"
+        },
+        "y": {
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ]
+    }
+  }
+}

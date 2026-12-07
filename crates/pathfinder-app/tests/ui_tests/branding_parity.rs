@@ -79,10 +79,10 @@ fn test_brand_pathfinder_lowercase_f_across_ui_and_all_7_locales_plus_parity(
         window.draw(cx).clear(cx);
     });
 
-    // 3. Verify aligned toolbar button order from parity audit (#13)
+    // 3. Verify aligned toolbar button order (Pull | Fetch | Sync | Push ...)
     let ordered_tb = [
-        "tb-fetch",
         "tb-pull",
+        "tb-fetch",
         "tb-sync",
         "tb-push",
         "tb-commit",
@@ -140,7 +140,7 @@ fn test_brand_pathfinder_lowercase_f_across_ui_and_all_7_locales_plus_parity(
             ActiveSpecialView::FileCompare { .. }
         ));
     });
-    app_entity.update(cx, |app, cx| app.close_special_view(cx));
+    app_entity.update(cx, pathfinder_app::state::PathFinderApp::close_special_view);
 
     // 5. Parity fix: `confirm_before_discard = false` discards immediately without opening confirm modal!
     app_entity.update(cx, |app, cx| {

@@ -1,0 +1,10 @@
+mod branches_remotes;
+mod conflicts_and_parsing;
+mod conflicts_rebase;
+mod crlf_and_edge_cases;
+mod diff_commits_stash;
+mod extensions;
+mod graph_watcher;
+mod history_bisect;
+mod partial_staging;
+mod status_worktree;

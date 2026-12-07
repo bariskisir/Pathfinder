@@ -54,8 +54,8 @@ pub(super) fn render_menu_dropdown(
     }
 
     let mut list = div()
-        .id(SharedString::from(format!("menu-dropdown-{:?}", menu)))
-        .debug_selector(move || format!("menu-dd-{:?}", menu))
+        .id(SharedString::from(format!("menu-dropdown-{menu:?}")))
+        .debug_selector(move || format!("menu-dd-{menu:?}"))
         .w(px(296.0))
         .p(px(4.0))
         .rounded(px(5.0))
@@ -177,7 +177,7 @@ pub(super) fn render_menu_dropdown(
             }
         }))
         .child(list)
-        .when_some(active_flyout, |el, sub| el.child(sub));
+        .when_some(active_flyout, gpui_kit::ParentElement::child);
 
     deferred(
         anchored()

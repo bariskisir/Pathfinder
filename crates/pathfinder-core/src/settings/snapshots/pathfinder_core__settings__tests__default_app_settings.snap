@@ -1,0 +1,169 @@
+---
+source: crates/pathfinder-core/src/settings/tests.rs
+expression: settings
+---
+{
+  "schema_version": 1,
+  "theme": "system",
+  "ui_scale_percent": 100,
+  "language": "en",
+  "git_executable": null,
+  "diff_mode": "split",
+  "diff_compact": true,
+  "diff_word_wrap": true,
+  "diff_context_lines": 3,
+  "ignore_whitespace": false,
+  "show_whitespace_chars": false,
+  "show_line_numbers": true,
+  "word_level_diff": true,
+  "max_diff_lines": 4000,
+  "ui_font_size": 13.0,
+  "mono_font_size": 12.5,
+  "scrollbar_always_visible": true,
+  "auto_refresh_enabled": true,
+  "auto_fetch_interval_secs": 0,
+  "default_pull_mode": "merge",
+  "pull_autostash": true,
+  "fetch_prune": true,
+  "fetch_tags": true,
+  "allow_force_push": false,
+  "commit_subject_limit": 72,
+  "confirm_before_discard": true,
+  "default_perspective": "working_tree",
+  "reopen_last_repos": true,
+  "show_welcome_dialog": true,
+  "date_format": "yyyy-MM-dd",
+  "time_format": "HH:mm",
+  "verbose_dates": true,
+  "filename_match_mode": "ignore_case",
+  "commit_line_length_guides": false,
+  "commit_strip_whitespace": true,
+  "commit_comment_mode": "ask",
+  "push_all_tags": false,
+  "detect_renames": true,
+  "detect_renames_untracked": true,
+  "refresh_in_background": true,
+  "warn_submodule_config": true,
+  "compare_with_wt_when_staged": false,
+  "show_resolve_dialog_external": true,
+  "show_toolbar": true,
+  "toolbar_groups": {
+    "sync": true,
+    "commit": true,
+    "stash": true,
+    "inspect": true,
+    "branch": true,
+    "perspectives": true
+  },
+  "toolbar_buttons": {
+    "pull": true,
+    "fetch": true,
+    "sync": true,
+    "push": true,
+    "commit": true,
+    "stage": true,
+    "index_editor": true,
+    "unstage": true,
+    "discard": true,
+    "save_stash": true,
+    "apply_stash": true,
+    "log": false,
+    "blame": true,
+    "investigate": false,
+    "conflicts": false,
+    "git_flow": true,
+    "branch": true,
+    "merge": true,
+    "rebase": true,
+    "refresh": true,
+    "working_tree": true,
+    "review": true,
+    "workflow": true,
+    "log_graph": true
+  },
+  "double_click_stages": false,
+  "file_filter_regex": false,
+  "log_filter_regex": false,
+  "editor_behavior": {
+    "font_family": "Consolas",
+    "highlight_current_line": false,
+    "tab_enters_spaces": false,
+    "home_end_on_line": true,
+    "home_first_non_ws": true,
+    "left_right_limit_to_line": true,
+    "autoindent": true,
+    "indent_from_prev_non_empty": true,
+    "trim_whitespace": true,
+    "focus_next_after_take": false
+  },
+  "diff_tools": [
+    {
+      "pattern": "*",
+      "command": "Built-in file compare",
+      "arguments": "",
+      "builtin": true
+    }
+  ],
+  "conflict_solvers": [
+    {
+      "pattern": "*",
+      "command": "Built-in Conflict Solver",
+      "arguments": "",
+      "builtin": true
+    }
+  ],
+  "proxy": {
+    "mode": "system",
+    "host": "",
+    "port": 0,
+    "username": ""
+  },
+  "custom_shortcuts": {},
+  "low_level_properties": {},
+  "pane_visibility": {
+    "repositories": true,
+    "branches": true,
+    "files": true,
+    "changes": true,
+    "commit": false,
+    "journal": true,
+    "output": false
+  },
+  "layout_ratios": {
+    "left_sidebar_px": 170.0,
+    "right_sidebar_px": 190.0,
+    "files_pane_ratio": 0.45,
+    "output_pane_px": 120.0,
+    "commit_pane_ratio": 0.42
+  },
+  "file_filters": {
+    "show_unchanged": false,
+    "show_ignored": false,
+    "show_untracked": true,
+    "recursive_subdirectories": true,
+    "show_submodules": true,
+    "show_assume_unchanged": false,
+    "show_skipped": false,
+    "show_rename_sources": false,
+    "separate_working_tree_and_index": false
+  },
+  "updates": {
+    "auto_check_on_startup": true,
+    "include_prereleases": false,
+    "repo_owner": "bariskisir",
+    "repo_name": "pathfinder"
+  },
+  "external_tools": [],
+  "window_bounds": null,
+  "inspector_window_bounds": null,
+  "special_view_window_bounds": null,
+  "open_tabs": [],
+  "recent_repos": [],
+  "repo_groups": [
+    {
+      "name": "Repositories",
+      "expanded": true
+    }
+  ],
+  "recent_commit_messages": []
+}

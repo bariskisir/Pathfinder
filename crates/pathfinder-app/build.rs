@@ -4,9 +4,11 @@ fn main() {
     #[cfg(target_os = "windows")]
     {
         let ico = std::path::Path::new("../../build/icon.ico");
-        if ico.exists() {
+        if ico.exists()
+            && let Some(ico_str) = ico.to_str()
+        {
             let mut res = winresource::WindowsResource::new();
-            res.set_icon(ico.to_str().expect("valid UTF-8 icon path"));
+            res.set_icon(ico_str);
             res.set("ProductName", "Pathfinder");
             res.set("FileDescription", "Pathfinder Git Client");
             if let Err(err) = res.compile() {

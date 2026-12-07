@@ -26,6 +26,19 @@ pub enum GitError {
 
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
+
+    #[error("filesystem watcher error: {0}")]
+    Watcher(#[from] notify::Error),
+
+    #[error("git command timed out after {timeout_secs}s (`{command}`)")]
+    TimedOut { command: String, timeout_secs: u64 },
 }
 
-pub type GitResult<T> = Result<T, GitError>;
+/// Canonical crate error alias matching repository rules.
+pub type Error = GitError;
+
+/// Legacy-compatible result alias backed by [`GitError`].
+pub type GitResult<T> = std::result::Result<T, GitError>;
+
+/// Canonical crate result alias backed by [`Error`].
+pub type Result<T> = std::result::Result<T, Error>;

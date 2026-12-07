@@ -1,3 +1,4 @@
+use crate::state::BranchSectionKind;
 use gpui_kit::{Pixels, Point};
 use std::path::PathBuf;
 
@@ -22,6 +23,10 @@ pub enum ContextMenuTarget {
         name: String,
         is_current: bool,
     },
+    BranchSection {
+        kind: BranchSectionKind,
+        url: Option<String>,
+    },
     RemoteBranch {
         name: String,
     },
@@ -34,6 +39,11 @@ pub enum ContextMenuTarget {
         is_unstaged: bool,
         is_untracked: bool,
         is_conflict: bool,
+    },
+    CommitFile {
+        commit_hash: String,
+        path: String,
+        file_idx: usize,
     },
     Commit {
         hash: String,

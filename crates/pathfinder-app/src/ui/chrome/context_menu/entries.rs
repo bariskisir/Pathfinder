@@ -1,6 +1,6 @@
 use super::{
     CtxEntry, commit_entries, dir_entries, file_entries, local_branch, remote_branch, repo_entries,
-    repo_extra, stash_blame, tag_entries,
+    repo_extra, section_and_commit_file, stash_blame, tag_entries,
 };
 use crate::state::{ContextMenuTarget, PathFinderApp};
 
@@ -24,6 +24,9 @@ pub(super) fn build_context_entries(
         ContextMenuTarget::LocalBranch { name, is_current } => {
             local_branch::build_local_branch_entries(app, name, is_current)
         }
+        ContextMenuTarget::BranchSection { kind, url } => {
+            section_and_commit_file::build_branch_section_entries(app, kind, url)
+        }
         ContextMenuTarget::RemoteBranch { name } => {
             remote_branch::build_remote_branch_entries(app, name)
         }
@@ -42,6 +45,11 @@ pub(super) fn build_context_entries(
             is_untracked,
             is_conflict,
         ),
+        ContextMenuTarget::CommitFile {
+            commit_hash,
+            path,
+            file_idx,
+        } => section_and_commit_file::build_commit_file_entries(app, commit_hash, path, file_idx),
         ContextMenuTarget::Commit {
             hash,
             short_hash,

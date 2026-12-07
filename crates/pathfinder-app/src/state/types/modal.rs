@@ -27,7 +27,7 @@ pub enum ActiveModal {
     StashBranch { selector: String },
     EditCommitMessage { hash: String, short_hash: String },
     EditCommitAuthor { hash: String, short_hash: String },
-    SquashCommits { hash: String, short_hash: String, squash_to_head: bool },
+    SquashCommits { hash: String, short_hash: String, squash_to_head: bool, selected_hashes: Vec<String> },
     PushUpToCommit { hash: String, short_hash: String, force_with_lease: bool },
     RenameFile { path: String },
     DeleteFileConfirm { paths: Vec<String> },

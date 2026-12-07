@@ -96,7 +96,7 @@ where
         track = track.child(
             div()
                 .id(SharedString::from(sel_id.clone()))
-                .debug_selector(move || sel_id.clone())
+                .debug_selector(move || sel_id)
                 .absolute()
                 .top(relative(top_frac))
                 .h(relative(span_frac))

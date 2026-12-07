@@ -7,11 +7,25 @@ authors.workspace = true
 repository.workspace = true
 description = "Core models, settings persistence, Dark/Light/System palettes, keymap, and cross-platform adapters for Pathfinder"
 
+[lib]
+name = "pathfinder_core"
+path = "src/lib.rs"
+doctest = false
+
 [dependencies]
-serde.workspace = true
-serde_json.workspace = true
-directories.workspace = true
-dark-light.workspace = true
+dark-light = { workspace = true }
+directories = { workspace = true }
+schemars = { workspace = true, features = ["derive"] }
+serde = { workspace = true, features = ["derive", "std"] }
+serde_ignored = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
 
 [dev-dependencies]
-tempfile.workspace = true
+insta = { workspace = true, features = ["json"] }
+pretty_assertions = { workspace = true }
+
+[lints]
+workspace = true

@@ -100,7 +100,7 @@ pub(crate) fn render_zero_gap_split_diff(
 ) -> SplitDiffViewport {
     SplitDiffViewport::new(
         id.into(),
-        cx.entity().clone(),
+        cx.entity(),
         file_diff.clone(),
         selected_lines.clone(),
         truncated_notice,

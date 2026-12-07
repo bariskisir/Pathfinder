@@ -1,6 +1,6 @@
-use crate::state::types::{BranchesTab, FileSortColumn};
+use crate::state::types::FileSortColumn;
 use gpui_kit::{Pixels, Size};
-use pathfinder_core::FileFilterSettings;
+use pathfinder_core::{FileFilterSettings, FilenameMatchMode};
 use pathfinder_git::{
     BranchInfo, CommitEntry, CommitFileChange, CommitSignatureInfo, DiffOptions, DiffScope,
     DirectoryNode, FileDiff, FileStatusEntry, GitRepository, GraphRow, RemoteInfo,
@@ -9,23 +9,42 @@ use pathfinder_git::{
 use std::rc::Rc;
 
 /// Cached result tuple returned by `RepoTabState::get_filtered_branches`:
-/// `(active_tab_rows, row_sizes, (local_count, remote_count, tags_count))`.
+/// `(visible_tree_rows, row_sizes, (local_count, remote_count, tags_count))`.
 pub type FilteredBranchesResult = (
     Rc<Vec<BranchListRow>>,
     Rc<Vec<Size<Pixels>>>,
     (usize, usize, usize),
 );
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BranchSectionKind {
+    Local,
+    Remote(String),
+    Tags,
+}
+
 #[derive(Debug, Clone)]
 pub enum BranchListRow {
+    Head {
+        short_hash: String,
+    },
+    SectionHeader {
+        kind: BranchSectionKind,
+        label: String,
+        subtitle: Option<String>,
+        count: usize,
+        expanded: bool,
+    },
     LocalBranch {
         name: String,
         is_current: bool,
+        upstream: Option<String>,
         ahead: usize,
         behind: usize,
     },
     RemoteBranch {
         name: String,
+        short_name: String,
     },
     Tag {
         name: String,
@@ -38,6 +57,8 @@ pub(super) struct FilteredFilesCacheKey {
     pub selected_dir: Option<String>,
     pub filters: FileFilterSettings,
     pub search: String,
+    pub use_regex: bool,
+    pub match_mode: FilenameMatchMode,
     pub sort_col: FileSortColumn,
     pub sort_asc: bool,
 }
@@ -51,7 +72,10 @@ pub(super) struct FilteredFilesCache {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct FilteredBranchesCacheKey {
     pub branches_revision: u64,
-    pub active_tab: BranchesTab,
+    pub include_head: bool,
+    pub local_expanded: bool,
+    pub tags_expanded: bool,
+    pub collapsed_remotes: Vec<String>,
     pub filter: String,
     pub locale_code: String,
 }

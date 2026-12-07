@@ -140,8 +140,7 @@ fn test_menus_overflow_scroll_bottom_notifications_and_virtualized_5000_commits(
         );
         assert!(
             dd_bounds.origin.y >= btn_bounds.bottom() - px(2.0),
-            "Menu {:?} must open beneath button",
-            menu
+            "Menu {menu:?} must open beneath button"
         );
     }
     super::menus_virtual_menu::verify_overflow_and_notifications(&app_entity, cx);

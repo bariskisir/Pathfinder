@@ -117,17 +117,13 @@ fn test_watcher_ignores_build_dirs_and_detects_source_edits() {
     assert!(is_relevant_repo_path(root, &root.join("src/lib.rs")));
     assert!(is_relevant_repo_path(root, &root.join(".git/HEAD")));
 
-    // Live RepoWatcher drain_changed() smoke test
-    let watcher = RepoWatcher::watch(dir.path(), Duration::from_millis(80)).unwrap();
+    // Live RepoWatcher event-driven notification smoke test (no sleep/polling).
+    let watcher = RepoWatcher::watch(dir.path(), Duration::from_millis(20)).unwrap();
+    assert!(!watcher.drain_changed(), "fresh watcher must start clean");
     fs::write(dir.path().join("src/lib.rs"), "pub fn x() { 1 }\n").unwrap();
-    let mut saw_change = false;
-    for _ in 0..30 {
-        std::thread::sleep(Duration::from_millis(50));
-        if watcher.drain_changed() {
-            saw_change = true;
-            break;
-        }
-    }
-    assert!(saw_change, "RepoWatcher must report genuine source edit");
-    assert!(!watcher.drain_changed(), "drain_changed must clear queue");
+    let signal = watcher.recv_changed();
+    assert!(
+        signal.is_some(),
+        "RepoWatcher must report genuine source edit"
+    );
 }

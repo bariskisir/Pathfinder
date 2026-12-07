@@ -43,7 +43,7 @@ pub(super) fn render_commit_flags(
             "cmt-amend",
             cat.t("commit.amend").to_string(),
             amend,
-            Box::new(|a, w, cx| a.toggle_commit_amend(w, cx)),
+            Box::new(crate::state::PathFinderApp::toggle_commit_amend),
         ))
         .child(chk(
             "cmt-signoff",

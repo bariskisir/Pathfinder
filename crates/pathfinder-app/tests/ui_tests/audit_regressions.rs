@@ -122,10 +122,13 @@ fn test_audit_regressions_diff_fallback_branch_publish_force_push_and_staged_dis
         ..Default::default()
     })
     .unwrap();
-    app.update(vcx, |a, cx| a.refresh_active_repo(cx));
+    app.update(
+        vcx,
+        pathfinder_app::state::PathFinderApp::refresh_active_repo,
+    );
     vcx.run_until_parked();
 
-    app.update(vcx, |a, cx| a.push_default(cx));
+    app.update(vcx, pathfinder_app::state::PathFinderApp::push_default);
     vcx.run_until_parked();
 
     let bare_check = SystemGitRunner::new(None, OutputLog::new())

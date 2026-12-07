@@ -1,7 +1,9 @@
 use super::meta::blame_row_meta;
 use crate::state::{ActiveSpecialView, ContextMenuTarget, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::format::{author_initials, format_compact_age};
 use crate::ui::working_tree::syntax_token_color;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{
     ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, SharedString, StatefulInteractiveElement, Styled, div,
@@ -12,6 +14,8 @@ use pathfinder_git::BlameLine;
 
 pub(super) const BLAME_LINE_ROW_HEIGHT: f32 = 20.0;
 
+/// Renders a single Blame line with the compact Screenshot 185 deduplicated run gutter:
+/// `<short_sha> <author_initials> <compact_age> | <lineno> <code>`
 pub(super) fn render_blame_row(
     lines: &[BlameLine],
     idx: usize,
@@ -41,6 +45,28 @@ pub(super) fn render_blame_row(
     let prev_ctx = line.previous_commit.clone();
     let is_uncommitted = meta.is_uncommitted;
     let is_run_start = meta.is_run_start;
+
+    let initials_cell = if is_run_start && !meta.author.is_empty() {
+        author_initials(&meta.author)
+    } else {
+        String::new()
+    };
+    let age_cell = if is_run_start {
+        format_compact_age(line.author_time)
+    } else {
+        String::new()
+    };
+    let tip = if is_uncommitted {
+        "Uncommitted changes".to_string()
+    } else {
+        format!(
+            "{} · {} · {} — {}",
+            line.short_hash,
+            line.author,
+            super::meta::format_blame_date(line.author_time),
+            line.summary
+        )
+    };
 
     let code_fg = if is_sel { sel_fg } else { fg };
     let tokens = if is_sel {
@@ -82,12 +108,12 @@ pub(super) fn render_blame_row(
         .pr(px(14.0))
         .flex()
         .items_center()
-        .gap(px(8.0))
+        .gap(px(6.0))
         .cursor_pointer()
         .font_family("Consolas")
         .text_xs()
         .when(is_run_start && idx > 0, |el| {
-            el.border_t_1().border_color(border)
+            el.border_t_1().border_color(border.opacity(0.6))
         })
         .bg(if is_sel {
             sel_bg
@@ -98,6 +124,7 @@ pub(super) fn render_blame_row(
         })
         .text_color(if is_sel { sel_fg } else { fg })
         .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
+        .tooltip(move |w, cx| Tooltip::new(tip.clone()).build(w, cx))
         .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
             this.special_view_focus = SplitFocusArea::Code;
             this.focus_special_view_root(w, cx);
@@ -140,7 +167,7 @@ pub(super) fn render_blame_row(
         )
         .child(
             div()
-                .w(px(62.0))
+                .w(px(58.0))
                 .flex_shrink_0()
                 .when(is_run_start, |el| {
                     el.debug_selector(move || format!("bl-run-start-{idx}"))
@@ -150,30 +177,30 @@ pub(super) fn render_blame_row(
         )
         .child(
             div()
-                .w(px(116.0))
+                .w(px(28.0))
                 .flex_shrink_0()
-                .overflow_hidden()
-                .whitespace_nowrap()
+                .text_center()
                 .text_color(if is_sel { sel_fg } else { muted })
-                .child(meta.author),
+                .child(initials_cell),
         )
         .child(
             div()
-                .w(px(76.0))
+                .w(px(34.0))
                 .h_full()
                 .flex()
                 .items_center()
+                .justify_end()
                 .flex_shrink_0()
                 .pr(px(6.0))
                 .border_r_1()
                 .border_color(border)
                 .whitespace_nowrap()
                 .text_color(if is_sel { sel_fg } else { muted })
-                .child(meta.date),
+                .child(age_cell),
         )
         .child(
             div()
-                .w(px(40.0))
+                .w(px(38.0))
                 .flex_shrink_0()
                 .text_right()
                 .text_color(if is_sel { sel_fg } else { muted })

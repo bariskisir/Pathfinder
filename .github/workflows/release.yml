@@ -72,7 +72,7 @@ jobs:
             libsqlite3-dev desktop-file-utils dpkg-dev
 
       - name: Install Rust target
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
           targets: ${{ matrix.target }}
 
@@ -102,7 +102,7 @@ jobs:
           fi
 
       - name: Build release binary
-        run: cargo build --release --package pathfinder-app --target ${{ matrix.target }}
+        run: cargo build --release --package pathfinder-app --target ${{ matrix.target }} --locked
 
       - name: Package Windows setup installer
         if: matrix.pkg_kind == 'windows'

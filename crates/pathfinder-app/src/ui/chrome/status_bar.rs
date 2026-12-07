@@ -1,14 +1,33 @@
-use crate::state::{ActiveModal, PathFinderApp, PrefsTab, UpdateUiState};
+//! Segmented desktop bottom status bar (`Ready` / active status on left, subtle
+//! vertical dividers for branch, file counts, update badge, language, theme, and version).
+
+use crate::state::ActiveModal;
+use crate::state::PathFinderApp;
+use crate::state::PrefsTab;
+use crate::state::UpdateUiState;
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::icon_xs;
+use gpui_kit::Context;
+use gpui_kit::Hsla;
+use gpui_kit::InteractiveElement;
+use gpui_kit::IntoElement;
+use gpui_kit::ParentElement;
+use gpui_kit::StatefulInteractiveElement;
+use gpui_kit::Styled;
+use gpui_kit::Window;
 use gpui_kit::assets::IconName;
-use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    Window, div, prelude::FluentBuilder as _, px,
-};
-use pathfinder_core::{APP_NAME, APP_VERSION};
+use gpui_kit::div;
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::px;
+use pathfinder_core::APP_NAME;
+use pathfinder_core::APP_VERSION;
+use pathfinder_core::ThemePreference;
 
-/// Bottom status bar (branch, ahead/behind, file counters, Git status, language, theme, updates).
+fn status_sep(border: Hsla) -> impl IntoElement {
+    div().w(px(1.0)).h(px(13.0)).bg(border)
+}
+
+/// Bottom status bar matching clean segmented desktop chrome.
 pub fn render_status_bar(
     app: &mut PathFinderApp,
     window: &mut Window,
@@ -20,13 +39,19 @@ pub fn render_status_bar(
     }
     let p = app.palette.clone();
     let cat = app.catalog.clone();
-    let bg = color_to_hsla(p.status_bar_bg);
-    let fg = color_to_hsla(p.status_bar_fg);
+    let bg = color_to_hsla(p.sidebar_bg);
+    let fg = color_to_hsla(p.sidebar_fg);
+    let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
     let remote_bg = color_to_hsla(p.status_bar_accent_bg);
     let remote_fg = color_to_hsla(p.status_bar_accent_fg);
     let warn_bg = color_to_hsla(p.status_bar_warning_bg);
     let warn_fg = color_to_hsla(p.status_bar_warning_fg);
+
+    let left_status = app
+        .busy_label
+        .clone()
+        .unwrap_or_else(|| cat.t("status.ready").to_string());
 
     let (branch_text, counts_text, ahead_behind) = if let Some(tab) = app.active_tab() {
         let br = tab.status.branch.display_name();
@@ -59,7 +84,11 @@ pub fn render_status_bar(
         UpdateUiState::InstalledPendingRestart { version } => {
             Some(cat.tf("status.update_ready_restart", &[("version", version)]))
         }
-        _ => None,
+        UpdateUiState::Idle
+        | UpdateUiState::Checking
+        | UpdateUiState::UpToDate { .. }
+        | UpdateUiState::Installing
+        | UpdateUiState::Error(_) => None,
     };
 
     let git_missing = !app.git_installation.is_available();
@@ -75,19 +104,18 @@ pub fn render_status_bar(
         cat.t("theme.light")
     };
     let theme_lbl = match app.settings.theme {
-        pathfinder_core::ThemePreference::System => {
-            format!("{} ({resolved_theme})", cat.t("theme.system"))
-        }
-        pathfinder_core::ThemePreference::Dark => cat.t("theme.dark").to_string(),
-        pathfinder_core::ThemePreference::Light => cat.t("theme.light").to_string(),
+        ThemePreference::System => format!("{} ({resolved_theme})", cat.t("theme.system")),
+        ThemePreference::Dark => cat.t("theme.dark").to_string(),
+        ThemePreference::Light => cat.t("theme.light").to_string(),
     };
     let ver_lbl = format!("{APP_NAME} v{APP_VERSION}");
 
     div()
         .id("status-bar")
         .debug_selector(|| "status-bar".to_string())
-        .min_h(gpui_kit::rems(1.5))
+        .min_h(gpui_kit::rems(1.45))
         .w_full()
+        .px(px(8.0))
         .flex()
         .items_center()
         .justify_between()
@@ -101,30 +129,32 @@ pub fn render_status_bar(
                 .h_full()
                 .flex()
                 .items_center()
-                .gap(px(10.0))
+                .gap(px(8.0))
+                .child(div().text_color(fg).child(left_status))
+                .child(status_sep(border))
                 .child(
                     div()
-                        .h_full()
-                        .px(px(10.0))
                         .flex()
                         .items_center()
-                        .gap(px(5.0))
-                        .bg(remote_bg)
-                        .text_color(remote_fg)
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                        .child(icon_xs(IconName::GitBranch, remote_fg))
+                        .gap(px(4.0))
+                        .text_color(muted)
+                        .child(icon_xs(IconName::GitBranch, muted))
                         .child(branch_text),
                 )
-                .when(!ahead_behind.is_empty(), |el| el.child(ahead_behind))
-                .when(!counts_text.is_empty(), |el| el.child(counts_text)),
+                .when(!ahead_behind.is_empty(), |el| {
+                    el.child(div().text_color(muted).child(ahead_behind))
+                })
+                .when(!counts_text.is_empty(), |el| {
+                    el.child(status_sep(border))
+                        .child(div().text_color(muted).child(counts_text))
+                }),
         )
         .child(
             div()
                 .h_full()
                 .flex()
                 .items_center()
-                .gap(px(10.0))
-                .pr(px(10.0))
+                .gap(px(8.0))
                 .when(git_missing, |el| {
                     el.child(
                         div()
@@ -159,28 +189,34 @@ pub fn render_status_bar(
                             .child(badge),
                     )
                 })
+                .child(status_sep(border))
                 .child(
                     div()
                         .id("sb-lang-btn")
                         .cursor_pointer()
+                        .text_color(muted)
                         .on_click(cx.listener(|this, _, w, cx| {
                             this.open_preferences_modal(PrefsTab::Appearance, w, cx);
                         }))
                         .child(lang_badge),
                 )
+                .child(status_sep(border))
                 .child(
                     div()
                         .id("sb-theme-btn")
                         .cursor_pointer()
+                        .text_color(muted)
                         .on_click(cx.listener(|this, _, w, cx| {
                             this.open_preferences_modal(PrefsTab::Appearance, w, cx);
                         }))
                         .child(theme_lbl),
                 )
+                .child(status_sep(border))
                 .child(
                     div()
                         .id("sb-about")
                         .cursor_pointer()
+                        .text_color(muted)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.modal = ActiveModal::AboutDialog;
                             cx.notify();

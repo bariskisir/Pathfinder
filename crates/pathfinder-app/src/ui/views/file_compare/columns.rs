@@ -52,7 +52,7 @@ fn fc_pane_hdr(
                 .text_color(muted)
                 .child(path),
         )
-        .when_some(badge, |el, b| el.child(b))
+        .when_some(badge, gpui_kit::ParentElement::child)
 }
 
 pub(super) fn render_col_headers(

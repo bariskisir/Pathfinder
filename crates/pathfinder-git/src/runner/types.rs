@@ -89,11 +89,23 @@ impl GitInstallationStatus {
     }
 }
 
-/// Dependency-inversion boundary for executing Git commands.
+/// Dependency-inversion boundary for executing Git CLI commands.
+///
+/// # Contract
+/// - Implementations must be thread-safe (`Send + Sync`) and safe to share across worker tasks.
+/// - Commands must run non-interactively (`GIT_TERMINAL_PROMPT=0`) with UTF-8 unquoted output.
+/// - `run_raw` returns [`Ok`] even on non-zero exit codes; `run` maps non-zero exits to
+///   [`GitError::ConflictDetected`](crate::GitError::ConflictDetected) or
+///   [`GitError::CommandFailed`](crate::GitError::CommandFailed) with secrets redacted.
+/// - Commands with `spec.record_output == true` must be recorded in [`Self::output_log`].
 pub trait CommandRunner: Send + Sync {
+    /// Executes `spec` and returns the captured exit status and streams without interpreting exit status as an error.
     fn run_raw(&self, spec: &GitCommandSpec) -> GitResult<GitCommandOutput>;
+    /// Executes `spec` and returns an error when Git exits with a non-zero status.
     fn run(&self, spec: &GitCommandSpec) -> GitResult<GitCommandOutput>;
+    /// Returns the resolved path to the `git` executable.
     fn git_executable(&self) -> &Path;
+    /// Returns the shared bounded output ring buffer for recorded commands.
     fn output_log(&self) -> &OutputLog;
 }
 
@@ -101,10 +113,11 @@ pub(super) fn format_command_display(args: &[String]) -> String {
     let mut parts = Vec::with_capacity(args.len() + 1);
     parts.push("git".to_string());
     for a in args {
-        if a.contains(' ') || a.is_empty() {
-            parts.push(format!("\"{}\"", a.replace('"', "\\\"")));
+        let safe = super::redact::redact_git_arg(a);
+        if safe.contains(' ') || safe.is_empty() {
+            parts.push(format!("\"{}\"", safe.replace('"', "\\\"")));
         } else {
-            parts.push(a.clone());
+            parts.push(safe);
         }
     }
     parts.join(" ")

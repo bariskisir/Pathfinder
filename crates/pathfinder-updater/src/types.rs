@@ -27,7 +27,14 @@ pub enum UpdateError {
     Io(#[from] std::io::Error),
 }
 
-pub type UpdateResult<T> = Result<T, UpdateError>;
+/// Canonical crate error alias matching repository rules.
+pub type Error = UpdateError;
+
+/// Legacy-compatible result alias backed by [`UpdateError`].
+pub type UpdateResult<T> = std::result::Result<T, UpdateError>;
+
+/// Canonical crate result alias backed by [`Error`].
+pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetPlatform {

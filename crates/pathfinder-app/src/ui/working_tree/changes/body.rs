@@ -101,7 +101,7 @@ pub(super) fn render_diff_body_inner(
     let file_path_rc = Rc::new(file_path);
 
     let vlist = v_virtual_list(
-        cx.entity().clone(),
+        cx.entity(),
         vlist_id,
         row_sizes_rc,
         move |this, range, _window, cx| {
@@ -173,9 +173,11 @@ pub(super) fn render_diff_body_inner(
 
     div()
         .id(SharedString::from(format!("{vlist_id}-wrap")))
+        .debug_selector(move || format!("{vlist_id}-wrap"))
         .relative()
         .flex_1()
-        .w_full()
+        .min_h(px(0.0))
+        .size_full()
         .overflow_hidden()
         .bg(bg)
         .when(is_changes_pane, |el| {

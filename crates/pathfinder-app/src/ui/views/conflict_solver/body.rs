@@ -28,7 +28,7 @@ pub(super) fn render_conflict_vlist_body(
     let file_path_rc = Rc::new(doc_path);
 
     let vlist = v_virtual_list(
-        cx.entity().clone(),
+        cx.entity(),
         "conflict-solver-vlist",
         row_sizes_rc,
         move |this, range, _window, cx| {

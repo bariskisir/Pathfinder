@@ -89,7 +89,15 @@ impl PathFinderApp {
                 GitError::CommandFailed { stderr, .. } if !stderr.trim().is_empty() => {
                     stderr.trim().to_string()
                 }
-                _ => err.to_string(),
+                GitError::CommandFailed { .. }
+                | GitError::NotARepository(_)
+                | GitError::ConflictDetected(_)
+                | GitError::InvalidPatch(_)
+                | GitError::ParseError(_)
+                | GitError::InvalidInput(_)
+                | GitError::Io(_)
+                | GitError::Watcher(_)
+                | GitError::TimedOut { .. } => err.to_string(),
             };
             self.open_force_push_confirm(remote, refspec, set_upstream, push_tags, details, cx);
         } else {

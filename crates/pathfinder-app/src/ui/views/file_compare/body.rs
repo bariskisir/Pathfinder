@@ -75,7 +75,7 @@ pub(super) fn render_diff_body(
             let row_sizes_rc = Rc::new(layout.row_sizes);
             let file_path_rc = Rc::new(path);
             v_virtual_list(
-                cx.entity().clone(),
+                cx.entity(),
                 "file-compare-vlist",
                 row_sizes_rc,
                 move |this, range, _window, cx| {

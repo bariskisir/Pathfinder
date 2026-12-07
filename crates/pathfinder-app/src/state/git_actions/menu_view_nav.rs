@@ -74,6 +74,17 @@ impl PathFinderApp {
         self.open_menu = None;
         self.context_menu = None;
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
+            self.open_modal_with_defaults(
+                ActiveModal::FindObject {
+                    tracked_files: Vec::new(),
+                },
+                ("Filter", ""),
+                ("", ""),
+                ("", ""),
+                window,
+                cx,
+            );
+            self.modal_input_1.update(cx, |s, cx| s.focus(window, cx));
             return;
         };
         let wh = window.window_handle();
@@ -109,6 +120,9 @@ impl PathFinderApp {
     pub fn open_object_target(&mut self, kind: &str, value: String, cx: &mut Context<Self>) {
         self.modal = ActiveModal::None;
         match kind {
+            "repo" => {
+                self.open_repo_bookmark(std::path::Path::new(&value), cx);
+            }
             "file" => {
                 if !matches!(
                     self.perspective,

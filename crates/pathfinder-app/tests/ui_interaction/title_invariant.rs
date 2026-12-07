@@ -73,7 +73,7 @@ fn test_window_title_never_changes_with_perspective_or_special_views(cx: &mut Te
         assert_eq!(a.formatted_window_title(), expected);
     });
 
-    app.update(&mut vcx, |a, cx| a.open_reflog(cx));
+    app.update(&mut vcx, pathfinder_app::state::PathFinderApp::open_reflog);
     vcx.run_until_parked();
     draw(&mut vcx);
     app.read_with(&vcx, |a, _| {

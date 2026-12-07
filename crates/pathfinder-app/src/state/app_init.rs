@@ -55,11 +55,18 @@ impl PathFinderApp {
             cx.new(|cx| InputState::new(window, cx)),
             cx.new(|cx| InputState::new(window, cx)),
         );
+        let prefs_search_input = cx.new(|cx| mk_ph("prefs.search_placeholder", window, cx));
+        let prefs_low_level_filter_input = cx.new(|cx| mk_ph("prefs.low_level_filter", window, cx));
+        let prefs_low_level_value_input =
+            cx.new(|cx| mk_ph("prefs.low_level_value_placeholder", window, cx));
+        let prefs_shortcuts_filter_input = cx.new(|cx| mk_ph("prefs.low_level_filter", window, cx));
+        let prefs_shortcuts_assign_input =
+            cx.new(|cx| mk_ph("prefs.shortcut_col_shortcut", window, cx));
         let code_editor_input = cx.new(|cx| TextareaState::new(window, cx));
         let file_compare_line_input = cx.new(|cx| InputState::new(window, cx));
         let ui_scale_slider = crate::state::app_init_subs::new_ui_scale_slider(&settings, cx);
 
-        let subscriptions = register_app_subscriptions(
+        let mut subscriptions = register_app_subscriptions(
             &file_filter_input,
             &branch_filter_input,
             &blame_file_filter_input,
@@ -74,6 +81,20 @@ impl PathFinderApp {
             window,
             cx,
         );
+        for pref_input in [
+            &prefs_search_input,
+            &prefs_low_level_filter_input,
+            &prefs_shortcuts_filter_input,
+        ] {
+            subscriptions.push(cx.subscribe(
+                pref_input,
+                |_this, _inp, evt: &gpui_kit::component::input::InputEvent, cx| {
+                    if matches!(evt, gpui_kit::component::input::InputEvent::Change) {
+                        cx.notify();
+                    }
+                },
+            ));
+        }
 
         let default_perspective = settings.default_perspective;
         let auto_check_updates = settings.updates.auto_check_on_startup;
@@ -151,6 +172,7 @@ impl PathFinderApp {
             conflict_solver_scroll_handle: VirtualListScrollHandle::new(),
             hovered_gutter_block: None,
             prefs_scroll_handle: gpui_kit::ScrollHandle::new(),
+            prefs_tree_scroll_handle: gpui_kit::ScrollHandle::new(),
             error_dialog_scroll_handle: gpui_kit::ScrollHandle::new(),
             commit_inspector_files_scroll: gpui_kit::ScrollHandle::new(),
             log_commit_files_scroll: gpui_kit::ScrollHandle::new(),
@@ -173,6 +195,15 @@ impl PathFinderApp {
             pref_git_name_input,
             pref_git_email_input,
             pref_git_path_input,
+            prefs_search_input,
+            prefs_low_level_filter_input,
+            prefs_low_level_value_input,
+            prefs_low_level_selected_key: None,
+            prefs_shortcuts_filter_input,
+            prefs_shortcuts_assign_input,
+            prefs_collapsed_groups: std::collections::HashSet::new(),
+            prefs_editor_tab: 0,
+            prefs_selected_shortcut_idx: None,
             code_editor_input,
             file_compare_line_input,
             file_compare_editing_line: None,
@@ -181,6 +212,7 @@ impl PathFinderApp {
             commit_inspector_change_idx: 0,
             return_commit_inspector: None,
             detail_windows: crate::ui::DetailWindowsState::new(window, cx),
+            watcher_task: None,
             _subscriptions: subscriptions,
         };
         if git_available {

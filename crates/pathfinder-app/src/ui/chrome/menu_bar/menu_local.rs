@@ -42,7 +42,7 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             "index-editor",
             t("menu.local.index_editor"),
             format!("{mod_key}+Shift+I"),
-            Box::new(|a, w, cx| a.open_index_editor(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_index_editor),
         ),
         MenuEntry::Separator,
         item(
@@ -96,7 +96,7 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             "fix-case",
             t("menu.local.fix_case"),
             "",
-            Box::new(|a, w, cx| a.open_fix_case_change_modal(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_fix_case_change_modal),
         ),
         MenuEntry::Separator,
         item(
@@ -109,7 +109,7 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             "amend",
             t("menu.local.amend"),
             "",
-            Box::new(|a, w, cx| a.toggle_commit_amend(w, cx)),
+            Box::new(crate::state::PathFinderApp::toggle_commit_amend),
         ),
         item(
             "reset-head",

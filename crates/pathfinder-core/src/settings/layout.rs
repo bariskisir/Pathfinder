@@ -1,7 +1,9 @@
-use serde::{Deserialize, Serialize};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde::Serialize;
 
 /// Persisted desktop window position, dimensions, and maximized state.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct WindowBoundsState {
     pub x: f32,
     pub y: f32,
@@ -90,7 +92,7 @@ fn overlap_area(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> f32 {
     (x2 - x1).max(0.0) * (y2 - y1).max(0.0)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct PaneVisibility {
     pub repositories: bool,
@@ -130,7 +132,7 @@ impl Default for PaneVisibility {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct LayoutRatios {
     pub left_sidebar_px: f32,

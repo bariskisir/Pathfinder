@@ -57,7 +57,7 @@ pub fn render_interactive_rebase_view(
         list = list.child(render_rebase_row(idx, item, &p, &cat, cx));
     }
 
-    let short_base = &base_ref[..base_ref.len().min(10)];
+    let short_base = pathfinder_core::truncate_chars(&base_ref, 10);
     div()
         .size_full()
         .flex()

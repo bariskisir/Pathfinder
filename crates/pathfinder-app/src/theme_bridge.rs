@@ -6,7 +6,7 @@ use pathfinder_core::{
     resolve_theme_mode,
 };
 
-/// Global active PathFinder theme state (Dark / Light / System user preference).
+/// Global active Pathfinder theme state (Dark / Light / System user preference).
 #[derive(Debug, Clone)]
 pub struct ActivePalette {
     pub preference: ThemePreference,
@@ -31,7 +31,7 @@ pub fn window_appearance_is_dark(appearance: WindowAppearance) -> bool {
     )
 }
 
-/// Applies PathFinder font sizes and scrollbar visibility live to `gpui-component`'s `Theme`.
+/// Applies Pathfinder font sizes and scrollbar visibility live to `gpui-component`'s `Theme`.
 pub fn apply_appearance_preferences(
     ui_font_size: f32,
     mono_font_size: f32,
@@ -54,7 +54,7 @@ pub fn apply_appearance_preferences(
 }
 
 /// Evaluates `ThemePreference` against the live window / OS appearance and applies
-/// PathFinder's Dark or Light color tokens to `gpui-component`'s `Theme`
+/// Pathfinder's Dark or Light color tokens to `gpui-component`'s `Theme`
 /// and `ActivePalette` global.
 pub fn apply_theme_preference(
     preference: ThemePreference,
@@ -83,13 +83,9 @@ pub fn apply_theme_with_system_hint(
     };
 
     // Step 1: Switch gpui-component's mode (loads matching syntax highlight & base appearance).
-    let mut window = window;
-    Theme::change(gpui_mode, window.as_deref_mut(), cx);
-    if let Some(w) = window.as_deref() {
-        crate::native_titlebar::sync_native_window_titlebar(w, &palette);
-    }
+    Theme::change(gpui_mode, window, cx);
 
-    // Step 2: Apply PathFinder Dark / Light tokens cleanly via Theme::update.
+    // Step 2: Apply Pathfinder Dark / Light tokens cleanly via Theme::update.
     let p = palette.clone();
     Theme::update(cx, move |theme| {
         theme.radius = px(4.0);

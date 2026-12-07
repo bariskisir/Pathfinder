@@ -62,10 +62,7 @@ impl GitRepository {
     pub fn commit_changed_files(&self, commit_hash: &str) -> GitResult<Vec<CommitFileChange>> {
         let first = match self.run_commit_diff_tree(commit_hash, true) {
             Ok(files) => files,
-            Err(_) => {
-                std::thread::sleep(std::time::Duration::from_millis(40));
-                self.run_commit_diff_tree(commit_hash, true)?
-            }
+            Err(_) => self.run_commit_diff_tree(commit_hash, true)?,
         };
         if !first.is_empty() {
             return Ok(first);

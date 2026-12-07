@@ -5,8 +5,8 @@ mod refresh;
 mod snapshots;
 
 pub use snapshots::{
-    BranchListRow, CommitDetailSnapshot, FastRepoLoadSnapshot, FilteredBranchesResult,
-    FullRefreshSnapshot, compute_file_diff, load_commit_detail,
+    BranchListRow, BranchSectionKind, CommitDetailSnapshot, FastRepoLoadSnapshot,
+    FilteredBranchesResult, FullRefreshSnapshot, compute_file_diff, load_commit_detail,
 };
 
 use crate::state::types::{
@@ -101,6 +101,9 @@ pub struct RepoTabState {
     pub tags: Rc<Vec<TagInfo>>,
     pub branches_revision: u64,
     pub branches_tab: BranchesTab,
+    pub branches_local_expanded: bool,
+    pub branches_collapsed_remotes: HashSet<String>,
+    pub branches_tags_expanded: bool,
     pub branches_scroll_handle: VirtualListScrollHandle,
     filtered_branches_cache: Option<FilteredBranchesCache>,
     pub selected_branch: Option<String>,
@@ -134,6 +137,8 @@ pub struct RepoTabState {
     pub log_ref_scope: LogRefScope,
     pub log_checked_refs: Vec<String>,
     pub selected_commit_hash: Option<String>,
+    pub selected_commit_hashes: Vec<String>,
+    pub commit_selection_anchor: Option<String>,
     pub loading_commit_hash: Option<String>,
     pub selected_commit_sig: Option<CommitSignatureInfo>,
     pub selected_commit_note: Option<String>,

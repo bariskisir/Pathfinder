@@ -82,7 +82,7 @@ pub(super) fn submodule_submenu(app: &PathFinderApp) -> MenuEntry {
                 "submod-add",
                 t("menu.remote.submod_add"),
                 "",
-                Box::new(|a, w, cx| a.open_submodules_modal(w, cx)),
+                Box::new(crate::state::PathFinderApp::open_submodules_modal),
             ),
             item(
                 "submod-init",
@@ -108,7 +108,7 @@ pub(super) fn submodule_submenu(app: &PathFinderApp) -> MenuEntry {
                 "submod-deinit",
                 t("menu.remote.submod_deinit"),
                 "",
-                Box::new(|a, w, cx| a.open_submodules_modal(w, cx)),
+                Box::new(crate::state::PathFinderApp::open_submodules_modal),
             ),
             item(
                 "submod-reset",

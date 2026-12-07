@@ -1,0 +1,6 @@
+edition = "2024"
+# Stable rustfmt prints an informational warning for this option; keep house one-item-per-use style.
+imports_granularity = "Item"
+max_width = 100
+use_field_init_shorthand = true
+use_try_shorthand = true

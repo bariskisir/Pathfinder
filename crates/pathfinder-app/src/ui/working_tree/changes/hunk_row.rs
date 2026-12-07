@@ -30,6 +30,43 @@ pub(crate) fn render_hunk_header_row(
     let widget_bg = color_to_hsla(p.widget_bg);
     let err_fg = color_to_hsla(p.error_fg);
 
+    let muted = color_to_hsla(p.muted_fg);
+    let hover = color_to_hsla(p.list_hover_bg);
+    let (hidden_label, fn_ctx) = format_compact_hunk_label(h_idx, header, cat_v);
+
+    let mut left_info = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .flex()
+        .items_center()
+        .gap(px(8.0))
+        .child(div().text_color(muted).child(hidden_label));
+    if interactive_hunks && !is_untracked_file {
+        left_info = left_info.child(
+            div()
+                .id(SharedString::from(format!("diff-hk-expand-{idx}")))
+                .px(px(5.0))
+                .py(px(1.0))
+                .rounded(px(3.0))
+                .cursor_pointer()
+                .text_color(hunk_fg)
+                .hover(move |s| s.bg(hover))
+                .on_click(cx.listener(|this, _, _, cx| this.toggle_diff_compact(cx)))
+                .child(format!("▾ {}", cat_v.t("changes.show_context"))),
+        );
+    }
+    if let Some(ctx) = fn_ctx {
+        left_info = left_info.child(
+            div()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_color(hunk_fg)
+                .child(ctx),
+        );
+    }
+
     let mut hunk_bar = div()
         .id(SharedString::from(format!("diff-hk-{idx}")))
         .h(px(DIFF_HUNK_HEIGHT))
@@ -44,15 +81,7 @@ pub(crate) fn render_hunk_header_row(
         .flex()
         .items_center()
         .justify_between()
-        .child(
-            div()
-                .flex_1()
-                .min_w(px(0.0))
-                .overflow_hidden()
-                .whitespace_nowrap()
-                .text_color(hunk_fg)
-                .child(header.to_string()),
-        );
+        .child(left_info);
 
     if interactive_hunks && (is_wt || is_staged) {
         let mut h_acts = div().flex().items_center().gap(px(5.0)).flex_shrink_0();
@@ -185,4 +214,44 @@ pub(crate) fn render_truncated_row(
         .text_xs()
         .child(text.to_string())
         .into_any_element()
+}
+
+/// Converts a unified diff hunk header (`@@ -102,15 +102,19 @@ fn foo()`) into a clean
+/// compact hidden-lines summary (`▲ 101 lines hidden`) plus optional trailing symbol context.
+fn format_compact_hunk_label(
+    h_idx: usize,
+    header: &str,
+    cat: &Catalog,
+) -> (String, Option<String>) {
+    let trimmed = header.trim();
+    let Some(rest) = trimmed.strip_prefix("@@") else {
+        return (header.to_string(), None);
+    };
+    let Some((range_part, after)) = rest.split_once("@@") else {
+        return (header.to_string(), None);
+    };
+    let ctx = after.trim();
+    let fn_ctx = (!ctx.is_empty()).then(|| ctx.to_string());
+    let new_start = range_part
+        .split_whitespace()
+        .find_map(|tok| tok.strip_prefix('+'))
+        .and_then(|s| s.split(',').next())
+        .and_then(|n| n.parse::<usize>().ok());
+
+    let label = if h_idx == 0 {
+        if let Some(start) = new_start
+            && start > 1
+        {
+            let hidden = (start - 1).to_string();
+            format!(
+                "▲ {}",
+                cat.tf("changes.lines_hidden", &[("count", &hidden)])
+            )
+        } else {
+            format!("@@{}@@", range_part.trim())
+        }
+    } else {
+        format!("▲ {}", range_part.trim())
+    };
+    (label, fn_ctx)
 }

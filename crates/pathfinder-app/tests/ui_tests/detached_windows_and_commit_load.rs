@@ -15,27 +15,23 @@ fn test_commit_double_click_race_always_loads_files_and_detached_windows_open_si
     cx: &mut TestAppContext,
 ) {
     let (repo_dir, repo) = create_temp_git_repo();
-    fs::create_dir_all(repo.root().join("a_dir")).unwrap();
-    fs::create_dir_all(repo.root().join("b_dir")).unwrap();
-    fs::write(repo.root().join("a_dir/z_file.txt"), "one\ntwo\n").unwrap();
-    fs::write(repo.root().join("b_dir/a_file.txt"), "hello\nworld\n").unwrap();
+    for (dir, file, body) in [
+        ("a_dir", "a_dir/z_file.txt", "one\ntwo\n"),
+        ("b_dir", "b_dir/a_file.txt", "hello\nworld\n"),
+    ] {
+        fs::create_dir_all(repo.root().join(dir)).unwrap();
+        fs::write(repo.root().join(file), body).unwrap();
+    }
     repo.stage_files(&["a_dir/z_file.txt".into(), "b_dir/a_file.txt".into()])
         .unwrap();
-    let hash_a = repo
-        .commit(&CommitOptions {
-            message: "commit nested files".into(),
-            ..Default::default()
-        })
-        .unwrap();
-
+    let commit_msg = |m: &str| CommitOptions {
+        message: m.into(),
+        ..Default::default()
+    };
+    let hash_a = repo.commit(&commit_msg("commit nested files")).unwrap();
     fs::write(repo.root().join("gamma.txt"), "gamma line\n").unwrap();
     repo.stage_files(&["gamma.txt".into()]).unwrap();
-    let hash_b = repo
-        .commit(&CommitOptions {
-            message: "commit gamma".into(),
-            ..Default::default()
-        })
-        .unwrap();
+    let hash_b = repo.commit(&commit_msg("commit gamma")).unwrap();
 
     let settings_dir = TempDir::new().unwrap();
     let settings_path = settings_dir.path().join("settings.json");
@@ -143,9 +139,9 @@ fn test_commit_double_click_race_always_loads_files_and_detached_windows_open_si
         );
     }
 
-    // Open File Compare from Commit Details -> spawns 3rd OS window side-by-side!
+    // Open File Compare from Commit Details via Enter key -> spawns 3rd OS window side-by-side!
     app.update(vcx, |a, cx| {
-        a.open_commit_file_compare(hash_a.clone(), "a_dir/z_file.txt".into(), 0, cx);
+        assert!(a.handle_commit_inspector_key("enter", cx));
     });
     draw(vcx);
     draw(vcx);
@@ -179,7 +175,10 @@ fn test_commit_double_click_race_always_loads_files_and_detached_windows_open_si
     });
 
     // Close Special View, then close Commit Details -> returns cleanly to 1 main window.
-    app.update(vcx, |a, cx| a.close_special_view(cx));
+    app.update(
+        vcx,
+        pathfinder_app::state::PathFinderApp::close_special_view,
+    );
     draw(vcx);
     draw(vcx);
     assert_eq!(vcx.update(|_, cx| cx.windows().len()), 2);

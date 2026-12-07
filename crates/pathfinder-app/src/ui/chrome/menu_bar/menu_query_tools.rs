@@ -49,7 +49,7 @@ pub(super) fn build_query_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             "q-grep",
             t("menu.query.grep"),
             format!("{mod_key}+Shift+G"),
-            Box::new(|a, w, cx| a.open_grep_search(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_grep_search),
         ),
         MenuEntry::Separator,
         item(

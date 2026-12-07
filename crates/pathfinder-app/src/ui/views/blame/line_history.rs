@@ -1,6 +1,8 @@
-use super::meta::{format_blame_date, is_uncommitted_hash};
+use super::meta::is_uncommitted_hash;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::format::{author_initials, format_compact_age};
+use crate::ui::working_tree::{PaneTabSpec, render_pane_tab_header};
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
     ClickEvent, Context, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString,
@@ -15,20 +17,21 @@ fn render_hist_row(
     id: &'static str,
     cols: [String; 4],
     colors: [Hsla; 4],
+    border: Hsla,
     on_click: Option<HistClickCb>,
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
-    let [hash, author, date, text] = cols;
+    let [hash, initials, age, text] = cols;
     let [hash_col, text_col, muted, hover] = colors;
     let mut row = div()
         .id(SharedString::from(id))
         .debug_selector(move || id.to_string())
-        .h(px(22.0))
+        .h(px(21.0))
         .w_full()
-        .px(px(10.0))
+        .px(px(8.0))
         .flex()
         .items_center()
-        .gap(px(8.0));
+        .gap(px(6.0));
     if let Some(cb) = on_click {
         row = row
             .cursor_pointer()
@@ -37,26 +40,32 @@ fn render_hist_row(
     }
     row.child(
         div()
-            .w(px(62.0))
+            .w(px(58.0))
             .flex_shrink_0()
             .text_color(hash_col)
             .child(hash),
     )
     .child(
         div()
-            .w(px(110.0))
+            .w(px(28.0))
             .flex_shrink_0()
-            .overflow_hidden()
-            .whitespace_nowrap()
+            .text_center()
             .text_color(muted)
-            .child(author),
+            .child(initials),
     )
     .child(
         div()
-            .w(px(76.0))
+            .w(px(34.0))
+            .h_full()
+            .flex()
+            .items_center()
+            .justify_end()
             .flex_shrink_0()
+            .pr(px(6.0))
+            .border_r_1()
+            .border_color(border)
             .text_color(muted)
-            .child(date),
+            .child(age),
     )
     .child(
         div()
@@ -70,8 +79,9 @@ fn render_hist_row(
     .into_any_element()
 }
 
-/// Bottom "History of current line" panel in Blame view showing the selected line's
-/// introducing commit and direct jump link to its parent revision.
+/// Bottom `History of current line` panel in Blame view matching Screenshot 185:
+/// aligned compact gutter (`<short_sha> <initials> <age> | <content>`) ending with
+/// `? ? ? <repository creation>`.
 pub(super) fn render_blame_line_history(
     path: &str,
     lines: &[BlameLine],
@@ -82,7 +92,6 @@ pub(super) fn render_blame_line_history(
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
     let bg = color_to_hsla(p.editor_bg);
-    let panel = color_to_hsla(p.panel_bg);
     let fg = color_to_hsla(p.editor_fg);
     let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
@@ -107,11 +116,12 @@ pub(super) fn render_blame_line_history(
             "blame-line-hist-cur",
             [
                 line.short_hash.clone(),
-                line.author.clone(),
-                format_blame_date(line.author_time),
+                author_initials(&line.author),
+                format_compact_age(line.author_time),
                 line.content.clone(),
             ],
             [accent, fg, muted, hover],
+            border,
             Some(Box::new(move |this, evt, cx| {
                 if !is_uncomm {
                     if evt.click_count() >= 2 {
@@ -126,7 +136,7 @@ pub(super) fn render_blame_line_history(
 
         if let Some(prev) = &line.previous_commit {
             let (prev_hash, prev_path) = (prev.clone(), path.to_string());
-            let short = &prev[..prev.len().min(7)];
+            let short = pathfinder_core::truncate_chars(prev, 7);
             let m = file_commits
                 .iter()
                 .find(|c| c.hash == *prev || c.hash.starts_with(short));
@@ -134,13 +144,15 @@ pub(super) fn render_blame_line_history(
                 "blame-line-hist-prev",
                 [
                     short.to_string(),
-                    m.map(|c| c.author_name.clone()).unwrap_or_default(),
-                    m.map(|c| format_blame_date(c.author_timestamp))
+                    m.map(|c| author_initials(&c.author_name))
+                        .unwrap_or_default(),
+                    m.map(|c| format_compact_age(c.author_timestamp))
                         .unwrap_or_default(),
                     m.map(|c| c.subject.clone())
                         .unwrap_or_else(|| cat.tf("blame.prior_rev", &[("rev", short)])),
                 ],
                 [accent, muted, muted, hover],
+                border,
                 Some(Box::new(move |this, _, cx| {
                     this.open_blame(Some(prev_path.clone()), Some(prev_hash.clone()), cx);
                 })),
@@ -156,37 +168,38 @@ pub(super) fn render_blame_line_history(
                     cat.t("blame.repo_creation").to_string(),
                 ],
                 [muted, muted, muted, hover],
+                border,
                 None,
                 cx,
             ));
         }
     }
 
+    let header = render_pane_tab_header(
+        vec![PaneTabSpec {
+            id: "blame-line-history-tab",
+            label: cat.t("blame.line_history_title").to_string(),
+            active: true,
+            on_select: None,
+            on_close: None,
+        }],
+        false,
+        None,
+        p,
+        cx,
+    );
+
     div()
         .id("blame-line-history")
         .debug_selector(|| "blame-line-history".to_string())
-        .h(px(96.0))
+        .h(px(100.0))
         .w_full()
         .flex_shrink_0()
         .border_t_1()
         .border_color(border)
         .flex()
         .flex_col()
-        .child(
-            div()
-                .h(px(24.0))
-                .w_full()
-                .px(px(10.0))
-                .flex()
-                .items_center()
-                .bg(panel)
-                .border_b_1()
-                .border_color(border)
-                .text_xs()
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                .text_color(muted)
-                .child(cat.t("blame.line_history_title").to_string()),
-        )
+        .child(header)
         .child(body)
         .into_any_element()
 }

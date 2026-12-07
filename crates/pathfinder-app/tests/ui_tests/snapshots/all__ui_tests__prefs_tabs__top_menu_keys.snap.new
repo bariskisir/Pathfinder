@@ -1,0 +1,17 @@
+---
+source: crates/pathfinder-app/tests/ui_tests/prefs_tabs.rs
+assertion_line: 112
+expression: menu_keys
+---
+[
+  "menu.repository",
+  "menu.edit",
+  "menu.view",
+  "menu.remote",
+  "menu.local",
+  "menu.branch",
+  "menu.query",
+  "menu.tools",
+  "menu.window",
+  "menu.help"
+]

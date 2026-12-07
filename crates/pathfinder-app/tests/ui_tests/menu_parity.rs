@@ -100,8 +100,25 @@ fn test_menu_bar_order_submenus_command_palette_find_object_and_prefs(cx: &mut T
     });
     click_sel(vcx, "tbcfg-show");
     app.read_with(vcx, |a, _| assert!(!a.settings.show_toolbar));
+    click_sel(vcx, "tbcfg-show");
+    // Granular Inspect (default Blame-only) and Perspectives button toggles
+    assert!(vcx.debug_bounds("tb-log").is_none());
+    assert!(vcx.debug_bounds("persp-Review").is_some());
+    click_sel(vcx, "tbcfg-btn-log");
+    assert!(vcx.debug_bounds("tb-log").is_some());
+    click_sel(vcx, "tbcfg-btn-review");
+    assert!(vcx.debug_bounds("persp-Review").is_none());
     click_sel(vcx, "tbcfg-reset");
-    app.read_with(vcx, |a, _| assert!(a.settings.show_toolbar));
+    app.read_with(vcx, |a, _| {
+        assert!(a.settings.show_toolbar);
+        assert!(a.settings.toolbar_buttons.blame);
+        assert!(!a.settings.toolbar_buttons.log);
+        assert!(!a.settings.toolbar_buttons.investigate);
+        assert!(!a.settings.toolbar_buttons.conflicts);
+        assert!(a.settings.toolbar_buttons.review);
+    });
+    assert!(vcx.debug_bounds("tb-log").is_none());
+    assert!(vcx.debug_bounds("persp-Review").is_some());
     click_sel(vcx, "tbcfg-ok");
 
     // 4. Help -> Find Command (Command Palette) live filter & execute command
@@ -134,14 +151,31 @@ fn test_menu_bar_order_submenus_command_palette_find_object_and_prefs(cx: &mut T
     assert!(vcx.debug_bounds("find-obj-list").is_some());
     click_sel(vcx, "find-obj-close");
 
-    // 6. Preferences Git Config & Low-level Properties tabs render cleanly
+    // 6. Preferences Main Window startup cards must not overflow horizontally
     app.update_in(vcx, |a, w, cx| {
-        a.open_preferences_modal(PrefsTab::LowLevel, w, cx);
+        a.open_preferences_modal(PrefsTab::Workspace, w, cx);
     });
+    vcx.run_until_parked();
     vcx.update(|w, cx| {
         w.draw(cx).clear(cx);
     });
-    assert!(vcx.debug_bounds("prefs-lowlevel-table").is_some());
+    let content_panel = vcx
+        .debug_bounds("prefs-content-panel")
+        .expect("prefs-content-panel must render");
+    for card_sel in ["pr-mode-wt", "pr-mode-wf", "pr-mode-lg"] {
+        let card = vcx
+            .debug_bounds(card_sel)
+            .unwrap_or_else(|| panic!("missing startup perspective card `{card_sel}`"));
+        assert!(
+            card.right() <= content_panel.right() + px(1.0),
+            "`{card_sel}` right edge {} overflows content panel right {}",
+            f32::from(card.right()),
+            f32::from(content_panel.right()),
+        );
+    }
+
+    // 7. Opening Git Config must NOT populate Low-level Properties or Shortcuts filters,
+    //    and both filters must remain completely independent.
     app.update_in(vcx, |a, w, cx| {
         a.open_user_git_config_modal(true, w, cx);
     });
@@ -153,4 +187,49 @@ fn test_menu_bar_order_submenus_command_palette_find_object_and_prefs(cx: &mut T
         assert_eq!(a.modal, ActiveModal::Preferences(PrefsTab::GitConfig));
     });
     assert!(vcx.debug_bounds("gcfg-tab-User").is_some());
+    app.update_in(vcx, |a, w, cx| {
+        a.modal_input_1
+            .update(cx, |s, cx| s.set_value("Jane Doe", w, cx));
+        a.modal = ActiveModal::Preferences(PrefsTab::LowLevel);
+        cx.notify();
+    });
+    vcx.update(|w, cx| {
+        w.draw(cx).clear(cx);
+    });
+    assert!(vcx.debug_bounds("prefs-lowlevel-table").is_some());
+    app.read_with(vcx, |a, cx| {
+        assert_eq!(a.prefs_low_level_filter_input.read(cx).value().as_str(), "");
+        assert_eq!(a.prefs_shortcuts_filter_input.read(cx).value().as_str(), "");
+    });
+    app.update_in(vcx, |a, w, cx| {
+        a.prefs_low_level_filter_input
+            .update(cx, |s, cx| s.set_value("diff", w, cx));
+        a.modal = ActiveModal::Preferences(PrefsTab::Shortcuts);
+        cx.notify();
+    });
+    vcx.update(|w, cx| {
+        w.draw(cx).clear(cx);
+    });
+    app.read_with(vcx, |a, cx| {
+        assert_eq!(
+            a.prefs_low_level_filter_input.read(cx).value().as_str(),
+            "diff"
+        );
+        assert_eq!(a.prefs_shortcuts_filter_input.read(cx).value().as_str(), "");
+    });
+    app.update_in(vcx, |a, w, cx| {
+        a.prefs_shortcuts_filter_input
+            .update(cx, |s, cx| s.set_value("commit", w, cx));
+        cx.notify();
+    });
+    app.read_with(vcx, |a, cx| {
+        assert_eq!(
+            a.prefs_low_level_filter_input.read(cx).value().as_str(),
+            "diff"
+        );
+        assert_eq!(
+            a.prefs_shortcuts_filter_input.read(cx).value().as_str(),
+            "commit"
+        );
+    });
 }

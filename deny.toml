@@ -1,0 +1,59 @@
+[graph]
+all-features = false
+no-default-features = false
+
+[output]
+feature-depth = 1
+
+[advisories]
+ignore = [
+    # Reviewed 2026-12-07. Every exception documents ID, dependency path, reachability, removal condition, and review date.
+    { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 is marked unmaintained; pulled in via gpui-pre 0.3.14, pathfinder-git, and pathfinder-app for UTC/local timestamp formatting (no vulnerability); remove when gpui-pre and workspace crates migrate to jiff/time (reviewed 2026-12-07)" },
+]
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.8
+exceptions = [
+    # OSI-approved Zero-Clause BSD transitive UI enum helper used by gpui-component.
+    { allow = ["0BSD"], crate = "enum-iterator@2.3.0" },
+    { allow = ["0BSD"], crate = "enum-iterator-derive@1.5.0" },
+]
+
+[licenses.private]
+ignore = false
+registries = []
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+deny = [
+    { crate = "async-trait", wrappers = [
+        "zbus",
+    ], reason = "first-party traits must use native async trait methods with explicit Send bounds" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+required-git-spec = "rev"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

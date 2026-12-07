@@ -142,8 +142,7 @@ pub fn build_lines_patch(
 
     let mut out = build_file_header(file_diff, treat_as_new, treat_as_deleted);
     out.push_str(&format!(
-        "@@ -{},{} +{},{} @@\n",
-        old_start, old_count, new_start, new_count
+        "@@ -{old_start},{old_count} +{new_start},{new_count} @@\n"
     ));
     for l in body_lines {
         out.push_str(&l);

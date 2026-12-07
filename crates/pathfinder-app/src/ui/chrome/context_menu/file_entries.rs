@@ -86,7 +86,7 @@ pub(super) fn build_file_entries(
             "f-idx",
             t("menu.local.index_editor"),
             false,
-            Box::new(|a, w, cx| a.open_index_editor(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_index_editor),
         ),
     ]);
     if any_conflict {

@@ -1,8 +1,11 @@
-use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde::Serialize;
+use std::path::Path;
+use std::path::PathBuf;
 use std::process::Command;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ExternalTool {
     pub name: String,
     pub command: String,

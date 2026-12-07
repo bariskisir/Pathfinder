@@ -33,7 +33,18 @@ fn install_native_menus(cx: &mut App) {
     ]);
 }
 
+fn init_tracing() {
+    use tracing_subscriber::EnvFilter;
+    let filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("info,pathfinder=info"));
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_target(true)
+        .try_init();
+}
+
 fn main() {
+    init_tracing();
     // Clean up any `.old` executable left over from a previous cross-platform auto-update.
     pathfinder_updater::cleanup_old_binary();
 
@@ -61,9 +72,9 @@ fn main() {
 
             let settings_clone = settings.clone();
             let settings_path_clone = settings_path.clone();
-            let initial_repo_clone = initial_repo.clone();
+            let initial_repo_clone = initial_repo;
 
-            gpui_kit::open_window(options, cx, move |window, cx| {
+            if let Err(err) = gpui_kit::open_window(options, cx, move |window, cx| {
                 cx.new(|cx| {
                     let mut app = PathFinderApp::new(
                         settings_clone,
@@ -75,7 +86,9 @@ fn main() {
                     app.set_detached_detail_windows(true);
                     app
                 })
-            })
-            .expect("failed to open Pathfinder main window");
+            }) {
+                tracing::error!(error = %err, "failed to open Pathfinder main window");
+                cx.quit();
+            }
         });
 }

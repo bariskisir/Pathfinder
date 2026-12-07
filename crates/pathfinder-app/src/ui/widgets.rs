@@ -108,7 +108,7 @@ pub fn primary_btn(
     let dbg_id = id_shared.to_string();
     div()
         .id(id_shared)
-        .debug_selector(move || dbg_id.clone())
+        .debug_selector(move || dbg_id)
         .px(px(12.0))
         .py(px(5.0))
         .rounded(px(4.0))
@@ -136,7 +136,7 @@ pub fn secondary_btn(
     let dbg_id = id_shared.to_string();
     div()
         .id(id_shared)
-        .debug_selector(move || dbg_id.clone())
+        .debug_selector(move || dbg_id)
         .px(px(10.0))
         .py(px(5.0))
         .rounded(px(4.0))

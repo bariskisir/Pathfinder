@@ -73,11 +73,15 @@ pub(super) fn render_split_diff_panel(
         pending_scroll,
         cx,
     );
-    div()
+    let ruler = render_diff_mini_ruler(fd, p);
+    let viewport = div()
         .id(SharedString::from(format!("{vlist_id}-wrap")))
+        .debug_selector(move || format!("{vlist_id}-wrap"))
         .relative()
         .flex_1()
-        .w_full()
+        .min_w(gpui_kit::px(0.0))
+        .min_h(gpui_kit::px(0.0))
+        .h_full()
         .overflow_hidden()
         .bg(bg)
         .when(is_changes_pane, |el| {
@@ -91,6 +95,86 @@ pub(super) fn render_split_diff_panel(
         })
         .child(split_view)
         .vertical_scrollbar(&scroll_handle)
-        .horizontal_scrollbar(&scroll_handle)
+        .horizontal_scrollbar(&scroll_handle);
+
+    div()
+        .flex_1()
+        .min_h(gpui_kit::px(0.0))
+        .size_full()
+        .flex()
+        .flex_row()
+        .overflow_hidden()
+        .child(viewport)
+        .child(ruler)
         .into_any_element()
+}
+
+/// Renders a slim right-edge hunk overview strip highlighting additions, deletions, and edits.
+fn render_diff_mini_ruler(fd: &FileDiff, p: &PathFinderPalette) -> impl IntoElement + use<> {
+    use pathfinder_git::DiffLineKind;
+    let total: usize = fd.hunks.iter().map(|h| h.lines.len().max(1)).sum();
+    let total_f = (total.max(1)) as f32;
+    let bg = color_to_hsla(p.panel_bg);
+    let border = color_to_hsla(p.border);
+    let add_c = color_to_hsla(p.gutter_added);
+    let del_c = color_to_hsla(p.gutter_deleted);
+    let mod_c = color_to_hsla(p.git_modified);
+
+    let mut strip = div()
+        .w(gpui_kit::px(7.0))
+        .h_full()
+        .flex_shrink_0()
+        .bg(bg)
+        .border_l_1()
+        .border_color(border)
+        .relative()
+        .overflow_hidden();
+
+    let mut line_cursor = 0usize;
+    for hunk in &fd.hunks {
+        let mut i = 0;
+        while i < hunk.lines.len() {
+            let k = hunk.lines[i].kind;
+            if matches!(k, DiffLineKind::Addition | DiffLineKind::Deletion) {
+                let start = line_cursor + i;
+                let (mut has_add, mut has_del) = (false, false);
+                while i < hunk.lines.len()
+                    && matches!(
+                        hunk.lines[i].kind,
+                        DiffLineKind::Addition | DiffLineKind::Deletion
+                    )
+                {
+                    if hunk.lines[i].kind == DiffLineKind::Addition {
+                        has_add = true;
+                    } else {
+                        has_del = true;
+                    }
+                    i += 1;
+                }
+                let span = (line_cursor + i).saturating_sub(start).max(1);
+                let top_frac = (start as f32 / total_f).clamp(0.0, 0.98);
+                let h_frac = (span as f32 / total_f).clamp(0.015, 1.0 - top_frac);
+                let color = match (has_add, has_del) {
+                    (true, true) => mod_c,
+                    (true, false) => add_c,
+                    _ => del_c,
+                };
+                strip = strip.child(
+                    div()
+                        .absolute()
+                        .left(gpui_kit::px(1.0))
+                        .right(gpui_kit::px(1.0))
+                        .top(gpui_kit::relative(top_frac))
+                        .h(gpui_kit::relative(h_frac))
+                        .min_h(gpui_kit::px(3.0))
+                        .rounded(gpui_kit::px(1.0))
+                        .bg(color),
+                );
+            } else {
+                i += 1;
+            }
+        }
+        line_cursor += hunk.lines.len().max(1);
+    }
+    strip
 }

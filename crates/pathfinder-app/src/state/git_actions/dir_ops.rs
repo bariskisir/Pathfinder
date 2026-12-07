@@ -73,7 +73,7 @@ impl PathFinderApp {
                 RepoOperationState::Rebasing { .. } => repo.rebase_continue(),
                 RepoOperationState::CherryPicking => repo.cherry_pick_continue(),
                 RepoOperationState::Reverting => repo.revert_continue(),
-                _ => Ok(()),
+                RepoOperationState::Bisecting | RepoOperationState::Normal => Ok(()),
             },
             cx,
         );

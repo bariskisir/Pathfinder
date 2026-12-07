@@ -38,7 +38,7 @@ fn parse_blame_porcelain(raw: &str) -> Vec<BlameLine> {
         let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
         if let Some(code) = line.strip_prefix('\t') {
             let meta = cache.get(&current_hash).cloned().unwrap_or_default();
-            let short_hash = current_hash[..current_hash.len().min(7)].to_string();
+            let short_hash = pathfinder_core::truncate_chars(&current_hash, 7).to_string();
             lines_out.push(BlameLine {
                 lineno: current_lineno,
                 commit_hash: current_hash.clone(),

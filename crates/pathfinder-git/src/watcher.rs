@@ -1,12 +1,29 @@
-use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
-use std::path::{Component, Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver};
-use std::time::{Duration, Instant};
+//! Debounced cross-platform filesystem watcher for Git repositories.
+//!
+//! Filters noisy build/dependency directories and `.git/objects`/`logs`/`*.lock` churn while
+//! surfacing source edits and Git ref/index mutations without blocking the UI thread.
 
+use crate::error::GitResult;
+use notify::Config;
+use notify::Event;
+use notify::RecommendedWatcher;
+use notify::RecursiveMode;
+use notify::Watcher;
+use std::path::Component;
+use std::path::Path;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
+use std::sync::mpsc;
+use std::sync::mpsc::Receiver;
+use std::time::Duration;
+use std::time::Instant;
+
+/// Event emitted when a watched repository experiences a relevant filesystem mutation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WatchSignal {
+    /// Repository at the given root path should refresh its status.
     RepoChanged(PathBuf),
 }
 
@@ -20,7 +37,8 @@ pub struct RepoWatcher {
 }
 
 impl RepoWatcher {
-    pub fn watch(repo_root: impl Into<PathBuf>, debounce: Duration) -> notify::Result<Self> {
+    /// Starts watching `repo_root` recursively with the specified debounce window.
+    pub fn watch(repo_root: impl Into<PathBuf>, debounce: Duration) -> GitResult<Self> {
         let root = repo_root.into();
         let root_for_cb = root.clone();
         let (tx, rx) = mpsc::sync_channel(1);
@@ -76,6 +94,14 @@ impl RepoWatcher {
         changed
     }
 
+    /// Blocks until the next relevant filesystem change arrives (or returns `None` on channel close).
+    pub fn recv_changed(&self) -> Option<WatchSignal> {
+        let sig = self.rx.recv().ok()?;
+        self.dirty.store(false, Ordering::Release);
+        Some(sig)
+    }
+
+    /// Waits up to `timeout` for the next relevant filesystem change.
     pub fn recv_timeout(&self, timeout: Duration) -> Option<WatchSignal> {
         let sig = self.rx.recv_timeout(timeout).ok()?;
         self.dirty.store(false, Ordering::Release);

@@ -8,15 +8,17 @@ fn clean_win(path: &Path) -> String {
     raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_string()
 }
 
-/// Opens a file with the OS default associated application.
+/// Opens a file with the OS default associated application without shell interpolation.
 pub fn open_file_default(path: &Path) -> std::io::Result<()> {
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let clean = clean_win(path);
-        Command::new("cmd.exe")
-            .args(["/C", "start", "", &clean])
+        // Invoke ShellExecute directly via rundll32 rather than `cmd.exe /C start` so
+        // `&`, `|`, `^`, and `%VAR%` characters in file paths are never interpreted by cmd.exe.
+        Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", &clean])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()?;
         Ok(())

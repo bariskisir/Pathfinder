@@ -25,8 +25,10 @@ pub fn compute_commit_graph(commits: Vec<CommitEntry>) -> Vec<GraphRow> {
             })
             .collect();
 
-        let (column, color_idx, collapsing_lanes) = if let Some(&primary) = matching_cols.first() {
-            let color = lanes[primary].as_ref().unwrap().1;
+        let (column, color_idx, collapsing_lanes) = if let Some(&primary) = matching_cols.first()
+            && let Some((_, color)) = lanes[primary].as_ref()
+        {
+            let color = *color;
             let mut collapsing = Vec::new();
             for &extra_col in &matching_cols[1..] {
                 if let Some((_, c)) = lanes[extra_col].take() {

@@ -2,11 +2,10 @@ mod list_rows;
 mod local_row;
 mod ref_check;
 mod rows;
-mod tab_bar;
 
-use crate::state::{ActiveModal, BranchesTab, FocusedPane, PathFinderApp};
+use crate::state::{ActiveModal, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::working_tree::pane_header_with_slot;
+use crate::ui::working_tree::{PaneTabSpec, render_pane_tab_header};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement;
@@ -16,14 +15,12 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use list_rows::build_branch_rows;
+use pathfinder_core::Perspective;
 use std::rc::Rc;
-use tab_bar::render_branches_tab_bar;
 
-/// Virtualized Left Pane: tabbed `Local` | `Remote` | `Tags` view (`Local` open by default).
-/// Uses cached O(1) per-frame filtered rows stored on `RepoTabState`.
-/// - Single-click selects a branch/tag row.
-/// - Double-click checks out / switches to that branch or tag.
-/// - Right-click opens full Local Branch / Remote Branch / Tag context menu.
+/// Virtualized Left Pane: Collapsible Tree (`Local Branches`, configured remotes with URLs,
+/// and `Tags` collapsed by default). In `Perspective::LogGraph`, every ref carries a
+/// filter checkbox plus a top `HEAD` node matching the desktop reference layout.
 pub fn render_branches_pane(
     app: &mut PathFinderApp,
     _window: &mut Window,
@@ -44,32 +41,28 @@ pub fn render_branches_pane(
         .value()
         .trim()
         .to_lowercase();
+    let include_head = app.perspective == Perspective::LogGraph;
 
-    let (active_tab, rows_rc, row_sizes, tab_counts, scroll_handle) = match app.active_tab_mut() {
+    let (rows_rc, row_sizes, scroll_handle) = match app.active_tab_mut() {
         Some(t) => {
-            let active = t.branches_tab;
-            let (rows, sizes, counts) = t.get_filtered_branches(&filter, &cat);
-            (
-                active,
-                rows,
-                sizes,
-                counts,
-                t.branches_scroll_handle.clone(),
-            )
+            let (rows, sizes, _counts) = t.get_filtered_branches(&filter, include_head, &cat);
+            (rows, sizes, t.branches_scroll_handle.clone())
         }
         None => (
-            BranchesTab::Local,
             Rc::new(Vec::new()),
             Rc::new(Vec::new()),
-            (0, 0, 0),
             VirtualListScrollHandle::new(),
         ),
     };
 
     let add_btn = div()
         .id("branches-add-btn")
-        .px(px(4.0))
+        .w(px(20.0))
+        .h(px(20.0))
         .rounded(px(3.0))
+        .flex()
+        .items_center()
+        .justify_center()
         .cursor_pointer()
         .hover(move |s| s.bg(hover))
         .on_click(cx.listener(|this, _, w, cx| {
@@ -89,8 +82,29 @@ pub fn render_branches_pane(
         )
         .into_any_element();
 
-    let empty_lbl = cat.t("branches.empty").to_string();
+    let focused = app.focused_pane == FocusedPane::Branches;
+    let header = render_pane_tab_header(
+        vec![PaneTabSpec {
+            id: "pane-tab-branches",
+            label: title,
+            active: true,
+            on_select: Some(Box::new(|a, cx| {
+                a.focused_pane = FocusedPane::Branches;
+                cx.notify();
+            })),
+            on_close: Some(Box::new(|a, cx| {
+                a.settings.pane_visibility.branches = false;
+                a.persist_settings();
+                cx.notify();
+            })),
+        }],
+        focused,
+        Some(add_btn),
+        &p,
+        cx,
+    );
 
+    let empty_lbl = cat.t("branches.empty").to_string();
     let body: gpui_kit::AnyElement = if rows_rc.is_empty() {
         div()
             .flex_1()
@@ -102,7 +116,7 @@ pub fn render_branches_pane(
             .into_any_element()
     } else {
         let vlist = v_virtual_list(
-            cx.entity().clone(),
+            cx.entity(),
             "branches-vlist",
             row_sizes,
             move |this, range, _window, cx| build_branch_rows(this, range, &rows_rc, cx),
@@ -131,10 +145,7 @@ pub fn render_branches_pane(
         .flex()
         .flex_col()
         .bg(bg)
-        .child(pane_header_with_slot(title, &p, Some(add_btn)))
-        .child(render_branches_tab_bar(
-            active_tab, tab_counts, &p, &cat, cx,
-        ))
+        .child(header)
         .child(
             div()
                 .px(px(6.0))

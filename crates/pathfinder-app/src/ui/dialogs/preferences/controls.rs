@@ -1,10 +1,34 @@
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_core::PathFinderPalette;
+
+/// Section header with crisp bold label and trailing horizontal divider rule (Screenshots 132–166).
+pub(super) fn pref_section_heading(
+    title: String,
+    p: &PathFinderPalette,
+) -> impl IntoElement + use<> {
+    let fg = color_to_hsla(p.tab_active_fg);
+    let border = color_to_hsla(p.border);
+    div()
+        .w_full()
+        .pt(px(4.0))
+        .flex()
+        .items_center()
+        .gap(px(8.0))
+        .child(
+            div()
+                .text_xs()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(fg)
+                .whitespace_nowrap()
+                .child(title),
+        )
+        .child(div().flex_1().h(px(1.0)).bg(border))
+}
 
 pub(super) fn pref_pill(
     id: impl Into<SharedString>,
@@ -13,7 +37,7 @@ pub(super) fn pref_pill(
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
     on_tap: crate::ui::widgets::AppActionFn,
-) -> gpui_kit::AnyElement {
+) -> AnyElement {
     let accent = color_to_hsla(p.accent_blue);
     let accent_fg = color_to_hsla(p.accent_blue_fg);
     let sidebar_bg = color_to_hsla(p.sidebar_bg);
@@ -54,4 +78,45 @@ pub(super) fn pref_chk_row(
         .text_color(fg)
         .on_click(cx.listener(move |this, _, w, cx| on_tap(this, w, cx)))
         .child(format!("{} {label}", if on { "☑" } else { "☐" }))
+}
+
+pub(super) fn pref_radio_row(
+    id: &'static str,
+    label: String,
+    selected: bool,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+    on_tap: crate::ui::widgets::AppActionFn,
+) -> impl IntoElement + use<> {
+    let fg = color_to_hsla(p.editor_fg);
+    let accent = color_to_hsla(p.accent_blue);
+    let border = color_to_hsla(p.input_border);
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .py(px(2.0))
+        .cursor_pointer()
+        .flex()
+        .items_center()
+        .gap(px(6.0))
+        .text_xs()
+        .text_color(fg)
+        .on_click(cx.listener(move |this, _, w, cx| on_tap(this, w, cx)))
+        .child(
+            div()
+                .w(px(12.0))
+                .h(px(12.0))
+                .rounded(px(6.0))
+                .border_1()
+                .border_color(if selected { accent } else { border })
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(if selected {
+                    div().w(px(6.0)).h(px(6.0)).rounded(px(3.0)).bg(accent)
+                } else {
+                    div()
+                }),
+        )
+        .child(label)
 }

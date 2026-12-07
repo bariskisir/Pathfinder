@@ -17,7 +17,7 @@ impl BranchHeadInfo {
         if let Some(name) = &self.head_name {
             name.clone()
         } else if let Some(oid) = &self.oid {
-            let short = &oid[..oid.len().min(7)];
+            let short = pathfinder_core::truncate_chars(oid, 7);
             format!("HEAD ({short})")
         } else {
             "(unborn)".to_string()

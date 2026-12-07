@@ -58,7 +58,7 @@ pub(super) fn render_blame_lines(
     });
 
     let lines_vlist = v_virtual_list(
-        cx.entity().clone(),
+        cx.entity(),
         "blame-lines-vlist",
         l_sizes,
         move |this, range, _window, cx| {
@@ -100,31 +100,38 @@ pub(super) fn render_blame_lines(
     .track_scroll(&lines_scroll_handle);
 
     let lines_header = div()
-        .h(px(26.0))
+        .h(px(22.0))
         .w_full()
         .pl(px(8.0))
         .pr(px(14.0))
         .flex()
         .items_center()
-        .gap(px(8.0))
-        .bg(color_to_hsla(p.widget_bg))
+        .gap(px(6.0))
+        .bg(color_to_hsla(p.sidebar_bg))
         .border_b_1()
         .border_color(border)
         .text_xs()
         .font_weight(gpui_kit::FontWeight::SEMIBOLD)
         .text_color(muted)
-        .child(div().w(px(62.0)).flex_shrink_0().child(col_commit))
-        .child(div().w(px(116.0)).flex_shrink_0().child(col_author))
+        .child(div().w(px(58.0)).flex_shrink_0().child(col_commit))
         .child(
             div()
-                .w(px(76.0))
+                .w(px(28.0))
+                .flex_shrink_0()
+                .text_center()
+                .child(col_author.chars().take(2).collect::<String>()),
+        )
+        .child(
+            div()
+                .w(px(34.0))
                 .flex_shrink_0()
                 .pr(px(6.0))
                 .border_r_1()
                 .border_color(border)
-                .child(col_date),
+                .text_right()
+                .child(col_date.chars().take(3).collect::<String>()),
         )
-        .child(div().w(px(40.0)).flex_shrink_0().text_right().child("#"))
+        .child(div().w(px(38.0)).flex_shrink_0().text_right().child("#"))
         .child(
             div()
                 .flex_1()

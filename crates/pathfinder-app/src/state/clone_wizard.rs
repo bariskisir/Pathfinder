@@ -8,12 +8,12 @@ impl PathFinderApp {
     pub fn open_clone_wizard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let default_parent = self
             .active_tab()
-            .and_then(|t| t.repo.root().parent().map(|p| p.to_path_buf()))
+            .and_then(|t| t.repo.root().parent().map(std::path::Path::to_path_buf))
             .or_else(|| {
                 self.settings
                     .recent_repos
                     .first()
-                    .and_then(|r| r.path.parent().map(|p| p.to_path_buf()))
+                    .and_then(|r| r.path.parent().map(std::path::Path::to_path_buf))
             })
             .or_else(|| std::env::current_dir().ok())
             .map(|p| p.to_string_lossy().into_owned())

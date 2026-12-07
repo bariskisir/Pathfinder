@@ -4,7 +4,7 @@ mod repo_row;
 
 use crate::state::{FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::working_tree::pane_header_with_slot;
+use crate::ui::working_tree::{PaneTabSpec, render_pane_tab_header};
 use dir_rows::push_active_dir_rows;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
@@ -174,6 +174,28 @@ pub fn render_repositories_pane(
 
     list = list.children(rows);
 
+    let focused = app.focused_pane == FocusedPane::Repositories;
+    let header = render_pane_tab_header(
+        vec![PaneTabSpec {
+            id: "pane-tab-repos",
+            label: title,
+            active: true,
+            on_select: Some(Box::new(|a, cx| {
+                a.focused_pane = FocusedPane::Repositories;
+                cx.notify();
+            })),
+            on_close: Some(Box::new(|a, cx| {
+                a.settings.pane_visibility.repositories = false;
+                a.persist_settings();
+                cx.notify();
+            })),
+        }],
+        focused,
+        Some(header_actions),
+        &p,
+        cx,
+    );
+
     div()
         .debug_selector(|| "pane-repositories".to_string())
         .size_full()
@@ -182,7 +204,7 @@ pub fn render_repositories_pane(
         .bg(bg)
         .border_b_1()
         .border_color(color_to_hsla(p.border))
-        .child(pane_header_with_slot(title, &p, Some(header_actions)))
+        .child(header)
         .child(
             div()
                 .id("repos-scroll-wrap")

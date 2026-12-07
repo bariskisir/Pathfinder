@@ -146,13 +146,21 @@ fn test_large_repo_status_options_directory_tree_fast_and_tracked_files() {
     let snap = repo.status_with_options(false, false).unwrap();
     assert!(snap.entries.iter().any(|e| e.path == "src/a.rs"));
     assert!(
-        !snap.entries.iter().any(|e| e.is_ignored()),
+        !snap
+            .entries
+            .iter()
+            .any(pathfinder_git::FileStatusEntry::is_ignored),
         "status_with_options(false, false) must NOT include ignored entries"
     );
 
     // With include_ignored = true, ignored entries appear
     let with_ign = repo.status_with_options(false, true).unwrap();
-    assert!(with_ign.entries.iter().any(|e| e.is_ignored()));
+    assert!(
+        with_ign
+            .entries
+            .iter()
+            .any(pathfinder_git::FileStatusEntry::is_ignored)
+    );
 
     // directory_tree_fast builds O(changed) tree without filesystem walk
     let tree = repo.directory_tree_fast(&snap);

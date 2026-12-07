@@ -88,4 +88,30 @@ fn test_history_editing_edit_message_author_squash_and_push_upto() {
         remote_head, target_sha,
         "push_up_to_commit must push exact target commit, not HEAD"
     );
+
+    // 6. Multi-commit squash: contiguous middle range (leaving latest commit intact on top)
+    let c6 = write_and_commit(&repo, "f6.txt", "six\n", "commit six");
+    let c7 = write_and_commit(&repo, "f7.txt", "seven\n", "commit seven");
+    let _c8 = write_and_commit(&repo, "f8.txt", "eight\n", "commit eight");
+    let combined = repo.combined_messages_for_commits(&[c7.clone(), c6.clone()]);
+    assert_eq!(combined, "commit six\n\ncommit seven");
+    repo.squash_selected_commits(&[c7, c6], "squashed six and seven")
+        .unwrap();
+    let log_mid = repo.log(&LogQuery::default()).unwrap();
+    assert_eq!(log_mid.len(), 5);
+    assert_eq!(log_mid[0].subject, "commit eight");
+    assert_eq!(log_mid[1].subject, "squashed six and seven");
+    assert!(repo.root().join("f6.txt").exists());
+    assert!(repo.root().join("f7.txt").exists());
+    assert!(repo.root().join("f8.txt").exists());
+
+    // 7. Non-contiguous Ctrl-selected commits squash (`log_mid[1]` + new `c9`, keeping `commit eight`)
+    let c9 = write_and_commit(&repo, "f9.txt", "nine\n", "commit nine");
+    repo.squash_selected_commits(&[c9, log_mid[1].hash.clone()], "squashed six seven nine")
+        .unwrap();
+    let log_non_contig = repo.log(&LogQuery::default()).unwrap();
+    assert_eq!(log_non_contig.len(), 5);
+    assert_eq!(log_non_contig[0].subject, "commit eight");
+    assert_eq!(log_non_contig[1].subject, "squashed six seven nine");
+    assert!(repo.root().join("f9.txt").exists());
 }

@@ -1,24 +1,30 @@
 mod appearance;
 mod appearance_scale;
 mod appearance_theme;
+mod commands;
+mod commands_pull_push;
+mod commands_subpages;
 mod controls;
-mod diff_tab;
-mod git_pull_push;
-mod git_tab;
+mod diff_conflict_tools;
+mod editors;
+mod external_tools;
+mod git_config;
 mod low_level;
 mod low_level_props;
-mod tools_tab;
-mod updates_shortcuts;
-mod workspace_filters;
-mod workspace_tab;
+mod main_window;
+mod main_window_filters;
+mod proxy;
+mod shortcuts;
+mod tree;
+mod updates;
 
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::dialogs::palette_dialogs::render_global_config_panel;
+use crate::ui::widgets::{primary_btn, secondary_btn};
 use gpui_kit::component::scroll::Scrollbar;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, point, px,
+    Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_core::PathFinderPalette;
 
@@ -29,77 +35,31 @@ pub fn render(
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let cat = app.catalog.clone();
-    let t = |k: &str| cat.t(k).to_string();
-
-    let fg = color_to_hsla(p.editor_fg);
+    let fg = color_to_hsla(p.tab_active_fg);
+    let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
-    let accent = color_to_hsla(p.accent_blue);
-    let accent_fg = color_to_hsla(p.accent_blue_fg);
 
-    let tabs = [
-        (PrefsTab::Appearance, t("prefs.tab_appearance")),
-        (PrefsTab::Git, t("prefs.tab_git")),
-        (PrefsTab::GitConfig, t("prefs.tab_git_config")),
-        (PrefsTab::Diff, t("prefs.tab_diff")),
-        (PrefsTab::Workspace, t("prefs.tab_workspace")),
-        (PrefsTab::Updates, t("prefs.tab_updates")),
-        (PrefsTab::ExternalTools, t("prefs.tab_tools")),
-        (PrefsTab::Shortcuts, t("prefs.tab_shortcuts")),
-        (PrefsTab::LowLevel, t("prefs.tab_low_level")),
-    ];
-
-    let mut nav = div()
-        .w(px(180.0))
-        .pr(px(10.0))
-        .border_r_1()
-        .border_color(border)
-        .flex()
-        .flex_col()
-        .gap(px(4.0));
-
-    for (tab_kind, label) in tabs {
-        let on = tab_kind == active_tab;
-        let tab_id = format!("ptab-{:?}", tab_kind);
-        let tab_dbg = tab_id.clone();
-        nav = nav.child(
-            div()
-                .id(SharedString::from(tab_id))
-                .debug_selector(move || tab_dbg.clone())
-                .px(px(8.0))
-                .py(px(6.0))
-                .rounded(px(4.0))
-                .cursor_pointer()
-                .text_xs()
-                .bg(if on {
-                    accent
-                } else {
-                    gpui_kit::transparent_black()
-                })
-                .text_color(if on { accent_fg } else { fg })
-                .on_click(cx.listener(move |this, _, w, cx| {
-                    this.prefs_scroll_handle.set_offset(point(px(0.0), px(0.0)));
-                    if tab_kind == PrefsTab::GitConfig {
-                        this.open_user_git_config_modal(true, w, cx);
-                    } else {
-                        this.modal = ActiveModal::Preferences(tab_kind);
-                        cx.notify();
-                    }
-                }))
-                .child(label),
-        );
-    }
+    let nav = tree::render_prefs_tree(app, active_tab, p, &cat, cx);
+    let page_title = tree::prefs_page_title(active_tab, &cat);
 
     let content: gpui_kit::AnyElement = match active_tab {
+        PrefsTab::Workspace => main_window::render(app, p, cx),
+        PrefsTab::Git => commands::render(app, p, cx),
+        PrefsTab::StandardWindow => commands_subpages::render_standard_window(app, p, cx),
+        PrefsTab::LogWorkingTree => commands_subpages::render_log_wt(app, p, cx),
+        PrefsTab::LogOptions => commands_subpages::render_log_options(app, p, cx),
+        PrefsTab::BackgroundCommands => commands_subpages::render_background_commands(app, p, cx),
+        PrefsTab::GitExecutable => commands_subpages::render_git_executable(app, p, cx),
+        PrefsTab::GitConfig => git_config::render(app, p, cx),
+        PrefsTab::Authentication => commands_subpages::render_authentication(app, p),
         PrefsTab::Appearance => appearance::render(app, p, cx),
-        PrefsTab::Git => git_tab::render(app, p, cx),
-        PrefsTab::GitConfig => {
-            render_global_config_panel(app, &app.global_config_entries, p, false, cx)
-        }
-        PrefsTab::Diff => diff_tab::render(app, p, cx),
-        PrefsTab::Workspace => workspace_tab::render(app, p, cx),
-        PrefsTab::Updates => updates_shortcuts::render_updates(app, p, cx),
-        PrefsTab::ExternalTools => tools_tab::render(app, p, cx),
-        PrefsTab::Shortcuts => updates_shortcuts::render_shortcuts(p),
+        PrefsTab::Diff => editors::render(app, p, cx),
+        PrefsTab::Shortcuts => shortcuts::render(app, p, cx),
+        PrefsTab::ExternalTools => external_tools::render(app, p, cx),
+        PrefsTab::DiffTools => diff_conflict_tools::render_diff_tools(app, p, cx),
+        PrefsTab::ConflictSolvers => diff_conflict_tools::render_conflict_solvers(app, p, cx),
+        PrefsTab::Proxy => proxy::render(app, p, cx),
+        PrefsTab::Updates => updates::render(app, p, cx),
         PrefsTab::LowLevel => low_level::render(app, p, cx),
     };
 
@@ -107,44 +67,126 @@ pub fn render(
 
     div()
         .w_full()
-        .h(px(440.0))
+        .h(px(520.0))
         .flex()
-        .gap(px(14.0))
-        .child(nav)
+        .flex_col()
+        .gap(px(10.0))
         .child(
             div()
-                .id("prefs-scroll-wrapper")
-                .debug_selector(|| "prefs-scroll-wrapper".to_string())
                 .flex_1()
-                .min_w_0()
-                .h_full()
+                .min_h(px(0.0))
+                .w_full()
                 .flex()
-                .flex_row()
-                .gap(px(6.0))
+                .gap(px(14.0))
+                .child(nav)
                 .child(
                     div()
-                        .id(SharedString::from(format!("prefs-content-{active_tab:?}")))
-                        .debug_selector(|| "prefs-content-panel".to_string())
                         .flex_1()
                         .min_w_0()
                         .h_full()
-                        .overflow_y_scroll()
-                        .track_scroll(&scroll_handle)
-                        .child(div().w_full().flex_none().flex().flex_col().child(content)),
+                        .flex()
+                        .flex_col()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .pb(px(6.0))
+                                .border_b_1()
+                                .border_color(border)
+                                .text_sm()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(fg)
+                                .child(page_title),
+                        )
+                        .child(
+                            div()
+                                .id("prefs-scroll-wrapper")
+                                .debug_selector(|| "prefs-scroll-wrapper".to_string())
+                                .flex_1()
+                                .min_h(px(0.0))
+                                .min_w_0()
+                                .flex()
+                                .flex_row()
+                                .gap(px(6.0))
+                                .child(
+                                    div()
+                                        .id(SharedString::from(format!(
+                                            "prefs-content-{active_tab:?}"
+                                        )))
+                                        .debug_selector(|| "prefs-content-panel".to_string())
+                                        .flex_1()
+                                        .min_w_0()
+                                        .h_full()
+                                        .overflow_y_scroll()
+                                        .track_scroll(&scroll_handle)
+                                        .child(
+                                            div()
+                                                .w_full()
+                                                .flex_none()
+                                                .flex()
+                                                .flex_col()
+                                                .child(content),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .id("prefs-scrollbar-lane")
+                                        .debug_selector(|| "prefs-scrollbar-lane".to_string())
+                                        .w(px(16.0))
+                                        .h_full()
+                                        .flex_shrink_0()
+                                        .relative()
+                                        .child(
+                                            Scrollbar::vertical(&scroll_handle)
+                                                .id(SharedString::from(format!(
+                                                    "prefs-sb-{active_tab:?}"
+                                                )))
+                                                .viewport_from_layout(),
+                                        ),
+                                ),
+                        ),
+                ),
+        )
+        .child(
+            div()
+                .w_full()
+                .pt(px(8.0))
+                .border_t_1()
+                .border_color(border)
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(cat.t("prefs.restart_note").to_string()),
                 )
                 .child(
                     div()
-                        .id("prefs-scrollbar-lane")
-                        .debug_selector(|| "prefs-scrollbar-lane".to_string())
-                        .w(px(16.0))
-                        .h_full()
-                        .flex_shrink_0()
-                        .relative()
-                        .child(
-                            Scrollbar::vertical(&scroll_handle)
-                                .id(SharedString::from(format!("prefs-sb-{active_tab:?}")))
-                                .viewport_from_layout(),
-                        ),
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .child(primary_btn(
+                            "prefs-ok-btn",
+                            cat.t("common.ok").to_string(),
+                            p,
+                            cx,
+                            Box::new(|a, _, cx| {
+                                a.persist_settings();
+                                a.modal = ActiveModal::None;
+                                cx.notify();
+                            }),
+                        ))
+                        .child(secondary_btn(
+                            "prefs-cancel-btn",
+                            cat.t("common.cancel").to_string(),
+                            p,
+                            cx,
+                            Box::new(|a, _, cx| {
+                                a.modal = ActiveModal::None;
+                                cx.notify();
+                            }),
+                        )),
                 ),
         )
 }

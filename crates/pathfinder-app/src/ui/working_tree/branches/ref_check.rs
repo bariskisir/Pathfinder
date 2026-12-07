@@ -21,7 +21,7 @@ pub(super) fn render_ref_checkbox(
     let dbg = id.clone();
     div()
         .id(SharedString::from(id))
-        .debug_selector(move || dbg.clone())
+        .debug_selector(move || dbg)
         .w(rems(0.8125))
         .h(rems(0.8125))
         .flex_shrink_0()

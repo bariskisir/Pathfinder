@@ -1,4 +1,4 @@
-use crate::common::{click_selector, create_temp_git_repo, draw_frame, launch_app};
+use super::common::{click_selector, create_temp_git_repo, draw_frame, launch_app};
 use gpui_kit::TestAppContext;
 use pathfinder_app::state::ActiveSpecialView;
 use pathfinder_git::CommitOptions;
@@ -47,6 +47,12 @@ fn test_toolbar_special_view_buttons_toggle_and_highlight_active(cx: &mut TestAp
 
     let (_sdir, app_entity, vcx) = launch_app(cx, repo_dir.path().to_path_buf());
 
+    // Inspect toolbar shows only Blame by default; Log, Search, and Conflicts are opt-in.
+    assert!(vcx.debug_bounds("tb-blame").is_some());
+    assert!(vcx.debug_bounds("tb-log").is_none());
+    assert!(vcx.debug_bounds("tb-investigate").is_none());
+    assert!(vcx.debug_bounds("tb-conflicts").is_none());
+
     // Initially none of the toolbar view toggles are active.
     assert!(vcx.debug_bounds("tb-blame-active").is_none());
     assert!(vcx.debug_bounds("tb-conflicts-active").is_none());
@@ -72,7 +78,15 @@ fn test_toolbar_special_view_buttons_toggle_and_highlight_active(cx: &mut TestAp
     });
     assert!(vcx.debug_bounds("tb-blame-active").is_none());
 
-    // 2. Conflicts: 1st click opens Conflict Solver & highlights active, 2nd click closes.
+    // 2. Enable Conflicts button via granular toolbar configuration, then verify toggle behavior.
+    app_entity.update(vcx, |app, cx| {
+        app.settings.toolbar_buttons.conflicts = true;
+        cx.notify();
+    });
+    draw_frame(vcx);
+    assert!(vcx.debug_bounds("tb-conflicts").is_some());
+
+    // Conflicts: 1st click opens Conflict Solver & highlights active, 2nd click closes.
     click_selector(vcx, "tb-conflicts");
     app_entity.read_with(vcx, |app, _| {
         assert!(matches!(

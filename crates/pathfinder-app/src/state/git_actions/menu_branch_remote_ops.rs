@@ -55,4 +55,59 @@ impl PathFinderApp {
             cx,
         );
     }
+
+    /// Performs a `--ff-only` merge of an explicit branch or commit reference.
+    pub fn fast_forward_merge_ref(&mut self, target_ref: String, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        let busy = self.tf("busy.merging", &[("branch", &target_ref)]);
+        let ok = self.tf("toast.merged_branch", &[("branch", &target_ref)]);
+        self.run_async_git_op(
+            busy,
+            ok,
+            move |repo| repo.merge(&target_ref, MergeMode::FastForwardOnly, false),
+            cx,
+        );
+    }
+
+    /// Copies a commit's subject into the commit message box and opens the Commit dialog.
+    pub fn use_commit_message_for_commit(
+        &mut self,
+        message: String,
+        window: &mut gpui_kit::Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.commit_message_input
+            .update(cx, |s, cx| s.set_value(message, window, cx));
+        self.open_commit_dialog(cx);
+    }
+
+    /// Opens a repository-relative file with the OS default application.
+    pub fn open_repo_file_default(&mut self, rel_path: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = self.active_tab() {
+            let full = tab.repo.root().join(rel_path);
+            if let Err(e) = pathfinder_core::open_file_default(&full) {
+                self.notify_toast(ToastKind::Error, e.to_string(), cx);
+            }
+        }
+    }
+
+    /// Opens a repository-relative file in the user's configured code editor.
+    pub fn open_repo_file_in_editor(&mut self, rel_path: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = self.active_tab() {
+            let full = tab.repo.root().join(rel_path);
+            if let Err(e) = pathfinder_core::open_in_editor(&full) {
+                self.notify_toast(ToastKind::Error, e.to_string(), cx);
+            }
+        }
+    }
+
+    /// Reveals a repository-relative file in the host file manager.
+    pub fn reveal_repo_file_in_explorer(&mut self, rel_path: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = self.active_tab() {
+            let full = tab.repo.root().join(rel_path);
+            if let Err(e) = pathfinder_core::reveal_in_file_manager(&full) {
+                self.notify_toast(ToastKind::Error, e.to_string(), cx);
+            }
+        }
+    }
 }

@@ -111,11 +111,11 @@ impl PathFinderApp {
 
     pub fn open_repo_bookmark(&mut self, path: &Path, cx: &mut Context<Self>) {
         if let Err(e) = self.open_repository_path(path.to_path_buf(), cx) {
-            self.notify_toast(ToastKind::Error, e, cx);
+            self.notify_toast(ToastKind::Error, e.to_string(), cx);
         }
     }
 
     pub fn select_commit_in_active_tab(&mut self, hash: String, cx: &mut Context<Self>) {
-        self.select_commit_async(hash, cx);
+        self.select_commit_single(hash, cx);
     }
 }

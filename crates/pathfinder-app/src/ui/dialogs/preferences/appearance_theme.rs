@@ -1,11 +1,10 @@
-use super::controls::pref_pill;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px,
 };
-use pathfinder_core::{PathFinderPalette, Perspective, ThemePreference};
+use pathfinder_core::{PathFinderPalette, ThemePreference};
 
 pub(super) fn render_theme_cards(
     app: &PathFinderApp,
@@ -47,7 +46,7 @@ pub(super) fn render_theme_cards(
 
         cards = cards.child(
             div()
-                .id(SharedString::from(format!("pref-theme-{:?}", pref)))
+                .id(SharedString::from(format!("pref-theme-{pref:?}")))
                 .flex_1()
                 .p(px(8.0))
                 .rounded(px(6.0))
@@ -130,34 +129,4 @@ pub(super) fn render_language_grid(
         );
     }
     lang_grid
-}
-
-pub(super) fn render_default_perspective(
-    app: &PathFinderApp,
-    p: &PathFinderPalette,
-    cx: &mut Context<PathFinderApp>,
-) -> impl IntoElement + use<> {
-    let cat = app.catalog.clone();
-    let def_persp = app.settings.default_perspective;
-    let mut row = div().flex().flex_wrap().gap(px(6.0));
-    for (id, persp) in [
-        ("pr-dp-wt", Perspective::WorkingTree),
-        ("pr-dp-rev", Perspective::Review),
-        ("pr-dp-wf", Perspective::Workflow),
-        ("pr-dp-lg", Perspective::LogGraph),
-    ] {
-        row = row.child(pref_pill(
-            id,
-            cat.t(persp.i18n_key()).to_string(),
-            def_persp == persp,
-            p,
-            cx,
-            Box::new(move |a, _, cx| {
-                a.settings.default_perspective = persp;
-                a.persist_settings();
-                cx.notify();
-            }),
-        ));
-    }
-    row
 }

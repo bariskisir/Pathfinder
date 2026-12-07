@@ -7,17 +7,28 @@ authors.workspace = true
 repository.workspace = true
 description = "Cross-platform GitHub Releases auto-updater with SHA-256 verification for Pathfinder"
 
+[lib]
+name = "pathfinder_updater"
+path = "src/lib.rs"
+doctest = false
+
 [dependencies]
-pathfinder-core.workspace = true
-serde.workspace = true
-thiserror.workspace = true
-semver.workspace = true
-sha2.workspace = true
-ureq.workspace = true
-zip.workspace = true
-flate2.workspace = true
-tar.workspace = true
+flate2 = { workspace = true }
+pathfinder-core = { workspace = true }
+semver = { workspace = true }
+serde = { workspace = true, features = ["derive", "std"] }
+sha2 = { workspace = true }
+tar = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+ureq = { workspace = true, features = ["json", "rustls"] }
+zip = { workspace = true, features = ["deflate"] }
 
 [dev-dependencies]
-serde_json.workspace = true
-tempfile.workspace = true
+insta = { workspace = true, features = ["json"] }
+pretty_assertions = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

@@ -85,8 +85,9 @@ impl Element for SplitDiffViewport {
             f32::from(bounds.size.height).max(40.0),
         );
         let cols = estimate_split_cols(vw, show_ln, self.cfg.line_no_w, DIFF_GUTTER_WIDTH);
+        let gid = global_id?;
         let doc = cached_split_doc(
-            global_id.unwrap(),
+            gid,
             &self.file_diff,
             self.cfg.is_wt,
             &self.selected_lines,

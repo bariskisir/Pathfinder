@@ -115,7 +115,7 @@ pub(crate) fn render_side_line_cell(
 
     let mut cell = div()
         .id(SharedString::from(row_key.clone()))
-        .debug_selector(move || row_key.clone())
+        .debug_selector(move || row_key)
         .absolute()
         .top(px(top_px))
         .left(px(0.0))

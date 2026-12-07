@@ -19,22 +19,91 @@ pathfinder-core = { path = "crates/pathfinder-core" }
 pathfinder-git = { path = "crates/pathfinder-git" }
 pathfinder-updater = { path = "crates/pathfinder-updater" }
 
-gpui-kit = { version = "0.11.0", default-features = false, features = ["component", "assets", "syntect"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0.154"
-thiserror = "2"
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "process", "sync", "time", "io-util"] }
-chrono = { version = "0.4.45", features = ["serde"] }
-similar = { version = "3.2.1", features = ["inline"] }
-notify = "9.0.0"
-directories = "6.0.0"
+anyhow = "1.0"
+chrono = { version = "0.4.45", default-features = false }
 dark-light = "3.0.0"
-rfd = "0.18.0"
-parking_lot = "0.13.0"
-semver = "1.0.28"
-sha2 = "0.11.2"
-ureq = { version = "3.5.2", features = ["json"] }
-zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+directories = "6.0.0"
 flate2 = "1.1.11"
+gpui-kit = { version = "0.11.0", default-features = false }
+insta = { version = "1.43", default-features = false }
+notify = "9.0.0"
+parking_lot = "0.13.0"
+pretty_assertions = "1.4"
+regex = { version = "1.13.2", default-features = false }
+rfd = "0.18.0"
+schemars = { version = "1.2.3", default-features = false }
+semver = "1.0.28"
+serde = { version = "1.0", default-features = false }
+serde_ignored = "0.1"
+serde_json = "1.0.154"
+sha2 = "0.11.2"
+similar = { version = "3.2.1", default-features = false }
 tar = "0.4.46"
 tempfile = "3.27.0"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false }
+ureq = { version = "3.5.2", default-features = false }
+winresource = "0.1"
+zip = { version = "9.9.0", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = "warn"
+
+[workspace.lints.clippy]
+await_holding_invalid_type = "deny"
+await_holding_lock = "deny"
+dbg_macro = "deny"
+disallowed_methods = "deny"
+expect_used = "deny"
+identity_op = "deny"
+manual_clamp = "deny"
+manual_filter = "deny"
+manual_find = "deny"
+manual_flatten = "deny"
+manual_map = "deny"
+manual_memcpy = "deny"
+manual_non_exhaustive = "deny"
+manual_ok_or = "deny"
+manual_range_contains = "deny"
+manual_retain = "deny"
+manual_strip = "deny"
+manual_try_fold = "deny"
+manual_unwrap_or = "deny"
+needless_borrow = "deny"
+needless_borrowed_reference = "deny"
+needless_collect = "deny"
+needless_late_init = "deny"
+needless_option_as_deref = "deny"
+needless_question_mark = "deny"
+needless_update = "deny"
+redundant_clone = "deny"
+redundant_closure = "deny"
+redundant_closure_for_method_calls = "deny"
+redundant_static_lifetimes = "deny"
+todo = "deny"
+trivially_copy_pass_by_ref = "deny"
+unimplemented = "deny"
+uninlined_format_args = "deny"
+unnecessary_filter_map = "deny"
+unnecessary_lazy_evaluations = "deny"
+unnecessary_sort_by = "deny"
+unnecessary_to_owned = "deny"
+unwrap_used = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+debug = "line-tables-only"
+split-debuginfo = "off"
+strip = false
+codegen-units = 4
+
+[profile.profiling]
+inherits = "release"
+debug = "full"
+lto = false
+strip = false

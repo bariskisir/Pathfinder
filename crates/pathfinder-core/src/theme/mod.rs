@@ -9,10 +9,12 @@ mod tests;
 pub use color::ColorRgba;
 pub use palette::PathFinderPalette;
 
-use serde::{Deserialize, Serialize};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde::Serialize;
 
 /// User-selected theme mode persisted in settings. Defaults to `System`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ThemePreference {
     #[default]

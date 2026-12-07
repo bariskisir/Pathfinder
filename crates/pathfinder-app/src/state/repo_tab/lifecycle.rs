@@ -140,6 +140,11 @@ impl RepoTabState {
         self.journal_loading_more = false;
     }
 
+    pub fn is_commit_selected(&self, hash: &str) -> bool {
+        self.selected_commit_hashes.iter().any(|h| h == hash)
+            || self.selected_commit_hash.as_deref() == Some(hash)
+    }
+
     pub fn apply_commit_detail(&mut self, detail: CommitDetailSnapshot) {
         self.selected_commit_hash = Some(detail.hash);
         self.loading_commit_hash = None;

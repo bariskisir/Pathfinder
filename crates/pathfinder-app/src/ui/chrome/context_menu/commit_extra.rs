@@ -92,10 +92,17 @@ pub(super) fn append_tail_entries(
     let h_cmp = hash.clone();
     let h_arc = hash.clone();
     let h_sha = hash;
+    let s_use = subject.clone();
     let s_msg = subject;
 
     out.extend([
         CtxEntry::Separator,
+        citem(
+            "cm-use-msg",
+            t("ctx.commit.use_message"),
+            false,
+            Box::new(move |a, w, cx| a.use_commit_message_for_commit(s_use.clone(), w, cx)),
+        ),
         citem(
             "cm-nt",
             t("ctx.commit.edit_note"),

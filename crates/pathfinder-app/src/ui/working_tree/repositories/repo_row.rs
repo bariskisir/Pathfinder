@@ -121,6 +121,8 @@ pub(super) fn render_repo_row(
                 )
                 .child(
                     Icon::new(if is_active {
+                        IconName::FolderGit2
+                    } else if is_open {
                         IconName::FolderOpen
                     } else {
                         IconName::Folder
@@ -128,8 +130,10 @@ pub(super) fn render_repo_row(
                     .size(px(13.0))
                     .text_color(if is_selected {
                         sel_fg
-                    } else if is_open {
+                    } else if is_active {
                         accent
+                    } else if is_open {
+                        color_to_hsla(p.git_modified)
                     } else {
                         muted
                     }),
@@ -151,32 +155,30 @@ pub(super) fn render_repo_row(
                             .text_color(if is_selected { sel_fg } else { muted })
                             .overflow_hidden()
                             .whitespace_nowrap()
-                            .child(format!("[{br}]")),
+                            .child(format!("({br})")),
                     )
                     .when(dirty > 0, |e2| {
                         e2.child(
                             div()
                                 .text_color(if is_selected { sel_fg } else { mod_fg })
-                                .child(format!("{dirty}")),
+                                .child(format!("*{dirty}")),
                         )
                     })
                 }),
         )
-        .child(
-            div()
-                .id(SharedString::from(format!("repo-fav-{idx}")))
-                .px(px(3.0))
-                .text_color(if repo.favorite {
-                    color_to_hsla(p.warning_fg)
-                } else {
-                    muted
-                })
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.stop_propagation();
-                    this.settings.toggle_favorite(&path_star);
-                    this.persist_settings();
-                    cx.notify();
-                }))
-                .child(if repo.favorite { "★" } else { "☆" }),
-        )
+        .when(repo.favorite, |el| {
+            el.child(
+                div()
+                    .id(SharedString::from(format!("repo-fav-{idx}")))
+                    .px(px(2.0))
+                    .text_color(color_to_hsla(p.warning_fg))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.settings.toggle_favorite(&path_star);
+                        this.persist_settings();
+                        cx.notify();
+                    }))
+                    .child("★"),
+            )
+        })
 }

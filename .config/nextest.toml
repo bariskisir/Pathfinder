@@ -1,0 +1,30 @@
+[profile.default]
+slow-timeout = { period = "30s", terminate-after = 2 }
+retries = 0
+
+[profile.local]
+inherits = "default"
+
+[test-groups.gpui_ui_heavy]
+max-threads = 2
+
+[test-groups.git_subprocess_heavy]
+max-threads = 4
+
+[test-groups.live_remote]
+max-threads = 1
+
+[[profile.default.overrides]]
+filter = 'package(pathfinder-git) & kind(test)'
+test-group = 'git_subprocess_heavy'
+slow-timeout = { period = "60s", terminate-after = 2 }
+
+[[profile.default.overrides]]
+filter = 'package(pathfinder-app) & kind(test)'
+test-group = 'gpui_ui_heavy'
+slow-timeout = { period = "60s", terminate-after = 2 }
+
+[[profile.default.overrides]]
+filter = 'test(live_remote) | test(live_bitbucket) | test(force_push_live)'
+test-group = 'live_remote'
+slow-timeout = { period = "90s", terminate-after = 2 }

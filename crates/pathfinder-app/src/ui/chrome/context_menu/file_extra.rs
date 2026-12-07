@@ -13,7 +13,16 @@ pub(super) fn append_file_extra_entries(
 
     let p_ign = path.clone();
     let p_hist = path.clone();
-    let p_blm = path;
+    let p_blm = path.clone();
+    let p_open = path.clone();
+    let p_edit = path.clone();
+    let p_dir = path
+        .rsplit_once('/')
+        .map(|(dir, _)| dir.to_string())
+        .unwrap_or_default();
+    let p_name = path
+        .rsplit_once('/')
+        .map_or_else(|| path.clone(), |(_, name)| name.to_string());
     let p_rel = selected_paths.clone();
     let p_full = selected_paths;
 
@@ -30,6 +39,12 @@ pub(super) fn append_file_extra_entries(
                 t("menu.query.blame"),
                 false,
                 Box::new(move |a, _, cx| a.open_blame(Some(p_blm.clone()), None, cx)),
+            ),
+            citem(
+                "f-grep",
+                t("menu.query.grep"),
+                false,
+                Box::new(PathFinderApp::open_grep_search),
             ),
             CtxEntry::Separator,
         ]);
@@ -90,6 +105,35 @@ pub(super) fn append_file_extra_entries(
         ),
         CtxEntry::Separator,
         citem(
+            "f-open",
+            t("ctx.file.open_default"),
+            false,
+            Box::new(move |a, _, cx| a.open_repo_file_default(&p_open, cx)),
+        ),
+        citem(
+            "f-edit",
+            t("menu.local.edit_file"),
+            false,
+            Box::new(move |a, _, cx| a.open_repo_file_in_editor(&p_edit, cx)),
+        ),
+        citem(
+            "f-exp",
+            t("menu.repo.explorer"),
+            false,
+            Box::new(|a, _, cx| a.open_in_explorer(cx)),
+        ),
+        CtxEntry::Separator,
+        citem(
+            "f-cname",
+            t("menu.edit.copy_name"),
+            false,
+            Box::new(move |a, _, cx| {
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(p_name.clone()));
+                let msg = a.tf("toast.copied", &[("value", &p_name)]);
+                a.notify_toast(ToastKind::Info, msg, cx);
+            }),
+        ),
+        citem(
             "f-crel",
             t("menu.edit.copy_rel"),
             false,
@@ -117,11 +161,32 @@ pub(super) fn append_file_extra_entries(
                 }
             }),
         ),
+        CtxEntry::Separator,
         citem(
-            "f-exp",
-            t("menu.repo.explorer"),
+            "f-sel-dir",
+            t("menu.edit.select_directory"),
             false,
-            Box::new(|a, _, cx| a.open_in_explorer(cx)),
+            Box::new(move |a, _, cx| {
+                if let Some(tab) = a.active_tab_mut() {
+                    tab.selected_dir = if p_dir.is_empty() {
+                        None
+                    } else {
+                        Some(p_dir.clone())
+                    };
+                }
+                cx.notify();
+            }),
+        ),
+        citem(
+            "f-sel-root",
+            t("menu.edit.select_repo_root"),
+            false,
+            Box::new(|a, _, cx| {
+                if let Some(tab) = a.active_tab_mut() {
+                    tab.selected_dir = None;
+                }
+                cx.notify();
+            }),
         ),
     ]);
 }

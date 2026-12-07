@@ -64,7 +64,7 @@ fn test_branches_tags_and_bare_remote_fetch_pull_push_sync() {
         &bare_dir.path().to_string_lossy(),
         clone_b_parent.path().join("repo-b"),
         &CloneOptions::default(),
-        runner.clone(),
+        runner,
     )
     .unwrap();
     repo_b.config_set_local("user.name", "Bob").unwrap();
@@ -115,6 +115,20 @@ fn test_branches_tags_and_bare_remote_fetch_pull_push_sync() {
             .any(|b| b.name == "feat/renamed")
     );
     repo_b.delete_branch("feat/renamed", false).unwrap();
+
+    // Unpushed/unmerged local branch: safe `-d` fails, force `-D` succeeds cleanly.
+    repo_b.create_branch("feat/unpushed", None, true).unwrap();
+    write_and_commit(&repo_b, "unpushed.txt", "wip\n", "unpushed work");
+    repo_b.checkout("main").unwrap();
+    assert!(repo_b.delete_branch("feat/unpushed", false).is_err());
+    repo_b.delete_branch("feat/unpushed", true).unwrap();
+    assert!(
+        !repo_b
+            .list_branches()
+            .unwrap()
+            .iter()
+            .any(|b| b.name == "feat/unpushed")
+    );
 
     repo_b
         .add_remote("mirror", &bare_dir.path().to_string_lossy())

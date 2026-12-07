@@ -42,7 +42,7 @@ impl PathFinderApp {
                     .entries
                     .iter()
                     .find(|e| &e.path == p)
-                    .is_some_and(|e| e.is_untracked());
+                    .is_some_and(pathfinder_git::FileStatusEntry::is_untracked);
                 (!is_untracked).then(|| p.clone())
             })
         });

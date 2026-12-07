@@ -63,7 +63,7 @@ impl PathFinderApp {
         cx: &mut Context<Self>,
     ) {
         let h = hash.to_string();
-        let short = h[..h.len().min(7)].to_string();
+        let short = pathfinder_core::truncate_chars(&h, 7).to_string();
         let busy = self.tf("busy.cherry_picking", &[("hash", &short)]);
         let ok = self.tf("toast.cherry_picked", &[("hash", &short)]);
         self.run_async_git_op(
@@ -85,7 +85,7 @@ impl PathFinderApp {
         cx: &mut Context<Self>,
     ) {
         let h = hash.to_string();
-        let short = h[..h.len().min(7)].to_string();
+        let short = pathfinder_core::truncate_chars(&h, 7).to_string();
         let busy = self.tf("busy.reverting", &[("hash", &short)]);
         let ok = self.tf("toast.reverted", &[("hash", &short)]);
         self.run_async_git_op(busy, ok, move |repo| repo.revert_commit(&h, no_commit), cx);

@@ -1,0 +1,17 @@
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true
+large-error-threshold = 256
+
+await-holding-invalid-types = [
+    "parking_lot::lock_api::MutexGuard",
+    "parking_lot::lock_api::RwLockReadGuard",
+    "parking_lot::lock_api::RwLockWriteGuard",
+    "tokio::sync::MutexGuard",
+    "tokio::sync::RwLockReadGuard",
+    "tokio::sync::RwLockWriteGuard",
+]
+
+disallowed-methods = [
+    { path = "std::env::set_var", reason = "Do not mutate process environment; inject configuration instead." },
+    { path = "std::env::remove_var", reason = "Do not mutate process environment; inject configuration instead." },
+]

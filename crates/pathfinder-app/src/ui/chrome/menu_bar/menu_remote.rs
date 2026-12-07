@@ -108,13 +108,13 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "remote-add",
             t("menu.remote.add"),
             "",
-            Box::new(|a, w, cx| a.open_manage_remotes_modal(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_manage_remotes_modal),
         ),
         item(
             "remote-manage",
             t("menu.remote.manage"),
             "",
-            Box::new(|a, w, cx| a.open_manage_remotes_modal(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_manage_remotes_modal),
         ),
         MenuEntry::Separator,
         submodule_submenu(app),
@@ -139,7 +139,7 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "remote-props",
             t("menu.remote.properties"),
             "",
-            Box::new(|a, w, cx| a.open_manage_remotes_modal(w, cx)),
+            Box::new(crate::state::PathFinderApp::open_manage_remotes_modal),
         ),
     ]
 }

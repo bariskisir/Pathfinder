@@ -1,17 +1,16 @@
 mod header;
 mod rows;
 
-use crate::state::{FileSortColumn, PathFinderApp};
+use crate::state::{FileSortColumn, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::working_tree::pane_header_with_slot;
+use crate::ui::working_tree::{PaneTabSpec, render_pane_tab_header};
 use gpui_kit::component::VirtualListScrollHandle;
-use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    Window, div, px,
-};
+use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div};
 use std::rc::Rc;
 
-/// Center Top Pane: Virtualized, Sortable Files Table with filter toggles.
+/// Right Top Pane: Virtualized, Sortable `Files` Table (`Name | State | Relative Directory`)
+/// with a single combined header bar holding hidden-file count, `File Filter`, `.*` regex toggle,
+/// and 9 underlined icon-only filter toggles matching the desktop reference layout.
 pub fn render_files_pane(
     app: &mut PathFinderApp,
     _window: &mut Window,
@@ -22,59 +21,65 @@ pub fn render_files_pane(
     let t = |k: &str| cat.t(k).to_string();
 
     let bg = color_to_hsla(p.editor_bg);
-    let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
 
     let search = app.file_filter_input.read(cx).value().to_string();
     let ff = app.settings.file_filters.clone();
+    let use_regex = app.settings.file_filter_regex;
+    let match_mode = app.settings.filename_match_mode;
 
-    let (files_rc, row_sizes, sort_col, sort_asc, files_scroll_handle) = match app.active_tab_mut()
-    {
-        Some(tab) => {
-            let (files_rc, row_sizes) = tab.get_filtered_files(&ff, &search);
-            (
-                files_rc,
-                row_sizes,
-                tab.file_sort,
-                tab.file_sort_asc,
-                tab.files_scroll_handle.clone(),
-            )
-        }
-        None => (
-            Rc::new(Vec::new()),
-            Rc::new(Vec::new()),
-            FileSortColumn::Directory,
-            true,
-            VirtualListScrollHandle::new(),
-        ),
-    };
+    let (files_rc, row_sizes, total_entries, sort_col, sort_asc, files_scroll_handle) =
+        match app.active_tab_mut() {
+            Some(tab) => {
+                let total = tab.status.entries.len();
+                let (files_rc, row_sizes) =
+                    tab.get_filtered_files_ext(&ff, &search, use_regex, match_mode);
+                (
+                    files_rc,
+                    row_sizes,
+                    total,
+                    tab.file_sort,
+                    tab.file_sort_asc,
+                    tab.files_scroll_handle.clone(),
+                )
+            }
+            None => (
+                Rc::new(Vec::new()),
+                Rc::new(Vec::new()),
+                0,
+                FileSortColumn::Directory,
+                true,
+                VirtualListScrollHandle::new(),
+            ),
+        };
 
-    let file_count = files_rc.len();
-    let filter_bar = header::render_filter_bar(app, &ff, &p, &cat, cx);
+    let hidden_count = total_entries.saturating_sub(files_rc.len());
+    let right_controls =
+        header::render_header_controls(app, &ff, use_regex, hidden_count, &p, &cat, cx);
     let col_header = header::render_col_header(sort_col, sort_asc, &p, &cat, cx);
     let rows_body = rows::render_files_body(files_rc, row_sizes, files_scroll_handle, &p, &cat, cx);
 
-    let hdr_actions = div()
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .child(
-            div()
-                .id("files-stage-all")
-                .cursor_pointer()
-                .text_color(color_to_hsla(p.git_added))
-                .on_click(cx.listener(|this, _, _, cx| this.stage_all(cx)))
-                .child(t("files.stage_all")),
-        )
-        .child(
-            div()
-                .id("files-unstage-all")
-                .cursor_pointer()
-                .text_color(muted)
-                .on_click(cx.listener(|this, _, _, cx| this.unstage_all(cx)))
-                .child(t("files.unstage_all")),
-        )
-        .into_any_element();
+    let focused = app.focused_pane == FocusedPane::Files;
+    let header_bar = render_pane_tab_header(
+        vec![PaneTabSpec {
+            id: "pane-tab-files",
+            label: t("pane.files"),
+            active: true,
+            on_select: Some(Box::new(|a, cx| {
+                a.focused_pane = FocusedPane::Files;
+                cx.notify();
+            })),
+            on_close: Some(Box::new(|a, cx| {
+                a.settings.pane_visibility.files = false;
+                a.persist_settings();
+                cx.notify();
+            })),
+        }],
+        focused,
+        Some(right_controls),
+        &p,
+        cx,
+    );
 
     div()
         .debug_selector(|| "pane-files".to_string())
@@ -84,12 +89,7 @@ pub fn render_files_pane(
         .bg(bg)
         .border_b_1()
         .border_color(border)
-        .child(pane_header_with_slot(
-            format!("{} ({})", t("pane.files"), file_count),
-            &p,
-            Some(hdr_actions),
-        ))
-        .child(filter_bar)
+        .child(header_bar)
         .child(col_header)
         .child(rows_body)
 }
@@ -105,7 +105,7 @@ pub(super) fn handle_file_row_click(
     w: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) {
-    this.focus_pane(crate::state::FocusedPane::Files, w, cx);
+    this.focus_pane(FocusedPane::Files, w, cx);
     let mods = evt.modifiers();
     let (shift, ctrl) = (mods.shift, mods.control || mods.platform);
     if shift {

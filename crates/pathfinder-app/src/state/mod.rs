@@ -4,12 +4,11 @@ mod async_ops;
 mod clone_wizard;
 mod clone_wizard_exec;
 mod commit_modals;
+mod commit_selection;
+mod commit_selection_events;
+mod commit_squash_modal;
 mod git_actions;
-mod keyboard_activate;
-mod keyboard_nav;
-mod keyboard_nav_graph;
-mod keyboard_nav_special;
-mod keyboard_nav_views;
+mod keyboard;
 mod launchers;
 mod launchers_ext;
 mod prefs_remotes;
@@ -27,9 +26,10 @@ mod window_bounds;
 
 pub use async_ops::AsyncSuccessCallback;
 pub use repo_tab::{
-    BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT,
-    FILE_ROW_HEIGHT, JOURNAL_PAGE_SIZE, JOURNAL_ROW_HEIGHT, LOG_PAGE_INITIAL, LOG_PAGE_SIZE,
-    LOG_PAGE_STEP, LOG_ROW_HEIGHT, RepoTabState, WORKFLOW_ROW_HEIGHT, WORKFLOW_WT_ROW_HEIGHT,
+    BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, BranchSectionKind, DIFF_HUNK_HEIGHT,
+    DIFF_LINE_HEIGHT, FILE_ROW_HEIGHT, JOURNAL_PAGE_SIZE, JOURNAL_ROW_HEIGHT, LOG_PAGE_INITIAL,
+    LOG_PAGE_SIZE, LOG_PAGE_STEP, LOG_ROW_HEIGHT, RepoTabState, WORKFLOW_ROW_HEIGHT,
+    WORKFLOW_WT_ROW_HEIGHT,
 };
 pub use types::{
     ActiveModal, ActiveSpecialView, BlameHighlightMode, BranchesTab, CloneStep, CloneWizardState,
@@ -121,6 +121,7 @@ pub struct PathFinderApp {
     pub conflict_solver_scroll_handle: VirtualListScrollHandle,
     pub hovered_gutter_block: Option<HoveredGutterBlock>,
     pub prefs_scroll_handle: gpui_kit::ScrollHandle,
+    pub prefs_tree_scroll_handle: gpui_kit::ScrollHandle,
     pub error_dialog_scroll_handle: gpui_kit::ScrollHandle,
     pub commit_inspector_files_scroll: gpui_kit::ScrollHandle,
     pub log_commit_files_scroll: gpui_kit::ScrollHandle,
@@ -141,6 +142,15 @@ pub struct PathFinderApp {
     pub pref_git_name_input: Entity<InputState>,
     pub pref_git_email_input: Entity<InputState>,
     pub pref_git_path_input: Entity<InputState>,
+    pub prefs_search_input: Entity<InputState>,
+    pub prefs_low_level_filter_input: Entity<InputState>,
+    pub prefs_low_level_value_input: Entity<InputState>,
+    pub prefs_low_level_selected_key: Option<String>,
+    pub prefs_shortcuts_filter_input: Entity<InputState>,
+    pub prefs_shortcuts_assign_input: Entity<InputState>,
+    pub prefs_collapsed_groups: std::collections::HashSet<&'static str>,
+    pub prefs_editor_tab: u8,
+    pub prefs_selected_shortcut_idx: Option<usize>,
     pub code_editor_input: Entity<TextareaState>,
     pub file_compare_line_input: Entity<InputState>,
     pub file_compare_editing_line: Option<usize>,
@@ -149,6 +159,7 @@ pub struct PathFinderApp {
     pub commit_inspector_change_idx: usize,
     pub(crate) return_commit_inspector: Option<(String, usize)>,
     pub(crate) detail_windows: crate::ui::DetailWindowsState,
+    pub(crate) watcher_task: Option<gpui_kit::Task<()>>,
 
     pub(super) _subscriptions: Vec<Subscription>,
 }

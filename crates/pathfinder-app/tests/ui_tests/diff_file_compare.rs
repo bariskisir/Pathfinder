@@ -68,18 +68,44 @@ fn test_default_changes_split_compact_wrap_sidebars_and_file_compare_2pane(
     let left_bounds = cx
         .debug_bounds("pane-repositories")
         .expect("pane-repositories must render");
-    let right_bounds = cx
+    let files_bounds = cx
+        .debug_bounds("pane-files")
+        .expect("pane-files must render");
+    let changes_bounds = cx
+        .debug_bounds("pane-changes")
+        .expect("pane-changes must render");
+    let journal_bounds = cx
         .debug_bounds("pane-journal")
         .expect("pane-journal must render");
     let left_w = f32::from(left_bounds.size.width);
-    let right_w = f32::from(right_bounds.size.width);
+    let journal_w = f32::from(journal_bounds.size.width);
     assert!(
-        (165.0..=195.0).contains(&left_w),
-        "Default left Repositories pane width must start at compact minimum ~170px, got {left_w}"
+        (165.0..=210.0).contains(&left_w),
+        "Default left Repositories pane width must sit in compact sidebar range, got {left_w}"
     );
     assert!(
-        (185.0..=215.0).contains(&right_w),
-        "Default right History pane width must start at compact minimum ~190px, got {right_w}"
+        (185.0..=225.0).contains(&journal_w),
+        "Default right Journal pane width must sit in compact sidebar range, got {journal_w}"
+    );
+    assert!(
+        f32::from(journal_bounds.origin.x) >= f32::from(files_bounds.right()) - 2.0,
+        "Working Tree layout must place Journal & Stashes on the right of Files"
+    );
+    assert!(
+        f32::from(changes_bounds.origin.y) >= f32::from(journal_bounds.bottom()) - 2.0,
+        "Working Tree layout must place full-width Changes below half-height Journal"
+    );
+    assert!(
+        f32::from(changes_bounds.right()) >= f32::from(journal_bounds.right()) - 2.0,
+        "Working Tree Changes pane must span across the space beneath Journal"
+    );
+    let diff_wrap = cx
+        .debug_bounds("changes-diff-vlist-wrap")
+        .expect("changes-diff-vlist-wrap must render");
+    assert!(
+        f32::from(diff_wrap.size.height) >= 80.0,
+        "Changes diff viewport must fill available pane height, got {}",
+        f32::from(diff_wrap.size.height)
     );
 
     // 2. Click `diff-compact-btn` -> Full File context (1 merged hunk with all 40 lines), then back to Compact!
@@ -134,10 +160,19 @@ fn test_default_changes_split_compact_wrap_sidebars_and_file_compare_2pane(
     cx.run_until_parked();
     assert!(app_entity.read_with(cx, |app, _| app.settings.diff_word_wrap));
 
-    // 4. Verify Preferences -> Diff toggles (`pr-split`, `pr-compact`, `pr-wrap`, `pr-ln`)
+    // 4. Verify Preferences -> Built-in Text Editors -> Behavior toggles (`pr-split`, `pr-compact`, `pr-wrap`, `pr-ln`)
     app_entity.update_in(cx, |app, window, cx| {
         app.open_preferences_modal(PrefsTab::Diff, window, cx);
     });
+    cx.update(|window, cx| {
+        window.draw(cx).clear(cx);
+    });
+    let beh_tab = cx
+        .debug_bounds("pr-ed-tab-behavior")
+        .expect("pr-ed-tab-behavior tab must render");
+    cx.simulate_mouse_move(beh_tab.center(), None, Default::default());
+    cx.simulate_click(beh_tab.center(), Default::default());
+    cx.run_until_parked();
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
     });
