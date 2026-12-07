@@ -137,9 +137,37 @@ impl PathFinderApp {
         }
     }
 
-    pub fn quit_app(&mut self, window: &Window, cx: &mut Context<Self>) {
+    /// Requests application exit, prompting with `ActiveModal::ExitConfirm` when
+    /// `AppSettings::confirm_before_exit` is enabled.
+    pub fn request_exit(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.confirmed_exit || !self.settings.confirm_before_exit {
+            self.confirm_and_quit_app(window, cx);
+            return;
+        }
+        self.open_menu = None;
+        self.open_toolbar_dropdown = None;
+        self.context_menu = None;
+        self.exit_confirm_dont_show = false;
+        self.modal = crate::state::ActiveModal::ExitConfirm;
+        self.activate_main_window(cx);
+        cx.notify();
+    }
+
+    /// Finalizes application exit after confirmation (or when confirmation is disabled).
+    pub fn confirm_and_quit_app(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.exit_confirm_dont_show && self.settings.confirm_before_exit {
+            self.settings.confirm_before_exit = false;
+            self.persist_settings();
+        }
+        self.confirmed_exit = true;
+        self.modal = crate::state::ActiveModal::None;
         self.record_window_bounds(window, true);
+        self.close_all_detached_detail_windows(cx);
         cx.quit();
+    }
+
+    pub fn quit_app(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.request_exit(window, cx);
     }
 
     /// Formats the native OS window title showing active project, branch, path,

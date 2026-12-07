@@ -134,10 +134,8 @@ impl Render for PathFinderApp {
             window,
             Some(Box::new(move |_, w, cx| {
                 app_close.update(cx, |this, cx| {
-                    this.record_window_bounds(w, true);
-                    this.close_all_detached_detail_windows(cx);
+                    this.request_exit(w, cx);
                 });
-                w.remove_window();
             })),
         );
 

@@ -59,6 +59,8 @@ pub struct PathFinderApp {
     pub discard_revert_to_head: bool,
     pub discard_checked_paths: std::collections::HashSet<String>,
     pub push_confirm_dont_show: bool,
+    pub exit_confirm_dont_show: bool,
+    pub(crate) confirmed_exit: bool,
     pub set_upstream_picker_open: bool,
     pub focus_handle: FocusHandle,
     pub modal_focus_handle: FocusHandle,

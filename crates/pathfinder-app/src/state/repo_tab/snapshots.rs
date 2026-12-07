@@ -35,8 +35,16 @@ pub enum BranchListRow {
         count: usize,
         expanded: bool,
     },
+    Folder {
+        key: String,
+        label: String,
+        depth: usize,
+        expanded: bool,
+    },
     LocalBranch {
         name: String,
+        display_name: String,
+        depth: usize,
         is_current: bool,
         upstream: Option<String>,
         ahead: usize,
@@ -44,10 +52,13 @@ pub enum BranchListRow {
     },
     RemoteBranch {
         name: String,
-        short_name: String,
+        display_name: String,
+        depth: usize,
     },
     Tag {
         name: String,
+        display_name: String,
+        depth: usize,
     },
 }
 
@@ -76,6 +87,7 @@ pub(super) struct FilteredBranchesCacheKey {
     pub local_expanded: bool,
     pub tags_expanded: bool,
     pub collapsed_remotes: Vec<String>,
+    pub collapsed_folders: Vec<String>,
     pub filter: String,
     pub locale_code: String,
 }

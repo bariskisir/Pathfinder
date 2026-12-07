@@ -35,6 +35,7 @@ expression: settings
   "commit_subject_limit": 72,
   "confirm_before_discard": true,
   "confirm_before_push": true,
+  "confirm_before_exit": true,
   "default_perspective": "working_tree",
   "reopen_last_repos": true,
   "show_welcome_dialog": true,

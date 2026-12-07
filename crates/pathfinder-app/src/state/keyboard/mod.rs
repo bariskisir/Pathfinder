@@ -103,7 +103,9 @@ impl PathFinderApp {
                 BranchListRow::LocalBranch { .. }
                 | BranchListRow::RemoteBranch { .. }
                 | BranchListRow::Tag { .. } => Some(i),
-                BranchListRow::Head { .. } | BranchListRow::SectionHeader { .. } => None,
+                BranchListRow::Head { .. }
+                | BranchListRow::SectionHeader { .. }
+                | BranchListRow::Folder { .. } => None,
             })
             .collect();
         if selectable.is_empty() {
@@ -113,8 +115,10 @@ impl PathFinderApp {
             BranchListRow::LocalBranch { name, .. } | BranchListRow::RemoteBranch { name, .. } => {
                 tab.selected_branch.as_deref() == Some(name.as_str())
             }
-            BranchListRow::Tag { name } => tab.selected_tag.as_deref() == Some(name.as_str()),
-            BranchListRow::Head { .. } | BranchListRow::SectionHeader { .. } => false,
+            BranchListRow::Tag { name, .. } => tab.selected_tag.as_deref() == Some(name.as_str()),
+            BranchListRow::Head { .. }
+            | BranchListRow::SectionHeader { .. }
+            | BranchListRow::Folder { .. } => false,
         });
         let target_sel_pos = resolve_next_index(cur_pos, selectable.len(), delta);
         let target_row_idx = selectable[target_sel_pos];
@@ -123,11 +127,13 @@ impl PathFinderApp {
                 tab.selected_branch = Some(name.clone());
                 tab.selected_tag = None;
             }
-            BranchListRow::Tag { name } => {
+            BranchListRow::Tag { name, .. } => {
                 tab.selected_tag = Some(name.clone());
                 tab.selected_branch = None;
             }
-            BranchListRow::Head { .. } | BranchListRow::SectionHeader { .. } => {}
+            BranchListRow::Head { .. }
+            | BranchListRow::SectionHeader { .. }
+            | BranchListRow::Folder { .. } => {}
         }
         tab.branches_scroll_handle
             .scroll_to_item(target_row_idx, ScrollStrategy::Nearest);

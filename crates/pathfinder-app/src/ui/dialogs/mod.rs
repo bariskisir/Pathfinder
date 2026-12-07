@@ -78,6 +78,7 @@ pub fn render_active_modal(
         | ActiveModal::ResetConfirm { .. }
         | ActiveModal::UndoLastCommitConfirm { .. }
         | ActiveModal::AbortOperationConfirm { .. }
+        | ActiveModal::ExitConfirm
         | ActiveModal::StashBranch { .. }
         | ActiveModal::CherryPickOptions { .. }
         | ActiveModal::RevertOptions { .. }

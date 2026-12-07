@@ -96,7 +96,8 @@ pub(super) fn wire_navigation_actions(
         this.changes_goto_line_open = false;
         this.context_menu = None;
         if had_blocking_modal {
-            this.modal = ActiveModal::None;
+            this.close_inspector_modal(cx);
+            return;
         }
         if !had_overlay
             && !this.detail_windows.enabled

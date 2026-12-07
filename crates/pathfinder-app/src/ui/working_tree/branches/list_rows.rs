@@ -1,6 +1,7 @@
 use super::local_row::render_local_branch_row;
 use super::rows::{
-    render_head_row, render_remote_branch_row, render_section_header_row, render_tag_row,
+    render_branch_folder_row, render_head_row, render_remote_branch_row, render_section_header_row,
+    render_tag_row,
 };
 use crate::state::{BranchListRow, PathFinderApp};
 use gpui_kit::{Context, IntoElement};
@@ -67,8 +68,17 @@ pub(super) fn build_branch_rows(
                 cx,
             )
             .into_any_element(),
+            BranchListRow::Folder {
+                key,
+                label,
+                depth,
+                expanded,
+            } => render_branch_folder_row(idx, key, label, *depth, *expanded, &p, cx)
+                .into_any_element(),
             BranchListRow::LocalBranch {
                 name,
+                display_name,
+                depth,
                 is_current,
                 upstream,
                 ahead,
@@ -79,6 +89,8 @@ pub(super) fn build_branch_rows(
                 render_local_branch_row(
                     ord,
                     name,
+                    display_name,
+                    *depth,
                     *is_current,
                     upstream.as_deref(),
                     *ahead,
@@ -90,13 +102,18 @@ pub(super) fn build_branch_rows(
                 )
                 .into_any_element()
             }
-            BranchListRow::RemoteBranch { name, short_name } => {
+            BranchListRow::RemoteBranch {
+                name,
+                display_name,
+                depth,
+            } => {
                 let ord = remote_ord;
                 remote_ord += 1;
                 render_remote_branch_row(
                     ord,
                     name,
-                    short_name,
+                    display_name,
+                    *depth,
                     selected_branch == Some(name.as_str()),
                     chk(name),
                     &p,
@@ -104,12 +121,18 @@ pub(super) fn build_branch_rows(
                 )
                 .into_any_element()
             }
-            BranchListRow::Tag { name } => {
+            BranchListRow::Tag {
+                name,
+                display_name,
+                depth,
+            } => {
                 let ord = tag_ord;
                 tag_ord += 1;
                 render_tag_row(
                     ord,
                     name,
+                    display_name,
+                    *depth,
                     selected_tag == Some(name.as_str()),
                     chk(name),
                     &p,

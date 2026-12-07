@@ -38,6 +38,7 @@ pub(super) enum MenuEntry {
         id: String,
         label: String,
         shortcut: String,
+        enabled: bool,
         action: AppActionFn,
     },
     Submenu {
@@ -67,10 +68,21 @@ pub(super) fn item(
     shortcut: impl Into<String>,
     action: AppActionFn,
 ) -> MenuEntry {
+    item_if(id, label, shortcut, true, action)
+}
+
+pub(super) fn item_if(
+    id: impl Into<String>,
+    label: impl Into<String>,
+    shortcut: impl Into<String>,
+    enabled: bool,
+    action: AppActionFn,
+) -> MenuEntry {
     MenuEntry::Item {
         id: id.into(),
         label: label.into(),
         shortcut: shortcut.into(),
+        enabled,
         action,
     }
 }

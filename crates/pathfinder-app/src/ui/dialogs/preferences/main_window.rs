@@ -143,6 +143,18 @@ pub(super) fn render(
                 cx.notify();
             }),
         ))
+        .child(pref_chk_row(
+            "pr-confirm-exit",
+            t("prefs.confirm_before_exit"),
+            app.settings.confirm_before_exit,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.confirm_before_exit = !a.settings.confirm_before_exit;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
         .child(pref_section_heading(t("prefs.panes_heading"), p))
         .child(pref_chk_row(
             "pr-pv-repos",

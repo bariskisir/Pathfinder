@@ -55,7 +55,12 @@ impl DetailWindowView {
                 this.record_detail_window_bounds(slot, window, true);
                 this.on_detached_window_closed(slot, cx);
             });
-            true
+            // Close via GPUI's `remove_window()` instead of letting Win32 `DefWindowProcW`
+            // destroy the HWND first; otherwise `WindowsWindow::drop` runs `RevokeDragDrop`
+            // on a dead HWND and leaks `WindowsDragDropHandler(Rc<WindowsWindowInner>)`
+            // along with the entire `DirectXRenderer` (~15-25 MB per closed window).
+            window.remove_window();
+            false
         });
 
         let mut subs = vec![

@@ -4,6 +4,7 @@ mod commit_dialog;
 mod commit_files_list;
 mod commit_inspector;
 mod confirm_branch_tag;
+mod confirm_exit;
 mod confirm_ops;
 mod confirm_stash;
 mod fetch_options;
@@ -70,6 +71,7 @@ pub fn render(
         ActiveModal::AbortOperationConfirm { kind } => {
             confirm_ops::render_abort_operation_confirm(app, kind, p, cx)
         }
+        ActiveModal::ExitConfirm => confirm_exit::render_exit_confirm(app, p, cx),
         ActiveModal::StashBranch { selector } => {
             confirm_stash::render_stash_branch(app, selector, p, cx)
         }

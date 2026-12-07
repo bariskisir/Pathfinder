@@ -124,6 +124,7 @@ impl RepoTabState {
             branches_tab: BranchesTab::Local,
             branches_local_expanded: true,
             branches_collapsed_remotes: HashSet::new(),
+            branches_collapsed_folders: HashSet::new(),
             branches_tags_expanded: false,
             branches_scroll_handle: VirtualListScrollHandle::new(),
             filtered_branches_cache: None,

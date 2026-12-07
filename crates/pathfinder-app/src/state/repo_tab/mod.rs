@@ -1,3 +1,4 @@
+mod branch_tree;
 mod cache;
 mod lifecycle;
 mod load;
@@ -103,6 +104,7 @@ pub struct RepoTabState {
     pub branches_tab: BranchesTab,
     pub branches_local_expanded: bool,
     pub branches_collapsed_remotes: HashSet<String>,
+    pub branches_collapsed_folders: HashSet<String>,
     pub branches_tags_expanded: bool,
     pub branches_scroll_handle: VirtualListScrollHandle,
     filtered_branches_cache: Option<FilteredBranchesCache>,

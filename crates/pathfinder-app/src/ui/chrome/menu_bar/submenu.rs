@@ -11,6 +11,7 @@ pub(super) fn render_menu_item_row(
     id: String,
     label: String,
     shortcut: String,
+    enabled: bool,
     action: AppActionFn,
     clear_submenu_on_hover: bool,
     fg: Hsla,
@@ -20,6 +21,7 @@ pub(super) fn render_menu_item_row(
     cx: &mut Context<PathFinderApp>,
 ) -> AnyElement {
     let dbg_id = id.clone();
+    let disabled_fg = muted.opacity(0.55);
     div()
         .id(SharedString::from(format!("mi-{id}")))
         .debug_selector(move || format!("mi-{dbg_id}"))
@@ -31,10 +33,17 @@ pub(super) fn render_menu_item_row(
         .items_center()
         .justify_between()
         .gap(px(12.0))
-        .cursor_pointer()
         .text_xs()
-        .text_color(fg)
-        .hover(move |s| s.bg(sel_bg).text_color(sel_fg))
+        .text_color(if enabled { fg } else { disabled_fg })
+        .when(enabled, |el| {
+            el.cursor_pointer()
+                .hover(move |s| s.bg(sel_bg).text_color(sel_fg))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.set_open_menu(None, cx);
+                    action(this, window, cx);
+                }))
+        })
         .when(clear_submenu_on_hover, |el| {
             el.on_hover(cx.listener(|this, hovered: &bool, _, cx| {
                 if *hovered && this.open_submenu.is_some() {
@@ -46,14 +55,13 @@ pub(super) fn render_menu_item_row(
         .on_mouse_down(MouseButton::Left, |_, _, cx| {
             cx.stop_propagation();
         })
-        .on_click(cx.listener(move |this, _, window, cx| {
-            cx.stop_propagation();
-            this.set_open_menu(None, cx);
-            action(this, window, cx);
-        }))
         .child(label)
         .when(!shortcut.is_empty(), |el| {
-            el.child(div().text_color(muted).child(shortcut))
+            el.child(
+                div()
+                    .text_color(if enabled { muted } else { disabled_fg })
+                    .child(shortcut),
+            )
         })
         .into_any_element()
 }
@@ -158,10 +166,11 @@ pub(super) fn render_submenu_flyout(
                 id: cid,
                 label: clabel,
                 shortcut,
+                enabled,
                 action,
             } => {
                 sub_list = sub_list.child(render_menu_item_row(
-                    cid, clabel, shortcut, action, false, fg, muted, sel_bg, sel_fg, cx,
+                    cid, clabel, shortcut, enabled, action, false, fg, muted, sel_bg, sel_fg, cx,
                 ));
             }
             MenuEntry::Submenu { .. } => {}

@@ -14,6 +14,8 @@ use pathfinder_core::PathFinderPalette;
 pub(super) fn render_local_branch_row(
     idx: usize,
     name: &str,
+    display_name: &str,
+    depth: usize,
     is_cur: bool,
     upstream: Option<&str>,
     ahead: usize,
@@ -52,7 +54,7 @@ pub(super) fn render_local_branch_row(
         .debug_selector(move || format!("lbr-{idx}"))
         .h(px(BRANCH_ROW_HEIGHT))
         .w_full()
-        .pl(px(18.0))
+        .pl(px(18.0 + depth as f32 * 14.0))
         .pr(px(14.0))
         .rounded(px(3.0))
         .flex()
@@ -126,7 +128,7 @@ pub(super) fn render_local_branch_row(
                         .text_color(if is_sel { sel_fg } else { fg })
                         .overflow_hidden()
                         .whitespace_nowrap()
-                        .child(name.to_string()),
+                        .child(display_name.to_string()),
                 )
                 .when_some(upstream_hint, |el, hint| {
                     el.child(

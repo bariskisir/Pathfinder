@@ -74,6 +74,10 @@
       "type": "boolean",
       "default": true
     },
+    "confirm_before_exit": {
+      "type": "boolean",
+      "default": true
+    },
     "confirm_before_push": {
       "type": "boolean",
       "default": true

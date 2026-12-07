@@ -1,6 +1,7 @@
 mod audit_regressions;
 mod blame_commits_and_repo_settings;
 mod blame_picker;
+mod branch_tree_exit_local_menu;
 mod branding_parity;
 mod chrome_bounds;
 mod clone_wizard;

@@ -152,10 +152,68 @@ pub(super) fn render_section_header_row(
         })
 }
 
+pub(super) fn render_branch_folder_row(
+    idx: usize,
+    key: &str,
+    label: &str,
+    depth: usize,
+    expanded: bool,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let fg = color_to_hsla(p.sidebar_fg);
+    let muted = color_to_hsla(p.muted_fg);
+    let hover = color_to_hsla(p.list_hover_bg);
+    let key_click = key.to_string();
+    let dbg_key = key.replace([':', '/'], "-");
+
+    div()
+        .id(SharedString::from(format!("br-folder-{idx}")))
+        .debug_selector(move || format!("br-folder-{dbg_key}"))
+        .h(px(BRANCH_ROW_HEIGHT))
+        .w_full()
+        .pl(px(14.0 + depth as f32 * 14.0))
+        .pr(px(14.0))
+        .rounded(px(3.0))
+        .flex()
+        .items_center()
+        .gap(px(4.0))
+        .cursor_pointer()
+        .text_xs()
+        .hover(move |s| s.bg(hover))
+        .on_click(cx.listener(move |this, _, w, cx| {
+            this.focus_pane(FocusedPane::Branches, w, cx);
+            if let Some(tab) = this.active_tab_mut() {
+                tab.toggle_branch_folder(&key_click);
+            }
+            cx.notify();
+        }))
+        .child(
+            Icon::new(if expanded {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            })
+            .size(px(11.0))
+            .text_color(muted),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .child(div().text_color(fg).child(label.to_string()))
+                .child(div().text_color(muted).child("/")),
+        )
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_remote_branch_row(
     idx: usize,
     full_name: &str,
-    short_name: &str,
+    display_name: &str,
+    depth: usize,
     is_sel: bool,
     check: Option<bool>,
     p: &PathFinderPalette,
@@ -176,7 +234,7 @@ pub(super) fn render_remote_branch_row(
         .debug_selector(move || format!("rbr-{idx}"))
         .h(px(BRANCH_ROW_HEIGHT))
         .w_full()
-        .pl(px(22.0))
+        .pl(px(22.0 + depth as f32 * 14.0))
         .pr(px(14.0))
         .rounded(px(3.0))
         .flex()
@@ -237,13 +295,16 @@ pub(super) fn render_remote_branch_row(
                 .min_w(px(0.0))
                 .overflow_hidden()
                 .whitespace_nowrap()
-                .child(short_name.to_string()),
+                .child(display_name.to_string()),
         )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_tag_row(
     idx: usize,
     name: &str,
+    display_name: &str,
+    depth: usize,
     is_sel: bool,
     check: Option<bool>,
     p: &PathFinderPalette,
@@ -263,7 +324,7 @@ pub(super) fn render_tag_row(
         .debug_selector(move || format!("tag-{idx}"))
         .h(px(BRANCH_ROW_HEIGHT))
         .w_full()
-        .pl(px(22.0))
+        .pl(px(22.0 + depth as f32 * 14.0))
         .pr(px(14.0))
         .rounded(px(3.0))
         .flex()
@@ -318,6 +379,6 @@ pub(super) fn render_tag_row(
                 .min_w(px(0.0))
                 .overflow_hidden()
                 .whitespace_nowrap()
-                .child(name.to_string()),
+                .child(display_name.to_string()),
         )
 }

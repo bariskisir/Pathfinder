@@ -91,8 +91,7 @@ pub(super) fn wrap_modal(
                 .text_color(muted)
                 .hover(move |s| s.bg(hover_bg))
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.modal = ActiveModal::None;
-                    cx.notify();
+                    this.close_inspector_modal(cx);
                 }))
                 .child("✕"),
         );
@@ -197,8 +196,7 @@ pub(super) fn wrap_modal(
             )
             .when(!is_fullscreen, |el| {
                 el.on_click(cx.listener(|this, _, _, cx| {
-                    this.modal = ActiveModal::None;
-                    cx.notify();
+                    this.close_inspector_modal(cx);
                 }))
             })
             .child(card),

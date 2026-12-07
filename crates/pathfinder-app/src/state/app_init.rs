@@ -139,6 +139,8 @@ impl PathFinderApp {
             discard_revert_to_head: true,
             discard_checked_paths: std::collections::HashSet::new(),
             push_confirm_dont_show: false,
+            exit_confirm_dont_show: false,
+            confirmed_exit: false,
             set_upstream_picker_open: false,
             focus_handle: cx.focus_handle(),
             modal_focus_handle: cx.focus_handle(),

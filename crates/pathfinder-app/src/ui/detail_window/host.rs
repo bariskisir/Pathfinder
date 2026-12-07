@@ -149,6 +149,47 @@ impl PathFinderApp {
         });
     }
 
+    pub(crate) fn close_inspector_modal(&mut self, cx: &mut Context<Self>) {
+        let was_commit = matches!(self.modal, ActiveModal::CommitInspector { .. });
+        let was_stash = matches!(self.modal, ActiveModal::StashInspector { .. });
+        self.modal = ActiveModal::None;
+        self.release_closed_inspector_buffers(was_commit, was_stash);
+        cx.notify();
+    }
+
+    /// Releases transient Commit/Stash Details buffers when the inspector closes and no
+    /// inline pane in the active perspective needs them.
+    pub(crate) fn release_closed_inspector_buffers(&mut self, was_commit: bool, was_stash: bool) {
+        if was_commit
+            && matches!(
+                self.perspective,
+                pathfinder_core::Perspective::WorkingTree | pathfinder_core::Perspective::Review
+            )
+            && self.return_commit_inspector.is_none()
+        {
+            self.commit_gen = self.commit_gen.wrapping_add(1);
+            self.commit_file_gen = self.commit_file_gen.wrapping_add(1);
+            if let Some(tab) = self.active_tab_mut() {
+                tab.selected_commit_hash = None;
+                tab.loading_commit_hash = None;
+                tab.selected_commit_file_idx = 0;
+                tab.selected_commit_sig = None;
+                tab.selected_commit_note = None;
+                tab.selected_commit_files = std::rc::Rc::new(Vec::new());
+                tab.selected_commit_diffs = std::rc::Rc::new(Vec::new());
+                tab.selected_commit_overview_ruler = std::rc::Rc::new(
+                    crate::ui::views::overview_ruler::OverviewRulerModel::default(),
+                );
+            }
+        }
+        if was_stash
+            && let Some(tab) = self.active_tab_mut()
+            && tab.previewing_stash.is_none()
+        {
+            tab.selected_stash_diffs = std::rc::Rc::new(Vec::new());
+        }
+    }
+
     pub(crate) fn on_detached_window_closed(
         &mut self,
         slot: DetailWindowSlot,
@@ -160,9 +201,10 @@ impl PathFinderApp {
         match slot {
             DetailWindowSlot::Inspector => {
                 if self.has_detached_inspector_modal() {
-                    self.modal = ActiveModal::None;
+                    self.close_inspector_modal(cx);
+                } else {
+                    cx.notify();
                 }
-                cx.notify();
             }
             DetailWindowSlot::SpecialView => self.close_special_view(cx),
         }

@@ -28,6 +28,7 @@ pub enum ActiveModal {
     ResetConfirm { branch: String, hash: String, short_hash: String },
     UndoLastCommitConfirm { subject: String },
     AbortOperationConfirm { kind: String },
+    ExitConfirm,
     RenameStash { selector: String },
     StashBranch { selector: String },
     EditCommitMessage { hash: String, short_hash: String },

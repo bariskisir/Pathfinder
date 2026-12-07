@@ -4,7 +4,17 @@ pub fn verify_overflow_and_notifications(
     app_entity: &Entity<PathFinderApp>,
     cx: &mut VisualTestContext,
 ) {
-    // 5. Verify tall `Local` menu overflows with ▲ / ▼ scroll buttons & bottom viewport margin!
+    // 5. Verify tall `Local` menu overflows with ▲ / ▼ scroll buttons & bottom viewport margin
+    //    when the window height is compact (520px), keeping all items reachable via scroll controls.
+    let (win_handle, orig_size) =
+        cx.update(|window, _| (window.window_handle(), window.viewport_size()));
+    cx.simulate_window_resize(
+        win_handle,
+        gpui_kit::size(orig_size.width, gpui_kit::px(520.0)),
+    );
+    cx.update(|window, cx| {
+        window.draw(cx).clear(cx);
+    });
     let local_btn = cx.debug_bounds("menu-btn-Local").unwrap();
     cx.simulate_mouse_down(local_btn.center(), MouseButton::Left, Default::default());
     cx.simulate_mouse_up(local_btn.center(), MouseButton::Left, Default::default());
@@ -50,6 +60,10 @@ pub fn verify_overflow_and_notifications(
         0,
         "Clicking ▲ must scroll menu back up"
     );
+    cx.simulate_window_resize(win_handle, orig_size);
+    cx.update(|window, cx| {
+        window.draw(cx).clear(cx);
+    });
 
     // 6. Verify clicking Window -> Output Console toggles output pane live!
     let win_btn = cx.debug_bounds("menu-btn-Window").unwrap();

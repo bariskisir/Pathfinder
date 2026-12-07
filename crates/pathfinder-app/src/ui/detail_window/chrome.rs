@@ -167,9 +167,10 @@ pub(crate) fn handle_detached_inspector_keydown(
             this.detail_windows.inspector.handle = None;
             this.detail_windows.inspector.last_key = None;
             if this.has_detached_inspector_modal() {
-                this.modal = ActiveModal::None;
+                this.close_inspector_modal(cx);
+            } else {
+                cx.notify();
             }
-            cx.notify();
             false
         });
         if !closed_menu {

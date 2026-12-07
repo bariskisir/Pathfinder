@@ -1,3 +1,4 @@
+use super::menu_local_lfs::patch_archive_submenu;
 use super::{MenuEntry, item, submenu};
 use crate::state::{ActiveModal, PathFinderApp};
 use pathfinder_core::Perspective;
@@ -139,6 +140,7 @@ pub(super) fn build_tools_menu(app: &PathFinderApp) -> Vec<MenuEntry> {
     }
 
     out.push(MenuEntry::Separator);
+    out.push(patch_archive_submenu(app));
     out.push(submenu(
         "sub-maint",
         t("menu.tools.maintenance"),

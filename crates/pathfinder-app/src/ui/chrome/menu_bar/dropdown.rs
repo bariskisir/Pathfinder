@@ -29,7 +29,7 @@ pub(super) fn render_menu_dropdown(
     let hover_bg = color_to_hsla(p.list_hover_bg);
 
     let mut entries = build_menu_entries(app, menu);
-    let max_dd_h = (viewport_h - 30.0 - 56.0).clamp(150.0, 520.0);
+    let max_dd_h = (viewport_h - 30.0 - 56.0).max(150.0);
     let total_h: f32 = entries.iter().map(MenuEntry::height).sum::<f32>() + MENU_CHROME_PADDING;
     let overflows = total_h > max_dd_h;
 
@@ -139,10 +139,11 @@ pub(super) fn render_menu_dropdown(
                 id,
                 label,
                 shortcut,
+                enabled,
                 action,
             } => {
                 list = list.child(render_menu_item_row(
-                    id, label, shortcut, action, true, fg, muted, sel_bg, sel_fg, cx,
+                    id, label, shortcut, enabled, action, true, fg, muted, sel_bg, sel_fg, cx,
                 ));
             }
         }

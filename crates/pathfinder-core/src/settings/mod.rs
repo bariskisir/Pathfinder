@@ -114,6 +114,8 @@ pub struct AppSettings {
     pub confirm_before_discard: bool,
     #[serde(default = "default_true")]
     pub confirm_before_push: bool,
+    #[serde(default = "default_true")]
+    pub confirm_before_exit: bool,
     pub default_perspective: Perspective,
     #[serde(default = "default_true")]
     pub reopen_last_repos: bool,
@@ -233,6 +235,7 @@ impl Default for AppSettings {
             commit_subject_limit: 72,
             confirm_before_discard: true,
             confirm_before_push: true,
+            confirm_before_exit: true,
             default_perspective: Perspective::WorkingTree,
             reopen_last_repos: true,
             show_welcome_dialog: true,

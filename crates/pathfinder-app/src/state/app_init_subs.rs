@@ -58,11 +58,18 @@ pub(super) fn register_app_subscriptions(
     }));
     let weak_close: WeakEntity<PathFinderApp> = cx.entity().downgrade();
     window.on_window_should_close(cx, move |window, cx| {
-        let _ = weak_close.update(cx, |this, cx| {
-            this.record_window_bounds(window, true);
-            this.close_all_detached_detail_windows(cx);
-        });
-        true
+        weak_close
+            .update(cx, |this, cx| {
+                if this.confirmed_exit || !this.settings.confirm_before_exit {
+                    this.record_window_bounds(window, true);
+                    this.close_all_detached_detail_windows(cx);
+                    true
+                } else {
+                    this.request_exit(window, cx);
+                    false
+                }
+            })
+            .unwrap_or(true)
     });
     for inp in [
         file_filter_input,

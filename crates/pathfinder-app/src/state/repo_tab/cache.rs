@@ -1,3 +1,4 @@
+use super::branch_tree::{TreeInput, append_slash_tree_rows};
 use super::snapshots::{
     FilteredBranchesCache, FilteredBranchesCacheKey, FilteredFilesCache, FilteredFilesCacheKey,
 };
@@ -188,8 +189,17 @@ impl RepoTabState {
         self.filtered_branches_cache = None;
     }
 
+    /// Toggles expand/collapse state for a slash-grouped branch/tag folder node.
+    pub fn toggle_branch_folder(&mut self, key: &str) {
+        if !self.branches_collapsed_folders.remove(key) {
+            self.branches_collapsed_folders.insert(key.to_string());
+        }
+        self.filtered_branches_cache = None;
+    }
+
     /// Returns cached collapsible Branches & Tags tree rows in O(1) per frame,
-    /// grouped into `Local Branches`, each configured remote (`origin - <url>`), and `Tags`.
+    /// grouped into `Local Branches`, each configured remote (`origin - <url>`), and `Tags`,
+    /// with slash-delimited prefixes grouped hierarchically whenever >= 2 siblings match.
     pub fn get_filtered_branches(
         &mut self,
         filter_lower: &str,
@@ -199,6 +209,9 @@ impl RepoTabState {
         let mut collapsed_remotes: Vec<String> =
             self.branches_collapsed_remotes.iter().cloned().collect();
         collapsed_remotes.sort();
+        let mut collapsed_folders: Vec<String> =
+            self.branches_collapsed_folders.iter().cloned().collect();
+        collapsed_folders.sort();
 
         let key = FilteredBranchesCacheKey {
             branches_revision: self.branches_revision,
@@ -206,6 +219,7 @@ impl RepoTabState {
             local_expanded: self.branches_local_expanded,
             tags_expanded: self.branches_tags_expanded,
             collapsed_remotes,
+            collapsed_folders,
             filter: filter_lower.to_string(),
             locale_code: cat.active_code().to_string(),
         };
@@ -217,8 +231,8 @@ impl RepoTabState {
         }
 
         let force_expand = !filter_lower.is_empty();
-        let mut local = Vec::new();
-        let mut remote_groups: BTreeMap<String, Vec<BranchListRow>> = BTreeMap::new();
+        let mut local_items = Vec::new();
+        let mut remote_groups: BTreeMap<String, Vec<TreeInput<String>>> = BTreeMap::new();
         for remote in &self.remotes {
             remote_groups.entry(remote.name.clone()).or_default();
         }
@@ -235,54 +249,39 @@ impl RepoTabState {
                     .split_once('/')
                     .map(|(r, s)| (r.to_string(), s.to_string()))
                     .unwrap_or_else(|| ("origin".to_string(), b.name.clone()));
-                remote_groups
-                    .entry(rname)
-                    .or_default()
-                    .push(BranchListRow::RemoteBranch {
-                        name: b.name.clone(),
-                        short_name: short,
-                    });
+                remote_groups.entry(rname).or_default().push(TreeInput {
+                    path: short,
+                    payload: b.name.clone(),
+                });
             } else {
-                local.push(BranchListRow::LocalBranch {
-                    name: b.name.clone(),
-                    is_current: b.is_current,
-                    upstream: b.upstream.clone(),
-                    ahead: b.ahead,
-                    behind: b.behind,
+                local_items.push(TreeInput {
+                    path: b.name.clone(),
+                    payload: (
+                        b.name.clone(),
+                        b.is_current,
+                        b.upstream.clone(),
+                        b.ahead,
+                        b.behind,
+                    ),
                 });
             }
         }
-        // Keep current branch pinned first among local branches
-        local.sort_by(|a, b| {
-            let a_cur = matches!(
-                a,
-                BranchListRow::LocalBranch {
-                    is_current: true,
-                    ..
-                }
-            );
-            let b_cur = matches!(
-                b,
-                BranchListRow::LocalBranch {
-                    is_current: true,
-                    ..
-                }
-            );
-            b_cur.cmp(&a_cur)
-        });
 
-        let mut tags = Vec::new();
+        let mut tag_items = Vec::new();
         for tag in self.tags.iter() {
             if !filter_lower.is_empty() && !tag.name.to_lowercase().contains(filter_lower) {
                 continue;
             }
-            tags.push(BranchListRow::Tag {
-                name: tag.name.clone(),
+            tag_items.push(TreeInput {
+                path: tag.name.clone(),
+                payload: tag.name.clone(),
             });
         }
 
-        let counts = (local.len(), remote_total, tags.len());
-        let mut rows = Vec::with_capacity(local.len() + remote_total + tags.len() + 6);
+        let local_count = local_items.len();
+        let tags_count = tag_items.len();
+        let counts = (local_count, remote_total, tags_count);
+        let mut rows = Vec::with_capacity(local_count + remote_total + tags_count + 8);
 
         if include_head {
             let head_short = self
@@ -302,11 +301,37 @@ impl RepoTabState {
             kind: BranchSectionKind::Local,
             label: cat.t("branches.local_branches").to_string(),
             subtitle: None,
-            count: local.len(),
+            count: local_count,
             expanded: local_expanded,
         });
         if local_expanded {
-            rows.extend(local);
+            append_slash_tree_rows(
+                "local",
+                local_items,
+                &self.branches_collapsed_folders,
+                force_expand,
+                &mut rows,
+                &|leaves| {
+                    // Keep current branch pinned first among sibling leaves, then alphabetical.
+                    leaves.sort_by(|a, b| {
+                        b.1.1
+                            .cmp(&a.1.1)
+                            .then_with(|| a.0.to_lowercase().cmp(&b.0.to_lowercase()))
+                            .then_with(|| a.0.cmp(&b.0))
+                    });
+                },
+                &|display_name, depth, (name, is_current, upstream, ahead, behind)| {
+                    BranchListRow::LocalBranch {
+                        name,
+                        display_name,
+                        depth,
+                        is_current,
+                        upstream,
+                        ahead,
+                        behind,
+                    }
+                },
+            );
         }
 
         for (rname, rbranches) in remote_groups {
@@ -320,28 +345,66 @@ impl RepoTabState {
                 .find(|r| r.name == rname)
                 .map(|r| r.fetch_url.clone())
                 .filter(|u| !u.is_empty());
+            let r_count = rbranches.len();
+            let section_key = format!("remote:{rname}");
             rows.push(BranchListRow::SectionHeader {
                 kind: BranchSectionKind::Remote(rname.clone()),
                 label: rname,
                 subtitle: url,
-                count: rbranches.len(),
+                count: r_count,
                 expanded: r_expanded,
             });
             if r_expanded {
-                rows.extend(rbranches);
+                append_slash_tree_rows(
+                    &section_key,
+                    rbranches,
+                    &self.branches_collapsed_folders,
+                    force_expand,
+                    &mut rows,
+                    &|leaves| {
+                        leaves.sort_by(|a, b| {
+                            a.0.to_lowercase()
+                                .cmp(&b.0.to_lowercase())
+                                .then_with(|| a.0.cmp(&b.0))
+                        });
+                    },
+                    &|display_name, depth, name| BranchListRow::RemoteBranch {
+                        name,
+                        display_name,
+                        depth,
+                    },
+                );
             }
         }
 
-        let tags_expanded = self.branches_tags_expanded || (force_expand && !tags.is_empty());
+        let tags_expanded = self.branches_tags_expanded || (force_expand && !tag_items.is_empty());
         rows.push(BranchListRow::SectionHeader {
             kind: BranchSectionKind::Tags,
             label: cat.t("branches.tab_tags").to_string(),
             subtitle: None,
-            count: tags.len(),
+            count: tags_count,
             expanded: tags_expanded,
         });
         if tags_expanded {
-            rows.extend(tags);
+            append_slash_tree_rows(
+                "tags",
+                tag_items,
+                &self.branches_collapsed_folders,
+                force_expand,
+                &mut rows,
+                &|leaves| {
+                    leaves.sort_by(|a, b| {
+                        a.0.to_lowercase()
+                            .cmp(&b.0.to_lowercase())
+                            .then_with(|| a.0.cmp(&b.0))
+                    });
+                },
+                &|display_name, depth, name| BranchListRow::Tag {
+                    name,
+                    display_name,
+                    depth,
+                },
+            );
         }
 
         let row_sizes = Rc::new(vec![size(px(0.0), px(BRANCH_ROW_HEIGHT)); rows.len()]);

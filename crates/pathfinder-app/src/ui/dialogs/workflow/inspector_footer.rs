@@ -186,8 +186,7 @@ pub(super) fn render_footer(
                     p,
                     cx,
                     Box::new(|a, _, cx| {
-                        a.modal = ActiveModal::None;
-                        cx.notify();
+                        a.close_inspector_modal(cx);
                     }),
                 )),
         )
