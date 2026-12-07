@@ -71,9 +71,21 @@ jobs:
             libssl-dev libgtk-3-dev libwayland-dev libzstd-dev \
             libsqlite3-dev desktop-file-utils dpkg-dev
 
-      - name: Install Rust target
+      - name: Read pinned Rust toolchain
+        id: rust-toolchain
+        shell: bash
+        run: |
+          CHANNEL="$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1 | tr -d '\r')"
+          if [[ -z "${CHANNEL}" ]]; then
+            echo "Failed to read toolchain channel from rust-toolchain.toml." >&2
+            exit 1
+          fi
+          echo "channel=${CHANNEL}" >> "${GITHUB_OUTPUT}"
+
+      - name: Install Rust toolchain and target
         uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ steps.rust-toolchain.outputs.channel }}
           targets: ${{ matrix.target }}
 
       - name: Cache Cargo artifacts
@@ -95,7 +107,7 @@ jobs:
         shell: bash
         run: |
           TAG_VER="${GITHUB_REF_NAME#v}"
-          CARGO_VER="$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' Cargo.toml | head -n 1)"
+          CARGO_VER="$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' Cargo.toml | head -n 1 | tr -d '\r')"
           if [[ "${TAG_VER}" != "${CARGO_VER}" ]]; then
             echo "Tag version ${TAG_VER} does not match Cargo.toml version ${CARGO_VER}." >&2
             exit 1
