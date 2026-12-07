@@ -1,6 +1,6 @@
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::app_logo_image;
-use gpui_kit::component::{TitleBar, window_border};
+use gpui_kit::component::TitleBar;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Decorations, IntoElement, ObjectFit, ParentElement, Pixels, Size,
     Styled, StyledImage, TitlebarOptions, Window, WindowBounds, WindowDecorations, WindowKind,
@@ -12,6 +12,12 @@ use pathfinder_core::{APP_NAME, PathFinderPalette};
 /// - Requests native OS server-side decorations (`WindowDecorations::Server`) on Windows, macOS,
 ///   Linux X11, and KDE/Wayland (`appears_transparent: false` keeps full native titlebar + controls).
 /// - Sets `app_id = "Pathfinder"` matching `StartupWMClass=Pathfinder` on Linux docks/compositors.
+///
+/// Note: `gpui_kit::open_window` mounts `gpui_base::Root`, whose `gpui_component` `RootPlugin`
+/// already wraps every window in `gpui_kit::component::window_border()` (outer 1px border,
+/// client shadow inset, and 8-edge resize handles) under `Decorations::Client`. Application
+/// views must NOT wrap themselves in `window_border()` a second time, or the nested inset
+/// exposes `Root`'s opaque background as an unwanted outer frame on Linux Wayland CSD.
 pub fn build_os_window_options(
     title: String,
     window_bounds: WindowBounds,
@@ -91,15 +97,4 @@ pub(crate) fn render_csd_titlebar(
         )
         .into_any_element(),
     )
-}
-
-/// Wraps a window root in `gpui_kit::component::window_border()` when running under Linux CSD
-/// (`Decorations::Client`) to provide 8-edge resize handles, rounded corners, and drop shadow.
-/// On server-decorated windows (Windows, macOS, X11, KDE), returns `content` untouched.
-pub(crate) fn wrap_csd_window_border(content: AnyElement, window: &Window) -> AnyElement {
-    if matches!(window.window_decorations(), Decorations::Client { .. }) {
-        window_border().child(content).into_any_element()
-    } else {
-        content
-    }
 }

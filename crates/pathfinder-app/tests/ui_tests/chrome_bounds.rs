@@ -163,3 +163,58 @@ fn test_window_bounds_persistence_clamping_and_live_input_reactivity(cx: &mut Te
         assert_eq!(list1[0].path, "src/alpha.rs");
     });
 }
+
+#[gpui_kit::test]
+fn test_csd_root_does_not_nest_duplicate_window_border(cx: &mut TestAppContext) {
+    use gpui_kit::AppContext as _;
+    use gpui_kit::base::Root;
+    use gpui_kit::component::window_paddings;
+    use gpui_kit::{Decorations, Tiling, size};
+
+    let settings_dir = TempDir::new().unwrap();
+    let settings_path = settings_dir.path().join("settings.json");
+
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        pathfinder_app::actions::bind_shortcuts(cx);
+    });
+
+    // Host `PathFinderApp` inside `gpui_kit::base::Root`, matching `gpui_kit::open_window`.
+    let (_, vcx) = cx.add_window_view(|window, cx| {
+        let mut settings = AppSettings::default();
+        settings.updates.auto_check_on_startup = false;
+        let view = cx.new(|cx| PathFinderApp::new(settings, settings_path, None, window, cx));
+        Root::new(view, window, cx)
+    });
+    vcx.simulate_resize(size(px(1200.0), px(800.0)));
+    let handle = vcx.update(|window, _| window.window_handle());
+    vcx.simulate_window_decorations_change(
+        handle,
+        Decorations::Client {
+            tiling: Tiling::default(),
+        },
+    );
+    vcx.run_until_parked();
+    let (viewport, paddings) = vcx.update(|window, cx| {
+        window.draw(cx).clear(cx);
+        (window.viewport_size(), window_paddings(window))
+    });
+
+    // `gpui_component`'s `RootPlugin` already wraps `Root` in a single `window_border()`
+    // (shadow padding + 1px frame border). `PathFinderApp` must sit flush inside that single
+    // border rather than adding a second nested inset inside `Root`'s opaque background.
+    let root_bounds = vcx
+        .debug_bounds("pathfinder-root")
+        .expect("pathfinder-root debug bounds must be recorded");
+    let frame_border = px(1.0);
+    assert_eq!(root_bounds.origin.x, paddings.left + frame_border);
+    assert_eq!(root_bounds.origin.y, paddings.top + frame_border);
+    assert_eq!(
+        root_bounds.size.width,
+        viewport.width - paddings.left - paddings.right - frame_border * 2.0
+    );
+    assert_eq!(
+        root_bounds.size.height,
+        viewport.height - paddings.top - paddings.bottom - frame_border * 2.0
+    );
+}

@@ -96,6 +96,7 @@ impl Render for PathFinderApp {
         let is_col_resizing = self.active_col_resize.is_some();
         let root = div()
             .id("pathfinder-root")
+            .debug_selector(|| "pathfinder-root".to_string())
             .key_context(if modal_open {
                 "PathfinderModal"
             } else {
@@ -139,8 +140,7 @@ impl Render for PathFinderApp {
             })),
         );
 
-        let content = root
-            .when_some(csd_titlebar, gpui_kit::ParentElement::child)
+        root.when_some(csd_titlebar, gpui_kit::ParentElement::child)
             .child(menu_bar)
             .when_some(toolbar, gpui_kit::ParentElement::child)
             .when_some(action_banner, gpui_kit::ParentElement::child)
@@ -155,7 +155,5 @@ impl Render for PathFinderApp {
             .child(status_bar)
             .when_some(context_menu_overlay, gpui_kit::ParentElement::child)
             .when_some(modal_overlay, gpui_kit::ParentElement::child)
-            .into_any_element();
-        chrome::wrap_csd_window_border(content, window)
     }
 }

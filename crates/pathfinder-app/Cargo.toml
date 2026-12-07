@@ -6,6 +6,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Pathfinder desktop Git client powered by Rust and GPUI"
+default-run = "pathfinder"
 
 [lib]
 name = "pathfinder_app"

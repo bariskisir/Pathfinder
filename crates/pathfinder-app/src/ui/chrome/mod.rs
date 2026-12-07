@@ -11,4 +11,4 @@ pub use menu_bar::render_menu_bar;
 pub use status_bar::render_status_bar;
 pub use toolbar::render_toolbar;
 pub use window_frame::build_os_window_options;
-pub(crate) use window_frame::{render_csd_titlebar, wrap_csd_window_border};
+pub(crate) use window_frame::render_csd_titlebar;

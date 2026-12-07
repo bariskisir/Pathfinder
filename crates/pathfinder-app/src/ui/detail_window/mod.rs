@@ -153,7 +153,7 @@ impl Render for DetailWindowView {
             render_detail_slot_content(app, slot, &p, window, cx)
         });
 
-        let root = div()
+        div()
             .id(match slot {
                 DetailWindowSlot::Inspector => "detached-inspector-window",
                 DetailWindowSlot::SpecialView => "detached-special-view-window",
@@ -186,7 +186,6 @@ impl Render for DetailWindowView {
                     .child(content),
             )
             .when_some(ctx_overlay, gpui_kit::ParentElement::child)
-            .into_any_element();
-        ui_chrome::wrap_csd_window_border(root, window)
+            .into_any_element()
     }
 }
