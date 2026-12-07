@@ -85,10 +85,6 @@ impl PathFinderApp {
         self.run_async_git_op(busy, ok, move |repo| repo.delete_tag(&tag), cx);
     }
 
-    pub fn cherry_pick_commit(&mut self, hash: &str, cx: &mut Context<Self>) {
-        self.cherry_pick_with_options(hash, false, false, cx);
-    }
-
     pub fn cherry_pick_with_options(
         &mut self,
         hash: &str,

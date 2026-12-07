@@ -36,12 +36,6 @@ impl PathFinderApp {
         self.run_async_git_op(busy, ok, move |repo| repo.stage_files(&[path]), cx);
     }
 
-    pub fn unstage_single_file(&mut self, path: String, cx: &mut Context<Self>) {
-        let busy = self.t("busy.unstaging").to_string();
-        let ok = self.t("toast.unstaged_files").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.unstage_files(&[path]), cx);
-    }
-
     pub fn stage_all(&mut self, cx: &mut Context<Self>) {
         let busy = self.t("busy.staging").to_string();
         let ok = self.t("toast.staged_all").to_string();

@@ -135,7 +135,9 @@ impl Render for PathFinderApp {
             window,
             Some(Box::new(move |_, w, cx| {
                 app_close.update(cx, |this, cx| {
-                    this.request_exit(w, cx);
+                    if this.handle_window_close_request(w, cx) {
+                        w.remove_window();
+                    }
                 });
             })),
         );

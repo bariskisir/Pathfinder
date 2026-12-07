@@ -48,6 +48,7 @@ pub use platform::open_file_default;
 pub use platform::open_in_editor;
 pub use platform::open_in_git_bash;
 pub use platform::open_in_powershell;
+pub use platform::open_in_vscode;
 pub use platform::open_url;
 pub use platform::primary_modifier_label;
 pub use platform::reveal_in_file_manager;

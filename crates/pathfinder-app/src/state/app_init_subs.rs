@@ -59,16 +59,7 @@ pub(super) fn register_app_subscriptions(
     let weak_close: WeakEntity<PathFinderApp> = cx.entity().downgrade();
     window.on_window_should_close(cx, move |window, cx| {
         weak_close
-            .update(cx, |this, cx| {
-                if this.confirmed_exit || !this.settings.confirm_before_exit {
-                    this.record_window_bounds(window, true);
-                    this.close_all_detached_detail_windows(cx);
-                    true
-                } else {
-                    this.request_exit(window, cx);
-                    false
-                }
-            })
+            .update(cx, |this, cx| this.handle_window_close_request(window, cx))
             .unwrap_or(true)
     });
     for inp in [
@@ -164,7 +155,8 @@ pub(super) fn register_app_subscriptions(
     subs
 }
 
-/// Opens initial CLI repo, previously open tabs, or the top saved repository on startup.
+/// Opens the initial CLI repository, or—when `reopen_last_repos` is enabled—the single
+/// last-active repository so startup never opens every saved project at once.
 pub(super) fn open_startup_repositories(
     app: &mut PathFinderApp,
     initial_repo: Option<std::path::PathBuf>,
@@ -176,20 +168,25 @@ pub(super) fn open_startup_repositories(
         return;
     }
     if app.settings.reopen_last_repos {
-        let open_list = app.settings.open_tabs.clone();
-        if let Some(first) = open_list.first() {
-            app.selected_repo_path = Some(first.clone());
-        }
-        for p in open_list {
+        let target = app
+            .settings
+            .open_tabs
+            .iter()
+            .rev()
+            .find(|p| p.is_dir())
+            .cloned()
+            .or_else(|| {
+                app.settings
+                    .ordered_repos()
+                    .into_iter()
+                    .find(|r| r.path.is_dir())
+                    .map(|r| r.path)
+            })
+            .or_else(|| std::env::current_dir().ok());
+
+        if let Some(p) = target {
+            app.selected_repo_path = Some(p.clone());
             let _ = app.open_repository_path(p, cx);
-        }
-        if app.tabs.is_empty() && app.active_jobs == 0 {
-            if let Some(first_saved) = app.settings.ordered_repos().first() {
-                app.selected_repo_path = Some(first_saved.path.clone());
-                let _ = app.open_repository_path(first_saved.path.clone(), cx);
-            } else if let Ok(cwd) = std::env::current_dir() {
-                let _ = app.open_repository_path(cwd, cx);
-            }
         }
     }
 }

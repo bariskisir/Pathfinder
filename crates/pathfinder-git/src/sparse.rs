@@ -65,18 +65,6 @@ impl GitRepository {
         Ok(())
     }
 
-    pub fn sparse_checkout_add(&self, patterns: &[String]) -> GitResult<()> {
-        let mut args = vec!["sparse-checkout".to_string(), "add".to_string()];
-        args.extend(
-            patterns
-                .iter()
-                .map(|p| p.trim().to_string())
-                .filter(|p| !p.is_empty()),
-        );
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
-        Ok(())
-    }
-
     pub fn sparse_checkout_disable(&self) -> GitResult<()> {
         self.runner.run(&GitCommandSpec::new(
             &self.root,

@@ -107,12 +107,15 @@ pub fn verify_file_ops_scan_and_filters(
             panic!("expected ScanRepos modal");
         }
         app.add_scanned_repos(cx);
+        assert_eq!(app.settings.open_tabs.len(), 1);
         app.open_repository_path(repo_dir_2_path.to_path_buf(), cx)
             .unwrap();
     });
     cx.run_until_parked();
     app_entity.update(cx, |app, cx| {
-        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.active_tab_idx, 0);
+        assert_eq!(app.settings.open_tabs.len(), 1);
         let keep = app.tabs[0].repo.root().to_path_buf();
         app.close_other_tabs(&keep, cx);
         assert_eq!(app.tabs.len(), 1);

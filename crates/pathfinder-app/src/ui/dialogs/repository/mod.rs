@@ -25,6 +25,7 @@ pub fn render(
     match modal {
         ActiveModal::CloneRepo(state) => clone_wizard::render_clone_repo(app, state, p, cx),
         ActiveModal::InitRepo => init_history::render_init_repo(app, p, cx),
+        ActiveModal::RenameRepo { path } => init_history::render_rename_repo(app, path, p, cx),
         ActiveModal::RepoGroupsManager => repo_groups::render_repo_groups_manager(app, p, cx),
         ActiveModal::ManageRemotes {
             editing_remote,

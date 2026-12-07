@@ -127,20 +127,6 @@ impl GitRepository {
         Ok(())
     }
 
-    pub fn lfs_fetch(&self) -> GitResult<()> {
-        self.runner
-            .run(&GitCommandSpec::new(&self.root, ["lfs", "fetch"]))?;
-        Ok(())
-    }
-
-    pub fn lfs_push(&self, remote: &str) -> GitResult<()> {
-        self.runner.run(&GitCommandSpec::new(
-            &self.root,
-            ["lfs", "push", remote, "--all"],
-        ))?;
-        Ok(())
-    }
-
     pub fn lfs_prune(&self) -> GitResult<String> {
         let out = self
             .runner

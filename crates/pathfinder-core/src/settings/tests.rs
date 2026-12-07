@@ -139,13 +139,22 @@ fn repo_registration_and_groups_work_cleanly() {
     assert_eq!(settings.recent_repos[0].path, p1);
     assert!(settings.recent_repos[0].favorite);
     assert_eq!(settings.recent_repos[0].group.as_deref(), Some("Clients"));
-    assert_eq!(settings.open_tabs.len(), 2);
+    assert!(settings.open_tabs.is_empty());
+
+    settings.set_active_open_repo(p1.clone());
+    assert_eq!(settings.open_tabs, vec![p1.clone()]);
+    settings.set_active_open_repo(p2.clone());
+    assert_eq!(settings.open_tabs, vec![p2.clone()]);
 
     settings.remove_repo_group("Clients");
     assert_eq!(
         settings.recent_repos[0].group.as_deref(),
         Some("Repositories")
     );
+
+    assert!(settings.rename_repo(&p1, "  My Primary Repo  "));
+    assert_eq!(settings.recent_repos[0].name, "My Primary Repo");
+    assert!(!settings.rename_repo(&p1, "   "));
 
     settings.remove_repo(&p1);
     assert_eq!(settings.recent_repos.len(), 1);

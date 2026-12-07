@@ -1,4 +1,4 @@
-use super::{MenuEntry, item, submenu};
+use super::{MenuEntry, item, item_if, submenu};
 use crate::state::{ActiveModal, PathFinderApp, RepoSettingsTab};
 
 pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
@@ -123,10 +123,11 @@ pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<M
             ],
         ),
         MenuEntry::Separator,
-        item(
+        item_if(
             "close-other-repos",
             t("menu.repo.close_others"),
             "",
+            app.tabs.len() > 1,
             Box::new(|a, _, cx| {
                 if let Some(root) = a.active_tab().map(|t| t.repo.root().to_path_buf()) {
                     a.close_other_tabs(&root, cx);

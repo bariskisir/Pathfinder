@@ -9,7 +9,6 @@ use pathfinder_core::{
 /// Global active Pathfinder theme state (Dark / Light / System user preference).
 #[derive(Debug, Clone)]
 pub struct ActivePalette {
-    pub preference: ThemePreference,
     pub palette: PathFinderPalette,
 }
 
@@ -181,7 +180,6 @@ pub fn apply_theme_with_system_hint(
     });
 
     cx.set_global(ActivePalette {
-        preference,
         palette: palette.clone(),
     });
     cx.refresh_windows();

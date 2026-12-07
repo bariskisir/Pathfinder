@@ -106,9 +106,4 @@ impl PathFinderApp {
             self.load_log_page_async(0, cx);
         }
     }
-
-    /// Compatibility alias advancing to the next 100-commit page.
-    pub fn load_more_log_commits(&mut self, cx: &mut Context<Self>) {
-        self.load_next_log_page(cx);
-    }
 }

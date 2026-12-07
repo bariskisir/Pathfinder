@@ -1,34 +1,81 @@
-use super::{CtxEntry, citem};
+use super::{CtxEntry, citem, citem_ext, csubmenu};
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
-use pathfinder_core::platform;
 use std::path::PathBuf;
 
 pub(super) fn append_repo_tail_entries(
     out: &mut Vec<CtxEntry>,
     app: &PathFinderApp,
     path: PathBuf,
+    name: String,
     is_open: bool,
     favorite: bool,
 ) {
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
 
+    let current_group = app
+        .settings
+        .recent_repos
+        .iter()
+        .find(|r| r.path == path)
+        .and_then(|r| r.group.clone())
+        .unwrap_or_else(|| "Repositories".to_string());
+
+    let mut move_items: Vec<CtxEntry> = app
+        .settings
+        .repo_groups
+        .iter()
+        .enumerate()
+        .map(|(i, grp)| {
+            let g_name = grp.name.clone();
+            let p_assign = path.clone();
+            let label = if grp.name == current_group {
+                format!("✓ {}", grp.name)
+            } else {
+                grp.name.clone()
+            };
+            citem(
+                format!("repo-move-grp-{i}"),
+                label,
+                false,
+                Box::new(move |a, _, cx| {
+                    a.settings.assign_repo_group(&p_assign, &g_name);
+                    a.persist_settings();
+                    cx.notify();
+                }),
+            )
+        })
+        .collect();
+    move_items.push(CtxEntry::Separator);
+    move_items.push(citem(
+        "repo-move-manage",
+        t("menu.repo.groups"),
+        false,
+        Box::new(|a, w, cx| {
+            a.open_modal_with_defaults(
+                ActiveModal::RepoGroupsManager,
+                ("Group name", ""),
+                ("", ""),
+                ("", ""),
+                w,
+                cx,
+            );
+        }),
+    ));
+
     let p_fav = path.clone();
-    let p_grp = path.clone();
-    let p_exp = path.clone();
-    let p_term = path.clone();
-    let p_close = path.clone();
-    let p_close_others = path.clone();
-    let p_copy_path = path.clone();
-    let p_rm = path;
+    let p_rename = path.clone();
+    let p_rm = path.clone();
+    let p_copy_path = path;
 
     out.extend([
+        csubmenu("repo-move-to", t("ctx.repo.move_to"), move_items),
         citem(
             "repo-fav",
             if favorite {
-                t("ctx.repo.unfavorite")
+                t("ctx.repo.unmark_favorite")
             } else {
-                t("ctx.repo.favorite")
+                t("ctx.repo.mark_favorite")
             },
             false,
             Box::new(move |a, _, cx| {
@@ -37,15 +84,18 @@ pub(super) fn append_repo_tail_entries(
                 cx.notify();
             }),
         ),
-        citem(
-            "repo-group",
-            t("menu.repo.groups"),
+        citem_ext(
+            "repo-rename",
+            t("ctx.repo.rename"),
+            "F2",
+            true,
             false,
             Box::new(move |a, w, cx| {
-                a.switch_to_open_repo_or_open(&p_grp, cx);
                 a.open_modal_with_defaults(
-                    ActiveModal::RepoGroupsManager,
-                    ("Group name", ""),
+                    ActiveModal::RenameRepo {
+                        path: p_rename.clone(),
+                    },
+                    ("Name", &name),
                     ("", ""),
                     ("", ""),
                     w,
@@ -53,65 +103,46 @@ pub(super) fn append_repo_tail_entries(
                 );
             }),
         ),
-        CtxEntry::Separator,
-        citem(
-            "repo-exp",
-            t("menu.repo.explorer"),
+        citem_ext(
+            "repo-rm",
+            t("ctx.repo.remove_item"),
+            "Delete",
+            true,
             false,
             Box::new(move |a, _, cx| {
-                if let Err(e) = platform::open_in_file_manager(&p_exp) {
-                    a.notify_toast(ToastKind::Error, e.to_string(), cx);
-                }
-            }),
-        ),
-        citem(
-            "repo-term",
-            t("menu.repo.terminal"),
-            false,
-            Box::new(move |a, _, cx| {
-                if let Err(e) = platform::open_in_terminal(&p_term) {
-                    a.notify_toast(ToastKind::Error, e.to_string(), cx);
-                }
+                a.close_repo_by_path(&p_rm, cx);
+                a.settings.remove_repo(&p_rm);
+                a.persist_settings();
+                cx.notify();
             }),
         ),
         CtxEntry::Separator,
+        citem_ext(
+            "repo-copy-path",
+            t("ctx.repo.copy_path"),
+            "Alt+Insert",
+            true,
+            false,
+            Box::new(move |a, _, cx| {
+                let s = p_copy_path.to_string_lossy().into_owned();
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(s.clone()));
+                let msg = a.tf("toast.copied", &[("value", &s)]);
+                a.notify_toast(ToastKind::Info, msg, cx);
+            }),
+        ),
     ]);
+
     if is_open {
-        out.push(citem(
-            "repo-close",
-            t("ctx.repo.close"),
+        out.push(CtxEntry::Separator);
+        out.push(citem_ext(
+            "repo-settings",
+            t("ctx.repo.settings"),
+            "Alt+Return",
+            true,
             false,
-            Box::new(move |a, _, cx| a.close_repo_by_path(&p_close, cx)),
-        ));
-        out.push(citem(
-            "repo-close-others",
-            t("menu.repo.close_others"),
-            false,
-            Box::new(move |a, _, cx| a.close_other_tabs(&p_close_others, cx)),
+            Box::new(PathFinderApp::open_repo_settings_modal),
         ));
     }
-    out.push(citem(
-        "repo-copy-path",
-        t("menu.edit.copy_full"),
-        false,
-        Box::new(move |a, _, cx| {
-            let s = p_copy_path.to_string_lossy().into_owned();
-            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(s.clone()));
-            let msg = a.tf("toast.copied", &[("value", &s)]);
-            a.notify_toast(ToastKind::Info, msg, cx);
-        }),
-    ));
-    out.push(citem(
-        "repo-rm",
-        t("ctx.repo.remove"),
-        true,
-        Box::new(move |a, _, cx| {
-            a.close_repo_by_path(&p_rm, cx);
-            a.settings.remove_repo(&p_rm);
-            a.persist_settings();
-            cx.notify();
-        }),
-    ));
 }
 
 pub(super) fn build_repo_group_entries(

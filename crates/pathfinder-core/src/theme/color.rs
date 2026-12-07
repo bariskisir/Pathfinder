@@ -37,24 +37,12 @@ impl ColorRgba {
         }
     }
 
-    pub const fn to_u32_rgb(self) -> u32 {
-        ((self.r as u32) << 16) | ((self.g as u32) << 8) | (self.b as u32)
-    }
-
-    pub const fn to_u32_rgba(self) -> u32 {
-        ((self.r as u32) << 24) | ((self.g as u32) << 16) | ((self.b as u32) << 8) | (self.a as u32)
-    }
-
     pub fn to_hex(self) -> String {
         if self.a == 255 {
             format!("#{:02X}{:02X}{:02X}", self.r, self.g, self.b)
         } else {
             format!("#{:02X}{:02X}{:02X}{:02X}", self.r, self.g, self.b, self.a)
         }
-    }
-
-    pub fn alpha_f32(self) -> f32 {
-        self.a as f32 / 255.0
     }
 
     /// WCAG 2.1 relative luminance for opaque contrast verification.

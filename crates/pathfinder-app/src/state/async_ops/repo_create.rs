@@ -4,17 +4,6 @@ use pathfinder_git::{CloneOptions, GitRepository};
 use std::path::PathBuf;
 
 impl PathFinderApp {
-    /// Clones a remote or local Git repository completely off the UI thread.
-    pub fn clone_repository_async(
-        &mut self,
-        url: String,
-        dest: PathBuf,
-        opts: CloneOptions,
-        cx: &mut Context<Self>,
-    ) {
-        self.clone_repository_into_group_async(url, dest, opts, None, cx);
-    }
-
     /// Clones a remote or local Git repository off the UI thread and assigns it to `target_group`.
     pub fn clone_repository_into_group_async(
         &mut self,

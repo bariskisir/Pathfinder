@@ -21,10 +21,7 @@ pub(super) fn dark_palette() -> PathFinderPalette {
         tab_inactive_bg: ColorRgba::from_hex_u32(0x17181D),
         tab_inactive_fg: ColorRgba::from_hex_u32(0x969AA6),
 
-        input_bg: ColorRgba::from_hex_u32(0x2A2D38),
-        input_fg: ColorRgba::from_hex_u32(0xE0E2E8),
         input_border: ColorRgba::from_hex_u32(0x3B3E4D),
-        input_placeholder: ColorRgba::from_hex_u32(0x8D92A0),
         border: ColorRgba::from_hex_u32(0x313440),
 
         accent_blue: ColorRgba::from_hex_u32(0x2B67C9),
@@ -32,11 +29,8 @@ pub(super) fn dark_palette() -> PathFinderPalette {
         accent_blue_fg: ColorRgba::from_hex_u32(0xFFFFFF),
         focus_border: ColorRgba::from_hex_u32(0x4B84E8),
         link_fg: ColorRgba::from_hex_u32(0x8BB5F8),
-        badge_bg: ColorRgba::from_hex_u32(0x3C404E),
-        badge_fg: ColorRgba::from_hex_u32(0xF0F2F6),
 
         status_bar_bg: ColorRgba::from_hex_u32(0x17181D),
-        status_bar_fg: ColorRgba::from_hex_u32(0xCFD2DA),
         status_bar_border: ColorRgba::from_hex_u32(0x313440),
         status_bar_accent_bg: ColorRgba::from_hex_u32(0x2B67C9),
         status_bar_accent_fg: ColorRgba::from_hex_u32(0xFFFFFF),
@@ -48,7 +42,6 @@ pub(super) fn dark_palette() -> PathFinderPalette {
         list_inactive_selection_bg: ColorRgba::from_hex_u32(0x323644),
         list_hover_bg: ColorRgba::from_hex_u32(0x2C2F3A),
         editor_selection_bg: ColorRgba::from_hex_u32(0x253A54),
-        line_number_fg: ColorRgba::from_hex_u32(0x707585),
         line_number_active_fg: ColorRgba::from_hex_u32(0xD4D6DC),
         muted_fg: ColorRgba::from_hex_u32(0x9599A6),
 
@@ -63,7 +56,6 @@ pub(super) fn dark_palette() -> PathFinderPalette {
         git_untracked: ColorRgba::from_hex_u32(0x7CD499),
         git_ignored: ColorRgba::from_hex_u32(0x888C98),
         git_conflict: ColorRgba::from_hex_u32(0xF07178),
-        git_submodule: ColorRgba::from_hex_u32(0x8EB8E6),
 
         gutter_added: ColorRgba::from_hex_u32(0x3EA656),
         gutter_modified: ColorRgba::from_hex_u32(0x3B7CE0),
@@ -77,10 +69,6 @@ pub(super) fn dark_palette() -> PathFinderPalette {
 
         merge_current_header_bg: ColorRgba::from_hex_rgba_u32(0x3FB89E80),
         merge_current_content_bg: ColorRgba::from_hex_rgba_u32(0x3FB89E30),
-        merge_incoming_header_bg: ColorRgba::from_hex_rgba_u32(0x4B9AF580),
-        merge_incoming_content_bg: ColorRgba::from_hex_rgba_u32(0x4B9AF530),
-        merge_base_header_bg: ColorRgba::from_hex_rgba_u32(0x64687466),
-        merge_base_content_bg: ColorRgba::from_hex_rgba_u32(0x64687429),
 
         graph_ref_local: ColorRgba::from_hex_u32(0x3372CC),
         graph_ref_remote: ColorRgba::from_hex_u32(0x7B56A8),

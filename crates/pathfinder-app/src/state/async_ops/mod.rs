@@ -37,10 +37,6 @@ impl PathFinderApp {
         cx.notify();
     }
 
-    pub fn is_busy(&self) -> bool {
-        self.active_jobs > 0
-    }
-
     /// Runs a UI callback on the given window on the next async turn without
     /// conflicting with an active `&mut PathFinderApp` borrow.
     pub fn defer_in_window(

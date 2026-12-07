@@ -12,6 +12,7 @@ pub enum ActiveModal {
     GitMissing,
     CloneRepo(CloneWizardState),
     InitRepo,
+    RenameRepo { path: PathBuf },
     RepoGroupsManager,
     PullOptions { mode: PullMode, autostash: bool, prune: bool },
     FetchOptions { all_remotes: bool, prune: bool, tags: bool },

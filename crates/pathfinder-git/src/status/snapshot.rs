@@ -91,10 +91,6 @@ impl RepoStatusSnapshot {
             .count()
     }
 
-    pub fn untracked_count(&self) -> usize {
-        self.entries.iter().filter(|e| e.is_untracked()).count()
-    }
-
     pub fn conflict_count(&self) -> usize {
         self.entries.iter().filter(|e| e.is_conflict).count()
     }

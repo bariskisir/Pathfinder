@@ -88,6 +88,7 @@ pub fn render_active_modal(
 
         ActiveModal::CloneRepo(_)
         | ActiveModal::InitRepo
+        | ActiveModal::RenameRepo { .. }
         | ActiveModal::RepoGroupsManager
         | ActiveModal::ManageRemotes { .. }
         | ActiveModal::PushTo { .. }

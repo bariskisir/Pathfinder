@@ -14,6 +14,7 @@ impl PathFinderApp {
         self.open_menu = None;
         self.menu_scroll_offset = 0;
         self.context_menu_scroll_offset = 0;
+        self.context_menu_submenu = None;
         self.context_menu = Some(ContextMenuState { target, position });
         cx.notify();
     }
@@ -22,6 +23,7 @@ impl PathFinderApp {
         if self.context_menu.is_some() {
             self.context_menu = None;
             self.context_menu_scroll_offset = 0;
+            self.context_menu_submenu = None;
             cx.notify();
         }
     }
@@ -72,10 +74,27 @@ impl PathFinderApp {
         if idx >= self.tabs.len() {
             return;
         }
+        let closing_active = idx == self.active_tab_idx;
+        if closing_active {
+            if matches!(
+                self.modal,
+                crate::state::ActiveModal::CommitInspector { .. }
+                    | crate::state::ActiveModal::StashInspector { .. }
+            ) {
+                self.return_commit_inspector = None;
+                self.close_inspector_modal(cx);
+            }
+            self.close_all_detached_detail_windows(cx);
+        }
+        self.open_repo_gen = self.open_repo_gen.wrapping_add(1);
+        self.refresh_gen = self.refresh_gen.wrapping_add(1);
+        self.refresh_in_flight = false;
         let closed_root = self.tabs[idx].repo.root().to_path_buf();
         self.tabs.remove(idx);
         self.settings.open_tabs.retain(|p| p != &closed_root);
-        if self.active_tab_idx >= self.tabs.len() && !self.tabs.is_empty() {
+        if self.tabs.is_empty() {
+            self.active_tab_idx = 0;
+        } else if self.active_tab_idx >= self.tabs.len() {
             self.active_tab_idx = self.tabs.len() - 1;
         }
         self.selected_repo_path = self.active_tab().map(|t| t.repo.root().to_path_buf());

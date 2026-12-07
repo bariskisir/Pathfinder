@@ -3,7 +3,7 @@ use super::{
     WORKFLOW_WT_ROW_HEIGHT, compute_status_counts,
 };
 use crate::state::types::{
-    ActiveSpecialView, BranchesTab, FileSortColumn, LogRefScope, RightLowerTab, WorkflowNavTab,
+    ActiveSpecialView, FileSortColumn, LogRefScope, RightLowerTab, WorkflowNavTab,
 };
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::{px, size};
@@ -121,7 +121,6 @@ impl RepoTabState {
             branches: Rc::new(snap.branches),
             tags: Rc::new(snap.tags),
             branches_revision: 1,
-            branches_tab: BranchesTab::Local,
             branches_local_expanded: true,
             branches_collapsed_remotes: HashSet::new(),
             branches_collapsed_folders: HashSet::new(),

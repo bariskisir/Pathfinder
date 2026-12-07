@@ -1,8 +1,106 @@
 use crate::state::PathFinderApp;
 use crate::ui::DetailWindowSlot;
-use gpui_kit::{App, Bounds, Context, Window, WindowBounds, point, px, size};
+use crate::ui::chrome::build_os_window_options;
+use gpui_kit::{
+    AnyWindowHandle, App, AppContext, AsyncApp, Bounds, Context, Entity, Global, WeakEntity,
+    Window, WindowBounds, point, px, size,
+};
 use pathfinder_core::{APP_NAME, APP_VERSION, WindowBoundsState};
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+
+#[derive(Default)]
+struct MainWindowRegistry {
+    entries: Vec<(AnyWindowHandle, WeakEntity<PathFinderApp>)>,
+}
+
+impl Global for MainWindowRegistry {}
+
+fn prune_dead_windows(entries: &mut Vec<(AnyWindowHandle, WeakEntity<PathFinderApp>)>, cx: &App) {
+    let open = cx.windows();
+    entries.retain(|(handle, weak)| weak.upgrade().is_some() && open.contains(handle));
+}
+
+pub(crate) fn register_main_window(
+    handle: AnyWindowHandle,
+    entity: WeakEntity<PathFinderApp>,
+    cx: &mut App,
+) {
+    if !cx.has_global::<MainWindowRegistry>() {
+        cx.set_global(MainWindowRegistry::default());
+    }
+    let open = cx.windows();
+    let reg = cx.global_mut::<MainWindowRegistry>();
+    reg.entries
+        .retain(|(h, w)| w.upgrade().is_some() && open.contains(h));
+    if !reg.entries.iter().any(|(h, _)| *h == handle) {
+        reg.entries.push((handle, entity));
+    }
+}
+
+pub(crate) fn unregister_main_window(handle: AnyWindowHandle, cx: &mut App) {
+    if cx.has_global::<MainWindowRegistry>() {
+        cx.global_mut::<MainWindowRegistry>()
+            .entries
+            .retain(|(h, _)| *h != handle);
+    }
+}
+
+pub(crate) fn live_main_window_count(cx: &App) -> usize {
+    if !cx.has_global::<MainWindowRegistry>() {
+        return 1;
+    }
+    let open = cx.windows();
+    let reg = cx.global::<MainWindowRegistry>();
+    reg.entries
+        .iter()
+        .filter(|(h, w)| w.upgrade().is_some() && open.contains(h))
+        .count()
+}
+
+/// Returns all currently live top-level Pathfinder windows and their root app entities.
+pub fn registered_main_windows(cx: &App) -> Vec<(AnyWindowHandle, Entity<PathFinderApp>)> {
+    if !cx.has_global::<MainWindowRegistry>() {
+        return Vec::new();
+    }
+    let open = cx.windows();
+    let reg = cx.global::<MainWindowRegistry>();
+    reg.entries
+        .iter()
+        .filter_map(|(handle, weak)| {
+            if !open.contains(handle) {
+                return None;
+            }
+            weak.upgrade().map(|entity| (*handle, entity))
+        })
+        .collect()
+}
+
+fn find_window_for_repo(
+    target: &Path,
+    skip_handle: Option<AnyWindowHandle>,
+    cx: &App,
+) -> Option<AnyWindowHandle> {
+    if !cx.has_global::<MainWindowRegistry>() {
+        return None;
+    }
+    let open = cx.windows();
+    let reg = cx.global::<MainWindowRegistry>();
+    for (handle, weak) in &reg.entries {
+        if Some(*handle) == skip_handle || !open.contains(handle) {
+            continue;
+        }
+        if let Some(entity) = weak.upgrade()
+            && entity
+                .read(cx)
+                .active_tab()
+                .is_some_and(|t| t.repo.root() == target)
+        {
+            return Some(*handle);
+        }
+    }
+    None
+}
 
 /// Resolves initial `WindowBounds` from persisted settings (clamped to connected displays),
 /// or falls back to centered `default_w × default_h` (maximized when `default_maximized` is true).
@@ -135,6 +233,108 @@ impl PathFinderApp {
             self.last_bounds_save = Some(Instant::now());
             self.persist_settings();
         }
+    }
+
+    /// Handles a window-close button click (`WM_CLOSE` or CSD titlebar close).
+    /// When other Pathfinder main windows remain open, closes only this window cleanly
+    /// via `window.remove_window()` without prompting for exit or quitting the process.
+    pub fn handle_window_close_request(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let handle = window.window_handle();
+        if live_main_window_count(cx) > 1 {
+            self.record_window_bounds(window, true);
+            self.close_all_detached_detail_windows(cx);
+            unregister_main_window(handle, cx);
+            window.remove_window();
+            return false;
+        }
+        if self.confirmed_exit || !self.settings.confirm_before_exit {
+            self.record_window_bounds(window, true);
+            self.close_all_detached_detail_windows(cx);
+            unregister_main_window(handle, cx);
+            true
+        } else {
+            self.request_exit(window, cx);
+            false
+        }
+    }
+
+    /// Opens `path` in a separate top-level Pathfinder window so multiple projects can be
+    /// worked on simultaneously in independent windows. Activates an existing window if
+    /// `path` is already open in another Pathfinder window.
+    pub fn open_repository_in_new_window(
+        &mut self,
+        path: PathBuf,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let caller_handle = window.window_handle();
+        let cascaded =
+            capture_bounds_state(window, self.settings.window_bounds).map(|b| WindowBoundsState {
+                x: b.x + 32.0,
+                y: b.y + 32.0,
+                width: b.width,
+                height: b.height,
+                maximized: false,
+            });
+        let settings_clone = self.settings.clone();
+        let settings_path_clone = self.settings_path.clone();
+        let detached = self.detail_windows.enabled;
+
+        // Run on the next foreground turn so the current entity update and Win32
+        // click handler have completely unwound before inspecting other windows or
+        // creating a new native OS window.
+        cx.spawn(async move |_, cx: &mut AsyncApp| {
+            cx.update(|cx| {
+                let canonical = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+                if let Some(existing) = find_window_for_repo(&canonical, Some(caller_handle), cx)
+                    .or_else(|| find_window_for_repo(&path, Some(caller_handle), cx))
+                {
+                    let _ = existing.update(cx, |_, win, _| win.activate_window());
+                    return;
+                }
+
+                if cx.has_global::<MainWindowRegistry>() {
+                    let mut entries =
+                        std::mem::take(&mut cx.global_mut::<MainWindowRegistry>().entries);
+                    prune_dead_windows(&mut entries, cx);
+                    cx.global_mut::<MainWindowRegistry>().entries = entries;
+                }
+                #[allow(unused_mut)]
+                let mut bounds = resolve_saved_window_bounds(cascaded, false, 1260.0, 780.0, cx);
+                #[cfg(any(test, feature = "test-support"))]
+                if let WindowBounds::Maximized(rect) = bounds {
+                    bounds = WindowBounds::Windowed(rect);
+                }
+                let options = build_os_window_options(
+                    format!("{APP_NAME} v{APP_VERSION}"),
+                    bounds,
+                    size(
+                        px(WindowBoundsState::MIN_WIDTH),
+                        px(WindowBoundsState::MIN_HEIGHT),
+                    ),
+                );
+                if let Err(err) = gpui_kit::open_window(options, cx, move |new_window, cx| {
+                    cx.new(|cx| {
+                        let mut app = PathFinderApp::new(
+                            settings_clone,
+                            settings_path_clone,
+                            Some(path),
+                            new_window,
+                            cx,
+                        );
+                        app.set_detached_detail_windows(detached);
+                        app
+                    })
+                }) {
+                    tracing::error!(error = %err, "failed to open Pathfinder window for repository");
+                }
+            });
+        })
+        .detach();
     }
 
     /// Requests application exit, prompting with `ActiveModal::ExitConfirm` when

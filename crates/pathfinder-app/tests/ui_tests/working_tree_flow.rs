@@ -151,12 +151,14 @@ fn test_working_tree_workflow_staging_commit_perspectives_and_special_views(
     cx.run_until_parked();
 
     app_entity.update_in(cx, |app, _, cx| {
-        assert_eq!(app.tabs.len(), 2);
-        assert_eq!(app.active_tab_idx, 1);
-        assert!(!app.active_repo_dirs_expanded);
-
-        app.close_tab(1, cx);
         assert_eq!(app.tabs.len(), 1);
         assert_eq!(app.active_tab_idx, 0);
+        assert_eq!(app.settings.open_tabs.len(), 1);
+        assert!(!app.active_repo_dirs_expanded);
+
+        app.close_tab(0, cx);
+        assert!(app.tabs.is_empty());
+        assert_eq!(app.active_tab_idx, 0);
+        assert!(app.settings.open_tabs.is_empty());
     });
 }

@@ -1,4 +1,4 @@
-use super::launcher::{open_in_file_manager, open_in_terminal};
+use super::launcher::open_in_terminal;
 use std::path::Path;
 use std::process::Command;
 
@@ -37,9 +37,105 @@ pub fn open_file_default(path: &Path) -> std::io::Result<()> {
     }
 }
 
-/// Reveals a file or folder in the OS file manager, highlighting files when supported.
+/// Reveals a file or folder in the OS file manager, highlighting it in its parent directory.
 pub fn reveal_in_file_manager(path: &Path) -> std::io::Result<()> {
-    open_in_file_manager(path)
+    #[cfg(target_os = "windows")]
+    {
+        let clean = clean_win(path);
+        Command::new("explorer")
+            .arg("/select,")
+            .arg(&clean)
+            .spawn()?;
+        Ok(())
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open").arg("-R").arg(path).spawn()?;
+        Ok(())
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let parent = path.parent().unwrap_or(path);
+        super::launcher::open_in_file_manager(parent)
+    }
+}
+
+/// Opens a directory or file in Visual Studio Code (`code` / `code.cmd`).
+pub fn open_in_vscode(path: &Path) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let clean = clean_win(path);
+        for cmd_name in ["code.cmd", "code"] {
+            if Command::new(cmd_name)
+                .arg(&clean)
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn()
+                .is_ok()
+            {
+                return Ok(());
+            }
+        }
+        let mut candidates = Vec::new();
+        if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+            candidates.push(
+                Path::new(&local_app)
+                    .join("Programs")
+                    .join("Microsoft VS Code")
+                    .join("bin")
+                    .join("code.cmd"),
+            );
+            candidates.push(
+                Path::new(&local_app)
+                    .join("Programs")
+                    .join("Microsoft VS Code")
+                    .join("Code.exe"),
+            );
+        }
+        candidates
+            .push(Path::new(r"C:\Program Files\Microsoft VS Code\bin\code.cmd").to_path_buf());
+        candidates.push(Path::new(r"C:\Program Files\Microsoft VS Code\Code.exe").to_path_buf());
+        for cand in candidates {
+            if cand.exists() {
+                let mut cmd = Command::new(&cand);
+                cmd.arg(&clean);
+                if cand
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd"))
+                {
+                    cmd.creation_flags(CREATE_NO_WINDOW);
+                }
+                if cmd.spawn().is_ok() {
+                    return Ok(());
+                }
+            }
+        }
+        Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "VS Code (`code`) was not found in PATH or standard install locations",
+        ))
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if Command::new("code").arg(path).spawn().is_ok() {
+            return Ok(());
+        }
+        Command::new("open")
+            .args(["-a", "Visual Studio Code"])
+            .arg(path)
+            .spawn()?;
+        Ok(())
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Command::new("code").arg(path).spawn()?;
+        Ok(())
+    }
 }
 
 /// Opens a PowerShell session rooted at `dir` (falls back to system terminal on non-Windows).

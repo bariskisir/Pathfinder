@@ -96,12 +96,6 @@ impl SystemGitRunner {
         }
     }
 
-    /// Overrides the per-command timeout enforced on spawned `git` subprocesses.
-    pub fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.command_timeout = timeout;
-        self
-    }
-
     /// Probes the configured or system Git executable and returns both a ready runner
     /// (pointing at the discovered binary if found) and the installation status.
     pub fn discover(

@@ -27,13 +27,20 @@ pub(super) const CTX_SCROLL_STEP: usize = 3;
 
 pub(super) enum CtxEntry {
     Header(String),
+    GroupLabel(String),
     Item {
         id: String,
         label: String,
         shortcut: String,
         enabled: bool,
         danger: bool,
+        indent: bool,
         action: AppActionFn,
+    },
+    Submenu {
+        id: String,
+        label: String,
+        items: Vec<CtxEntry>,
     },
     Separator,
 }
@@ -42,7 +49,9 @@ impl CtxEntry {
     pub(super) fn height(&self) -> f32 {
         match self {
             CtxEntry::Header(_) => CTX_HEADER_HEIGHT,
-            CtxEntry::Item { .. } => CTX_ITEM_HEIGHT,
+            CtxEntry::GroupLabel(_) | CtxEntry::Item { .. } | CtxEntry::Submenu { .. } => {
+                CTX_ITEM_HEIGHT
+            }
             CtxEntry::Separator => CTX_SEP_HEIGHT,
         }
     }
@@ -64,6 +73,23 @@ pub(super) fn citem(
         shortcut: String::new(),
         enabled: true,
         danger,
+        indent: false,
+        action,
+    }
+}
+
+pub(super) fn citem_indented(
+    id: impl Into<String>,
+    label: impl Into<String>,
+    action: AppActionFn,
+) -> CtxEntry {
+    CtxEntry::Item {
+        id: id.into(),
+        label: label.into(),
+        shortcut: String::new(),
+        enabled: true,
+        danger: false,
+        indent: true,
         action,
     }
 }
@@ -82,7 +108,20 @@ pub(super) fn citem_ext(
         shortcut: shortcut.into(),
         enabled,
         danger,
+        indent: false,
         action,
+    }
+}
+
+pub(super) fn csubmenu(
+    id: impl Into<String>,
+    label: impl Into<String>,
+    items: Vec<CtxEntry>,
+) -> CtxEntry {
+    CtxEntry::Submenu {
+        id: id.into(),
+        label: label.into(),
+        items,
     }
 }
 

@@ -54,11 +54,6 @@ impl AppSettings {
         }
     }
 
-    /// Persists settings to [`Self::default_file_path`].
-    pub fn save_default(&self) -> std::io::Result<()> {
-        self.save_to_path(&Self::default_file_path())
-    }
-
     /// Atomically persists settings via a unique sibling temp file + rename so crashes
     /// never corrupt `settings.json` and predictable temp paths are avoided.
     #[tracing::instrument(name = "settings.save", level = "debug", skip_all)]
@@ -77,8 +72,9 @@ impl AppSettings {
         Ok(())
     }
 
-    /// Registers a repository preserving insertion order (newest added at the bottom).
-    /// Re-opening an already registered repository keeps its exact position.
+    /// Registers a repository bookmark preserving insertion order (newest added at the bottom).
+    /// Re-registering an already known repository keeps its exact position without modifying
+    /// `open_tabs`.
     pub fn register_repo(&mut self, path: PathBuf) {
         let name = path
             .file_name()
@@ -92,7 +88,7 @@ impl AppSettings {
         } else {
             self.recent_repos.push(RepoBookmark {
                 name,
-                path: path.clone(),
+                path,
                 group: Some("Repositories".to_string()),
                 favorite: false,
             });
@@ -104,10 +100,13 @@ impl AppSettings {
                 }
             }
         }
+    }
 
-        if !self.open_tabs.contains(&path) {
-            self.open_tabs.push(path);
-        }
+    /// Bookmarks `path` (if not yet registered) and records it as the sole active open
+    /// repository so startup only reopens the last selected repository.
+    pub fn set_active_open_repo(&mut self, path: PathBuf) {
+        self.register_repo(path.clone());
+        self.open_tabs = vec![path];
     }
 
     /// Returns repositories sorted with starred (`favorite == true`) first in insertion order,
@@ -132,6 +131,19 @@ impl AppSettings {
     pub fn remove_repo(&mut self, path: &Path) {
         self.recent_repos.retain(|r| r.path != path);
         self.open_tabs.retain(|p| p != path);
+    }
+
+    /// Renames the display name of the bookmarked repository at `path`.
+    pub fn rename_repo(&mut self, path: &Path, new_name: &str) -> bool {
+        let trimmed = new_name.trim();
+        if trimmed.is_empty() {
+            return false;
+        }
+        if let Some(entry) = self.recent_repos.iter_mut().find(|r| r.path == path) {
+            entry.name = trimmed.to_string();
+            return true;
+        }
+        false
     }
 
     /// Adds a named repository group if non-empty and not already present.

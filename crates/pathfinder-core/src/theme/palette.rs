@@ -1,7 +1,7 @@
+use super::ResolvedThemeMode;
 use super::color::ColorRgba;
 use super::dark::dark_palette;
 use super::light::light_palette;
-use super::{ResolvedThemeMode, ThemePreference, resolve_theme_mode};
 
 /// Complete desktop color palette (`Dark` & `Light`) tuned for high-density
 /// Git repository inspection, diffs, and multi-lane commit graphs.
@@ -27,10 +27,7 @@ pub struct PathFinderPalette {
     pub tab_inactive_fg: ColorRgba,
 
     // Inputs & Controls
-    pub input_bg: ColorRgba,
-    pub input_fg: ColorRgba,
     pub input_border: ColorRgba,
-    pub input_placeholder: ColorRgba,
     pub border: ColorRgba,
 
     // Primary Blue Accents & Focus
@@ -39,12 +36,9 @@ pub struct PathFinderPalette {
     pub accent_blue_fg: ColorRgba,
     pub focus_border: ColorRgba,
     pub link_fg: ColorRgba,
-    pub badge_bg: ColorRgba,
-    pub badge_fg: ColorRgba,
 
     // Status Bar
     pub status_bar_bg: ColorRgba,
-    pub status_bar_fg: ColorRgba,
     pub status_bar_border: ColorRgba,
     pub status_bar_accent_bg: ColorRgba,
     pub status_bar_accent_fg: ColorRgba,
@@ -57,7 +51,6 @@ pub struct PathFinderPalette {
     pub list_inactive_selection_bg: ColorRgba,
     pub list_hover_bg: ColorRgba,
     pub editor_selection_bg: ColorRgba,
-    pub line_number_fg: ColorRgba,
     pub line_number_active_fg: ColorRgba,
     pub muted_fg: ColorRgba,
 
@@ -74,7 +67,6 @@ pub struct PathFinderPalette {
     pub git_untracked: ColorRgba,
     pub git_ignored: ColorRgba,
     pub git_conflict: ColorRgba,
-    pub git_submodule: ColorRgba,
 
     // Gutter & Diff Viewer
     pub gutter_added: ColorRgba,
@@ -90,10 +82,6 @@ pub struct PathFinderPalette {
     // 3-Way Merge Conflict Solver
     pub merge_current_header_bg: ColorRgba,
     pub merge_current_content_bg: ColorRgba,
-    pub merge_incoming_header_bg: ColorRgba,
-    pub merge_incoming_content_bg: ColorRgba,
-    pub merge_base_header_bg: ColorRgba,
-    pub merge_base_content_bg: ColorRgba,
 
     // Commit Graph
     pub graph_ref_local: ColorRgba,
@@ -108,10 +96,6 @@ impl PathFinderPalette {
             ResolvedThemeMode::Dark => Self::dark(),
             ResolvedThemeMode::Light => Self::light(),
         }
-    }
-
-    pub fn for_preference(pref: ThemePreference, system_is_dark: bool) -> Self {
-        Self::for_mode(resolve_theme_mode(pref, system_is_dark))
     }
 
     /// Slate-neutral Dark theme designed for crisp, low-fatigue Git desktop workflows.

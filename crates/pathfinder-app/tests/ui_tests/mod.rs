@@ -39,6 +39,7 @@ mod missing_git;
 mod multi_commit_squash;
 mod prefs_tabs;
 mod review_perspective;
+mod single_open_repo;
 mod syntax_shortcuts;
 mod theme_i18n;
 mod unchanged_edit_compare;

@@ -33,13 +33,13 @@ pub use repo_tab::{
     WORKFLOW_WT_ROW_HEIGHT,
 };
 pub use types::{
-    ActiveModal, ActiveSpecialView, BlameHighlightMode, BranchesTab, CloneStep, CloneWizardState,
+    ActiveModal, ActiveSpecialView, BlameHighlightMode, CloneStep, CloneWizardState,
     ColumnResizeDrag, ColumnResizeTarget, ContextMenuState, ContextMenuTarget, FileSortColumn,
     FocusedPane, GitFlowActionKind, GutterHoverActionKind, HoveredGutterBlock, LogRefScope,
     PrefsTab, RepoSettingsDraft, RepoSettingsTab, RightLowerTab, SplitFocusArea, ToastKind,
     ToastMessage, ToolbarDropdown, TopMenu, UpdateUiState, WorkflowNavTab,
 };
-pub use window_bounds::resolve_saved_window_bounds;
+pub use window_bounds::{registered_main_windows, resolve_saved_window_bounds};
 
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::input::{InputState, TextareaState};
@@ -100,6 +100,7 @@ pub struct PathFinderApp {
     pub diff_hunk_cursor: usize,
     pub context_menu: Option<ContextMenuState>,
     pub context_menu_scroll_offset: usize,
+    pub context_menu_submenu: Option<String>,
     pub modal: ActiveModal,
     pub repo_settings_tab: RepoSettingsTab,
     pub repo_settings_draft: RepoSettingsDraft,
@@ -115,6 +116,7 @@ pub struct PathFinderApp {
     // Non-blocking background execution state & cancellation generations
     pub active_jobs: usize,
     pub busy_label: Option<String>,
+    pub(crate) open_repo_gen: u64,
     pub(crate) refresh_gen: u64,
     pub(crate) diff_gen: u64,
     pub(crate) commit_gen: u64,
@@ -139,7 +141,6 @@ pub struct PathFinderApp {
     pub file_compare_scroll_handle: VirtualListScrollHandle,
     pub pending_file_compare_scroll:
         std::rc::Rc<std::cell::Cell<Option<crate::ui::views::split_diff::PendingSplitScroll>>>,
-    pub file_compare_left_scroll_handle: VirtualListScrollHandle,
     pub conflict_solver_scroll_handle: VirtualListScrollHandle,
     pub hovered_gutter_block: Option<HoveredGutterBlock>,
     pub prefs_scroll_handle: gpui_kit::ScrollHandle,

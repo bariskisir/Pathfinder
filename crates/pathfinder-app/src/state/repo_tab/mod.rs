@@ -11,7 +11,7 @@ pub use snapshots::{
 };
 
 use crate::state::types::{
-    ActiveSpecialView, BranchesTab, FileSortColumn, LogRefScope, RightLowerTab, WorkflowNavTab,
+    ActiveSpecialView, FileSortColumn, LogRefScope, RightLowerTab, WorkflowNavTab,
 };
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::{Pixels, Size};
@@ -101,7 +101,6 @@ pub struct RepoTabState {
     pub branches: Rc<Vec<BranchInfo>>,
     pub tags: Rc<Vec<TagInfo>>,
     pub branches_revision: u64,
-    pub branches_tab: BranchesTab,
     pub branches_local_expanded: bool,
     pub branches_collapsed_remotes: HashSet<String>,
     pub branches_collapsed_folders: HashSet<String>,

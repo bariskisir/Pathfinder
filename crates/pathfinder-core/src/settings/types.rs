@@ -197,28 +197,6 @@ pub struct EditorBehaviorSettings {
     pub font_family: String,
     /// Highlight the active cursor line in text panes.
     pub highlight_current_line: bool,
-    /// Whether Tab inserts and Backspace removes indentation spaces.
-    pub tab_enters_spaces: bool,
-    /// Restrict Home/End navigation to the active line.
-    #[serde(default = "default_true")]
-    pub home_end_on_line: bool,
-    /// Jump Home to the first non-whitespace character before column 0.
-    #[serde(default = "default_true")]
-    pub home_first_non_ws: bool,
-    /// Limit Left/Right arrow navigation to the current line.
-    #[serde(default = "default_true")]
-    pub left_right_limit_to_line: bool,
-    /// Automatically indent new lines in inline editors.
-    #[serde(default = "default_true")]
-    pub autoindent: bool,
-    /// Copy indentation from the previous non-empty line.
-    #[serde(default = "default_true")]
-    pub indent_from_prev_non_empty: bool,
-    /// Trim trailing whitespace when saving inline edits.
-    #[serde(default = "default_true")]
-    pub trim_whitespace: bool,
-    /// Jump focus to the next hunk after Take Left / Take Right.
-    pub focus_next_after_take: bool,
 }
 
 impl Default for EditorBehaviorSettings {
@@ -226,14 +204,6 @@ impl Default for EditorBehaviorSettings {
         Self {
             font_family: default_font_family(),
             highlight_current_line: false,
-            tab_enters_spaces: false,
-            home_end_on_line: true,
-            home_first_non_ws: true,
-            left_right_limit_to_line: true,
-            autoindent: true,
-            indent_from_prev_non_empty: true,
-            trim_whitespace: true,
-            focus_next_after_take: false,
         }
     }
 }

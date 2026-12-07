@@ -5,9 +5,84 @@ use super::{
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, ScrollEvent,
-    SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder as _, px,
+    AnyElement, Context, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    ScrollEvent, SharedString, StatefulInteractiveElement, Styled, Window, div,
+    prelude::FluentBuilder as _, px,
 };
+
+#[allow(clippy::too_many_arguments)]
+fn render_ctx_item_row(
+    id: String,
+    label: String,
+    shortcut: String,
+    enabled: bool,
+    danger: bool,
+    indent: bool,
+    action: crate::ui::widgets::AppActionFn,
+    clear_submenu_on_hover: bool,
+    fg: Hsla,
+    muted: Hsla,
+    sel_bg: Hsla,
+    sel_fg: Hsla,
+    err_fg: Hsla,
+    cx: &mut Context<PathFinderApp>,
+) -> AnyElement {
+    let text_col = if !enabled {
+        muted.opacity(0.55)
+    } else if danger {
+        err_fg
+    } else {
+        fg
+    };
+    let sc_col = if !enabled { muted.opacity(0.45) } else { muted };
+    let dbg_id = id.clone();
+    let mut row = div()
+        .id(SharedString::from(format!("ctx-{id}")))
+        .debug_selector(move || format!("ctx-{dbg_id}"))
+        .w_full()
+        .h(px(CTX_ITEM_HEIGHT))
+        .pl(px(if indent { 22.0 } else { 10.0 }))
+        .pr(px(10.0))
+        .rounded(px(3.0))
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(16.0))
+        .text_xs()
+        .text_color(text_col)
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+
+    if enabled {
+        row = row
+            .cursor_pointer()
+            .hover(move |s| s.bg(sel_bg).text_color(sel_fg))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                cx.stop_propagation();
+                this.close_context_menu(cx);
+                action(this, window, cx);
+            }));
+    }
+    if clear_submenu_on_hover {
+        row = row.on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+            if *hovered && this.context_menu_submenu.is_some() {
+                this.context_menu_submenu = None;
+                cx.notify();
+            }
+        }));
+    }
+
+    row.child(div().overflow_hidden().whitespace_nowrap().child(label))
+        .when(!shortcut.is_empty(), |el| {
+            el.child(
+                div()
+                    .flex_shrink_0()
+                    .text_color(sc_col)
+                    .whitespace_nowrap()
+                    .child(shortcut),
+            )
+        })
+        .into_any_element()
+}
 
 pub(super) fn render_popup_list(
     app: &mut PathFinderApp,
@@ -25,7 +100,7 @@ pub(super) fn render_popup_list(
     let err_fg = color_to_hsla(p.error_fg);
 
     let vp_h = f32::from(window.viewport_size().height);
-    let max_h = (vp_h - 64.0).clamp(150.0, 560.0);
+    let max_h = (vp_h - 48.0).max(150.0);
     let total_h: f32 = entries.iter().map(CtxEntry::height).sum::<f32>() + CTX_CHROME_PADDING;
     let overflows = total_h > max_h;
 
@@ -51,6 +126,15 @@ pub(super) fn render_popup_list(
         vis_end -= 1;
     }
 
+    let open_sub = app.context_menu_submenu.clone();
+    let mut active_sub_flyout: Option<(String, Vec<CtxEntry>, f32)> = None;
+    let mut y_cursor = 4.0_f32
+        + if overflows {
+            CTX_SCROLL_BTN_HEIGHT
+        } else {
+            0.0
+        };
+
     let mut list = div()
         .id("context-menu-popup")
         .min_w(px(265.0))
@@ -64,9 +148,6 @@ pub(super) fn render_popup_list(
         .flex()
         .flex_col()
         .occlude()
-        .on_mouse_down_out(cx.listener(|this, _, _, cx| {
-            this.close_context_menu(cx);
-        }))
         .on_scroll(cx.listener(move |this, evt: &ScrollEvent, _, cx| {
             cx.stop_propagation();
             if !overflows {
@@ -88,6 +169,7 @@ pub(super) fn render_popup_list(
     }
 
     for entry in entries.drain(vis_start..vis_end) {
+        let entry_h = entry.height();
         match entry {
             CtxEntry::Header(title) => {
                 list = list.child(
@@ -102,6 +184,19 @@ pub(super) fn render_popup_list(
                         .child(title),
                 );
             }
+            CtxEntry::GroupLabel(title) => {
+                list = list.child(
+                    div()
+                        .h(px(CTX_ITEM_HEIGHT))
+                        .px(px(10.0))
+                        .flex()
+                        .items_center()
+                        .text_xs()
+                        .text_color(fg)
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .child(title),
+                );
+            }
             CtxEntry::Separator => {
                 list = list.child(div().h(px(1.0)).w_full().my(px(3.0)).bg(border));
             }
@@ -111,62 +206,127 @@ pub(super) fn render_popup_list(
                 shortcut,
                 enabled,
                 danger,
+                indent,
                 action,
             } => {
-                let text_col = if !enabled {
-                    muted.opacity(0.55)
-                } else if danger {
-                    err_fg
-                } else {
-                    fg
-                };
-                let sc_col = if !enabled { muted.opacity(0.45) } else { muted };
+                list = list.child(render_ctx_item_row(
+                    id, label, shortcut, enabled, danger, indent, action, true, fg, muted, sel_bg,
+                    sel_fg, err_fg, cx,
+                ));
+            }
+            CtxEntry::Submenu { id, label, items } => {
+                let is_open = open_sub.as_deref() == Some(id.as_str());
                 let dbg_id = id.clone();
-                let mut row = div()
-                    .id(SharedString::from(format!("ctx-{id}")))
-                    .debug_selector(move || format!("ctx-{dbg_id}"))
-                    .w_full()
-                    .h(px(CTX_ITEM_HEIGHT))
-                    .px(px(10.0))
-                    .rounded(px(3.0))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(16.0))
-                    .text_xs()
-                    .text_color(text_col)
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
-
-                if enabled {
-                    row = row
-                        .cursor_pointer()
-                        .hover(move |s| s.bg(sel_bg).text_color(sel_fg))
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            cx.stop_propagation();
-                            this.close_context_menu(cx);
-                            action(this, window, cx);
-                        }));
+                let hover_id = id.clone();
+                let click_id = id.clone();
+                if is_open {
+                    active_sub_flyout = Some((id.clone(), items, y_cursor));
                 }
-
                 list = list.child(
-                    row.child(div().overflow_hidden().whitespace_nowrap().child(label))
-                        .when(!shortcut.is_empty(), |el| {
-                            el.child(
-                                div()
-                                    .flex_shrink_0()
-                                    .text_color(sc_col)
-                                    .whitespace_nowrap()
-                                    .child(shortcut),
-                            )
-                        }),
+                    div()
+                        .id(SharedString::from(format!("ctx-{id}")))
+                        .debug_selector(move || format!("ctx-{dbg_id}"))
+                        .w_full()
+                        .h(px(CTX_ITEM_HEIGHT))
+                        .px(px(10.0))
+                        .rounded(px(3.0))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(16.0))
+                        .cursor_pointer()
+                        .text_xs()
+                        .bg(if is_open {
+                            sel_bg
+                        } else {
+                            gpui_kit::transparent_black()
+                        })
+                        .text_color(if is_open { sel_fg } else { fg })
+                        .hover(move |s| s.bg(sel_bg).text_color(sel_fg))
+                        .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                            if *hovered
+                                && this.context_menu_submenu.as_deref() != Some(hover_id.as_str())
+                            {
+                                this.context_menu_submenu = Some(hover_id.clone());
+                                cx.notify();
+                            }
+                        }))
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            cx.stop_propagation();
+                            this.context_menu_submenu = Some(click_id.clone());
+                            cx.notify();
+                        }))
+                        .child(div().overflow_hidden().whitespace_nowrap().child(label))
+                        .child(
+                            div()
+                                .flex_shrink_0()
+                                .text_color(if is_open { sel_fg } else { muted })
+                                .child("›"),
+                        ),
                 );
             }
         }
+        y_cursor += entry_h;
     }
 
     if overflows {
         list = list.child(render_scroll_btn(false, can_down, max_offset, &p, cx));
     }
 
-    list
+    let mut wrap = div()
+        .id("context-menu-wrap")
+        .flex()
+        .items_start()
+        .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+            this.close_context_menu(cx);
+        }))
+        .child(list);
+
+    if let Some((sub_id, sub_items, top_y)) = active_sub_flyout {
+        let dbg_sub = sub_id.clone();
+        let mut sub = div()
+            .id(SharedString::from(format!("ctx-sub-{sub_id}")))
+            .debug_selector(move || format!("ctx-sub-{dbg_sub}"))
+            .mt(px((top_y - 4.0).max(0.0)))
+            .ml(px(-2.0))
+            .min_w(px(210.0))
+            .max_w(px(300.0))
+            .p(px(4.0))
+            .rounded(px(5.0))
+            .bg(bg)
+            .border_1()
+            .border_color(border)
+            .shadow_lg()
+            .flex()
+            .flex_col()
+            .occlude()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+
+        for entry in sub_items {
+            match entry {
+                CtxEntry::Separator => {
+                    sub = sub.child(div().h(px(1.0)).w_full().my(px(3.0)).bg(border));
+                }
+                CtxEntry::Item {
+                    id,
+                    label,
+                    shortcut,
+                    enabled,
+                    danger,
+                    indent,
+                    action,
+                } => {
+                    sub = sub.child(render_ctx_item_row(
+                        id, label, shortcut, enabled, danger, indent, action, false, fg, muted,
+                        sel_bg, sel_fg, err_fg, cx,
+                    ));
+                }
+                CtxEntry::Header(_) | CtxEntry::GroupLabel(_) | CtxEntry::Submenu { .. } => {}
+            }
+        }
+        wrap = wrap.child(sub);
+    }
+
+    wrap
 }

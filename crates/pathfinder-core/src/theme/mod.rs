@@ -37,14 +37,6 @@ impl ThemePreference {
             ThemePreference::Light => "Light",
         }
     }
-
-    pub fn short_label(self) -> &'static str {
-        match self {
-            ThemePreference::System => "System",
-            ThemePreference::Dark => "Dark",
-            ThemePreference::Light => "Light",
-        }
-    }
 }
 
 /// Concrete light/dark mode after evaluating OS preference.

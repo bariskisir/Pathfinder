@@ -43,6 +43,8 @@ impl PathFinderApp {
 
         let open_lbl = self.tf("busy.opening_repo", &[("name", &display_name)]);
         self.begin_job(open_lbl, cx);
+        self.open_repo_gen = self.open_repo_gen.wrapping_add(1);
+        let open_gen = self.open_repo_gen;
 
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
@@ -56,6 +58,9 @@ impl PathFinderApp {
 
                 let _ = this.update(cx, |app, cx| {
                     app.end_job(cx);
+                    if app.open_repo_gen != open_gen {
+                        return;
+                    }
                     match phase1 {
                         Ok(fast) => {
                             let canonical_root = fast.repo.root().to_path_buf();
@@ -68,18 +73,34 @@ impl PathFinderApp {
                                 return;
                             }
 
-                            // Release heavy buffers on previously active tab before switching.
-                            if let Some(prev) = app.active_tab_mut() {
-                                prev.release_background_tab_buffers();
+                            // Close any previously open repository so only the selected
+                            // repository remains loaded with an active file watcher.
+                            if matches!(
+                                app.modal,
+                                ActiveModal::CommitInspector { .. }
+                                    | ActiveModal::StashInspector { .. }
+                            ) {
+                                app.return_commit_inspector = None;
+                                app.close_inspector_modal(cx);
                             }
+                            app.close_all_detached_detail_windows(cx);
+                            app.tabs.clear();
+                            app.refresh_gen = app.refresh_gen.wrapping_add(1);
+                            app.commit_gen = app.commit_gen.wrapping_add(1);
+                            app.commit_file_gen = app.commit_file_gen.wrapping_add(1);
+                            app.stash_gen = app.stash_gen.wrapping_add(1);
+                            app.journal_load_gen = app.journal_load_gen.wrapping_add(1);
+                            app.refresh_in_flight = false;
+                            app.file_selection_anchor = None;
+                            app.file_selection_cursor = None;
 
                             let tab = RepoTabState::from_fast_snapshot(fast);
                             app.tabs.push(tab);
-                            app.active_tab_idx = app.tabs.len() - 1;
+                            app.active_tab_idx = 0;
                             app.selected_repo_path = Some(canonical_root.clone());
                             // Newly added/opened repositories start with their directory tree collapsed.
                             app.active_repo_dirs_expanded = false;
-                            app.settings.register_repo(canonical_root);
+                            app.settings.set_active_open_repo(canonical_root);
                             app.persist_settings();
 
                             match app.perspective {

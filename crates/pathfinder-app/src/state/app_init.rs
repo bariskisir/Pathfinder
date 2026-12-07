@@ -180,6 +180,7 @@ impl PathFinderApp {
             diff_hunk_cursor: 0,
             context_menu: None,
             context_menu_scroll_offset: 0,
+            context_menu_submenu: None,
             modal: startup_modal,
             repo_settings_tab: RepoSettingsTab::User,
             repo_settings_draft: RepoSettingsDraft::default(),
@@ -193,6 +194,7 @@ impl PathFinderApp {
             last_window_title: String::new(),
             active_jobs: 0,
             busy_label: None,
+            open_repo_gen: 0,
             refresh_gen: 0,
             diff_gen: 0,
             commit_gen: 0,
@@ -214,7 +216,6 @@ impl PathFinderApp {
             blame_highlight_commit: None,
             file_compare_scroll_handle: VirtualListScrollHandle::new(),
             pending_file_compare_scroll: std::rc::Rc::new(std::cell::Cell::new(None)),
-            file_compare_left_scroll_handle: VirtualListScrollHandle::new(),
             conflict_solver_scroll_handle: VirtualListScrollHandle::new(),
             hovered_gutter_block: None,
             prefs_scroll_handle: gpui_kit::ScrollHandle::new(),
@@ -279,6 +280,11 @@ impl PathFinderApp {
         if !cfg!(any(test, feature = "test-support")) {
             app.start_watcher_poll_loop(cx);
         }
+        crate::state::window_bounds::register_main_window(
+            window.window_handle(),
+            cx.entity().downgrade(),
+            cx,
+        );
         window.focus(&app.focus_handle, cx);
         app
     }

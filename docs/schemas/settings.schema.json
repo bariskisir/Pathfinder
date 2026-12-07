@@ -41,8 +41,6 @@
         "commit_files_name_px": 168.0,
         "files_name_px": 230.0,
         "files_state_px": 135.0,
-        "log_author_px": 124.0,
-        "log_date_px": 112.0,
         "prefs_ll_key_px": 290.0,
         "prefs_sc_action_px": 240.0,
         "prefs_sc_cat_px": 140.0
@@ -178,16 +176,8 @@
     "editor_behavior": {
       "$ref": "#/$defs/EditorBehaviorSettings",
       "default": {
-        "autoindent": true,
-        "focus_next_after_take": false,
         "font_family": "Consolas",
-        "highlight_current_line": false,
-        "home_end_on_line": true,
-        "home_first_non_ws": true,
-        "indent_from_prev_non_empty": true,
-        "left_right_limit_to_line": true,
-        "tab_enters_spaces": false,
-        "trim_whitespace": true
+        "highlight_current_line": false
       }
     },
     "external_tools": {
@@ -274,7 +264,6 @@
       "$ref": "#/$defs/LayoutRatios",
       "default": {
         "commit_pane_ratio": 0.41999998688697815,
-        "files_pane_ratio": 0.44999998807907104,
         "inspector_files_px": 240.0,
         "left_sidebar_px": 195.0,
         "lg_bottom_px": 260.0,
@@ -608,16 +597,6 @@
       "description": "Built-in diff and inline compare editor preferences.",
       "type": "object",
       "properties": {
-        "autoindent": {
-          "description": "Automatically indent new lines in inline editors.",
-          "type": "boolean",
-          "default": true
-        },
-        "focus_next_after_take": {
-          "description": "Jump focus to the next hunk after Take Left / Take Right.",
-          "type": "boolean",
-          "default": false
-        },
         "font_family": {
           "description": "Monospace font family used in diff, compare, and blame panes.",
           "type": "string",
@@ -627,36 +606,6 @@
           "description": "Highlight the active cursor line in text panes.",
           "type": "boolean",
           "default": false
-        },
-        "home_end_on_line": {
-          "description": "Restrict Home/End navigation to the active line.",
-          "type": "boolean",
-          "default": true
-        },
-        "home_first_non_ws": {
-          "description": "Jump Home to the first non-whitespace character before column 0.",
-          "type": "boolean",
-          "default": true
-        },
-        "indent_from_prev_non_empty": {
-          "description": "Copy indentation from the previous non-empty line.",
-          "type": "boolean",
-          "default": true
-        },
-        "left_right_limit_to_line": {
-          "description": "Limit Left/Right arrow navigation to the current line.",
-          "type": "boolean",
-          "default": true
-        },
-        "tab_enters_spaces": {
-          "description": "Whether Tab inserts and Backspace removes indentation spaces.",
-          "type": "boolean",
-          "default": false
-        },
-        "trim_whitespace": {
-          "description": "Trim trailing whitespace when saving inline edits.",
-          "type": "boolean",
-          "default": true
         }
       }
     },
@@ -764,11 +713,6 @@
           "type": "number",
           "format": "float",
           "default": 0.41999998688697815
-        },
-        "files_pane_ratio": {
-          "type": "number",
-          "format": "float",
-          "default": 0.44999998807907104
         },
         "inspector_files_px": {
           "type": "number",
@@ -1036,16 +980,6 @@
           "type": "number",
           "format": "float",
           "default": 135.0
-        },
-        "log_author_px": {
-          "type": "number",
-          "format": "float",
-          "default": 124.0
-        },
-        "log_date_px": {
-          "type": "number",
-          "format": "float",
-          "default": 112.0
         },
         "prefs_ll_key_px": {
           "type": "number",

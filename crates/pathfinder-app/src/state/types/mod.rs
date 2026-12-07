@@ -63,14 +63,6 @@ pub enum RightLowerTab {
     Stashes,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum BranchesTab {
-    #[default]
-    Local,
-    Remote,
-    Tags,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkflowNavTab {
     Branches,

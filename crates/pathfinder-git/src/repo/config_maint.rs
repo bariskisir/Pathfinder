@@ -76,22 +76,6 @@ impl GitRepository {
         Ok(entries)
     }
 
-    pub fn config_set_global(&self, key: &str, value: &str) -> GitResult<()> {
-        self.runner.run(&GitCommandSpec::new(
-            &self.root,
-            ["config", "--global", key, value],
-        ))?;
-        Ok(())
-    }
-
-    pub fn config_unset_global(&self, key: &str) -> GitResult<()> {
-        let _ = self.runner.run_raw(&GitCommandSpec::new(
-            &self.root,
-            ["config", "--global", "--unset", key],
-        ))?;
-        Ok(())
-    }
-
     /// Resolves the user's global `~/.gitconfig` path if detectable.
     pub fn user_config_path() -> Option<std::path::PathBuf> {
         std::env::var_os("USERPROFILE")
