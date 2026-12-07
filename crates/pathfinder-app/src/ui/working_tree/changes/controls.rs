@@ -150,6 +150,9 @@ pub(super) fn render_scope_rail(
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_changes_controls(
+    app: &PathFinderApp,
+    scope: &DiffScope,
+    has_diff_lines: bool,
     diff_stats: Option<(usize, usize, usize)>,
     diff_mode: DiffViewMode,
     diff_compact: bool,
@@ -333,5 +336,13 @@ pub(super) fn render_changes_controls(
                 ),
         )
         .child(render_trailing_actions(file_eol, p, cat, cx))
+        .child(super::menu::render_changes_menu_btn(
+            app,
+            scope,
+            has_diff_lines,
+            p,
+            cat,
+            cx,
+        ))
         .into_any_element()
 }

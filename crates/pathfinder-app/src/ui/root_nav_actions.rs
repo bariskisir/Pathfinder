@@ -80,9 +80,20 @@ pub(super) fn wire_navigation_actions(
             return;
         }
         let had_blocking_modal = this.has_blocking_main_modal();
-        let had_overlay =
-            this.open_menu.is_some() || this.context_menu.is_some() || had_blocking_modal;
+        let had_overlay = this.open_menu.is_some()
+            || this.open_toolbar_dropdown.is_some()
+            || this.changes_menu_open
+            || this.changes_lang_picker_open
+            || this.changes_find_open
+            || this.changes_goto_line_open
+            || this.context_menu.is_some()
+            || had_blocking_modal;
         this.open_menu = None;
+        this.open_toolbar_dropdown = None;
+        this.changes_menu_open = false;
+        this.changes_lang_picker_open = false;
+        this.changes_find_open = false;
+        this.changes_goto_line_open = false;
         this.context_menu = None;
         if had_blocking_modal {
             this.modal = ActiveModal::None;

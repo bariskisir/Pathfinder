@@ -44,6 +44,7 @@ pub(super) fn render_diff_body_inner(
     scroll_handle: VirtualListScrollHandle,
     pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
     active_change_idx: Option<usize>,
+    syntax_override: Option<&str>,
     vlist_id: &'static str,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
@@ -69,7 +70,9 @@ pub(super) fn render_diff_body_inner(
 
     let is_wt = *scope == DiffScope::WorkingTreeVsIndex;
     let is_staged = *scope == DiffScope::IndexVsHead;
-    let file_path = fd.display_path().to_string();
+    let file_path = syntax_override
+        .map(|ext| format!("override.{ext}"))
+        .unwrap_or_else(|| fd.display_path().to_string());
     let is_changes_pane = vlist_id == "changes-diff-vlist";
 
     if mode == DiffViewMode::Split {

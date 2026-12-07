@@ -1,6 +1,7 @@
 //! Main desktop icon-above-label toolbar directly beneath the menu bar.
 
 mod buttons;
+mod dropdowns;
 mod left_primary;
 mod left_secondary;
 mod right;
@@ -49,6 +50,8 @@ pub fn render_toolbar(
         .items_center()
         .gap(px(1.0))
         .child(left_primary::render_primary_groups(
+            app,
+            &p,
             &cat,
             &colors,
             &groups,
@@ -61,6 +64,8 @@ pub fn render_toolbar(
             cx,
         ))
         .child(left_secondary::render_secondary_groups(
+            app,
+            &p,
             &cat,
             &colors,
             &groups,

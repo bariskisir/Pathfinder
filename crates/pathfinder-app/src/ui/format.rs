@@ -102,6 +102,21 @@ pub fn format_human_date(timestamp: i64, date_fmt: &str, time_fmt: &str, verbose
     format!("{} {time_s}", local.format(&dfmt))
 }
 
+/// Formats a Git ISO date string (e.g. `%ci` -> `2026-12-07 05:30:11 +0300`) using
+/// the user's configured date/time settings and verbose relative day formatting.
+pub fn format_git_iso_date(raw: &str, date_fmt: &str, time_fmt: &str, verbose: bool) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    if let Ok(dt) = chrono::DateTime::parse_from_str(trimmed, "%Y-%m-%d %H:%M:%S %z")
+        .or_else(|_| chrono::DateTime::parse_from_rfc3339(trimmed))
+    {
+        return format_human_date(dt.timestamp(), date_fmt, time_fmt, verbose);
+    }
+    trimmed.chars().take(16).collect()
+}
+
 /// Formats a single date or time preview example for the Preferences User Interface page.
 pub fn format_pattern_example(pattern: &str) -> String {
     let chrono_fmt = to_chrono_format(pattern);

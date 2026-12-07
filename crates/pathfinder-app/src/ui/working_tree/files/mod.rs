@@ -54,9 +54,21 @@ pub fn render_files_pane(
         };
 
     let hidden_count = total_entries.saturating_sub(files_rc.len());
+    let name_w = app.column_width(crate::state::ColumnResizeTarget::FilesName);
+    let state_w = app.column_width(crate::state::ColumnResizeTarget::FilesState);
+    let active_drag = app.active_col_resize.map(|d| d.target);
     let right_controls =
         header::render_header_controls(app, &ff, use_regex, hidden_count, &p, &cat, cx);
-    let col_header = header::render_col_header(sort_col, sort_asc, &p, &cat, cx);
+    let col_header = header::render_col_header(
+        sort_col,
+        sort_asc,
+        name_w,
+        state_w,
+        active_drag,
+        &p,
+        &cat,
+        cx,
+    );
     let rows_body = rows::render_files_body(files_rc, row_sizes, files_scroll_handle, &p, &cat, cx);
 
     let focused = app.focused_pane == FocusedPane::Files;

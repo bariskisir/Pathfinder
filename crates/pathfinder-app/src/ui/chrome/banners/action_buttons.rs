@@ -122,7 +122,7 @@ pub(super) fn render_operation_actions(
             .bg(color_to_hsla(p.error_fg))
             .text_color(color_to_hsla(p.accent_blue_fg))
             .cursor_pointer()
-            .on_click(cx.listener(|this, _, _, cx| this.abort_in_progress_op(cx)))
+            .on_click(cx.listener(|this, _, _, cx| this.request_abort_in_progress_op(cx)))
             .child(abort_lbl),
     )
 }

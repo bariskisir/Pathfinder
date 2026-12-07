@@ -1,11 +1,12 @@
-use crate::state::PathFinderApp;
+use crate::state::{ColumnResizeTarget, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::{
     AnyElement, Context, Entity, Hsla, Image, ImageFormat, InteractiveElement, IntoElement,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px, rems,
+    MouseButton, MouseDownEvent, ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    Window, div, px, rems,
 };
 use pathfinder_core::PathFinderPalette;
 use std::sync::{Arc, OnceLock};
@@ -160,8 +161,11 @@ pub fn danger_btn(
 ) -> AnyElement {
     let err_bg = color_to_hsla(p.error_fg);
     let fg = color_to_hsla(p.accent_blue_fg);
+    let id_shared: SharedString = id.into();
+    let dbg_id = id_shared.to_string();
     div()
-        .id(id.into())
+        .id(id_shared)
+        .debug_selector(move || dbg_id)
         .px(px(12.0))
         .py(px(5.0))
         .rounded(px(4.0))
@@ -172,5 +176,44 @@ pub fn danger_btn(
         .cursor_pointer()
         .on_click(cx.listener(move |this, _, w, cx| on_click(this, w, cx)))
         .child(label.into())
+        .into_any_element()
+}
+
+/// Interactive Excel-like vertical column-resize divider placed between table header columns.
+pub fn col_resize_handle(
+    id: &'static str,
+    target: ColumnResizeTarget,
+    active_drag: bool,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> AnyElement {
+    let border = color_to_hsla(p.border);
+    let accent = color_to_hsla(p.accent_blue);
+    let line_col = if active_drag { accent } else { border };
+
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .w(px(7.0))
+        .h_full()
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_col_resize()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, evt: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                this.start_column_resize(target, f32::from(evt.position.x), cx);
+            }),
+        )
+        .on_click(|_, _, cx| cx.stop_propagation())
+        .child(
+            div()
+                .w(if active_drag { px(2.0) } else { px(1.0) })
+                .h(px(12.0))
+                .bg(line_col),
+        )
         .into_any_element()
 }

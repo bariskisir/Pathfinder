@@ -1,10 +1,10 @@
-use crate::state::{ActiveModal, PathFinderApp, SplitFocusArea};
+use crate::state::{ActiveModal, ContextMenuTarget, PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{
-    ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, ScrollHandle,
-    SharedString, StatefulInteractiveElement, Styled, div, px,
+    ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, div, px,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::CommitFileChange;
@@ -52,7 +52,9 @@ pub(super) fn render_files_list(
     for (i, f) in files.iter().take(MAX_RENDERED_FILES).enumerate() {
         let on = i == selected_file_idx;
         let h_sel = hash.to_string();
+        let h_ctx = hash.to_string();
         let fp_dbl = f.path.clone();
+        let fp_ctx = f.path.clone();
         let fp_tip = f.path.clone();
         let label = if show_paths {
             f.path.clone()
@@ -98,6 +100,28 @@ pub(super) fn render_files_list(
                     }
                     this.select_commit_file_async(i, cx);
                 }))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, evt: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        this.commit_inspector_focus = SplitFocusArea::List;
+                        window.focus(&this.modal_focus_handle, cx);
+                        this.modal = ActiveModal::CommitInspector {
+                            hash: h_ctx.clone(),
+                            selected_file_idx: i,
+                        };
+                        this.select_commit_file_async(i, cx);
+                        this.open_context_menu(
+                            ContextMenuTarget::CommitFile {
+                                commit_hash: h_ctx.clone(),
+                                path: fp_ctx.clone(),
+                                file_idx: i,
+                            },
+                            evt.position,
+                            cx,
+                        );
+                    }),
+                )
                 .child(
                     div()
                         .w(px(14.0))

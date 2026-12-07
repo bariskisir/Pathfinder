@@ -1,8 +1,9 @@
 use crate::state::{ActiveModal, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
-    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    StatefulInteractiveElement, Styled, deferred, div, prelude::FluentBuilder as _, px,
+    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseMoveEvent,
+    MouseUpEvent, ParentElement, StatefulInteractiveElement, Styled, deferred, div,
+    prelude::FluentBuilder as _, px,
 };
 use pathfinder_core::PathFinderPalette;
 
@@ -71,6 +72,8 @@ pub(super) fn wrap_modal(
                             .hover(move |s| s.bg(hover_bg))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.ci_meta_expanded = !this.ci_meta_expanded;
+                                this.settings.ci_meta_expanded = this.ci_meta_expanded;
+                                this.persist_settings();
                                 cx.notify();
                             }))
                             .child(if meta_open { "▴" } else { "▾" }),
@@ -156,8 +159,24 @@ pub(super) fn wrap_modal(
             .occlude()
             .track_focus(&modal_focus)
             .key_context("PathfinderModal")
+            .when(app.active_col_resize.is_some(), gpui_kit::Styled::cursor_col_resize)
             .on_scroll(|_, _, cx| cx.stop_propagation())
-            .on_mouse_move(|_, _, cx| cx.stop_propagation())
+            .on_mouse_move(cx.listener(|this, evt: &MouseMoveEvent, _, cx| {
+                if this.active_col_resize.is_some() {
+                    if evt.dragging() {
+                        this.update_column_resize(f32::from(evt.position.x), cx);
+                    } else {
+                        this.finish_column_resize(cx);
+                    }
+                }
+                cx.stop_propagation();
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, cx| {
+                    this.finish_column_resize(cx);
+                }),
+            )
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Middle, |_, _, cx| cx.stop_propagation())
             .on_key_down(

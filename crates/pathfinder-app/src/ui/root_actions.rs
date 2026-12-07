@@ -73,7 +73,7 @@ pub(super) fn wire_workspace_actions(
         }))
         .on_action(cx.listener(|this, _: &FetchAll, _, cx| this.fetch_all(cx)))
         .on_action(cx.listener(|this, _: &PullDefault, _, cx| this.pull_default(None, cx)))
-        .on_action(cx.listener(|this, _: &PushDefault, _, cx| this.push_default(cx)))
+        .on_action(cx.listener(|this, _: &PushDefault, _, cx| this.request_push_default(cx)))
         .on_action(cx.listener(|this, _: &SyncRepo, _, cx| this.sync_repo(cx)))
         .on_action(cx.listener(|this, _: &OpenCreateBranch, w, cx| {
             this.open_modal_with_defaults(

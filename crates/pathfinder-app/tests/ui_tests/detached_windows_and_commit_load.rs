@@ -51,7 +51,7 @@ fn test_commit_double_click_race_always_loads_files_and_detached_windows_open_si
         )
     });
     draw(vcx);
-    assert_eq!(APP_VERSION, "0.4.0");
+    assert_eq!(APP_VERSION, "0.5.0");
     app.read_with(vcx, |a, _| {
         assert_eq!(a.blame_highlight_mode, BlameHighlightMode::ChangesSince);
         assert!(!a.ci_show_file_paths);

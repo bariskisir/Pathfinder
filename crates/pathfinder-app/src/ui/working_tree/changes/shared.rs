@@ -38,6 +38,7 @@ pub fn render_diff_body(
         scroll_handle,
         None,
         None,
+        None,
         "shared-diff-vlist",
         cx,
     )
@@ -73,6 +74,7 @@ pub fn render_diff_body_with_nav(
         scroll_handle,
         Some(pending_scroll),
         active_change_idx,
+        None,
         "ci-diff-vlist",
         cx,
     )

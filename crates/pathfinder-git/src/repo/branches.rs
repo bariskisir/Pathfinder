@@ -119,6 +119,14 @@ impl GitRepository {
         Ok(())
     }
 
+    pub fn delete_remote_tracking_ref(&self, remote_branch: &str) -> GitResult<()> {
+        self.runner.run(&GitCommandSpec::new(
+            &self.root,
+            ["branch", "-d", "-r", remote_branch],
+        ))?;
+        Ok(())
+    }
+
     pub fn set_upstream(&self, branch: &str, upstream: &str) -> GitResult<()> {
         self.runner.run(&GitCommandSpec::new(
             &self.root,

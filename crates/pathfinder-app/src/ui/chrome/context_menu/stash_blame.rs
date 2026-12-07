@@ -85,7 +85,7 @@ pub(super) fn build_stash_entries(
             "st-clr",
             t("ctx.stash.clear_all"),
             true,
-            Box::new(|a, _, cx| a.clear_all_stashes(cx)),
+            Box::new(|a, _, cx| a.request_clear_all_stashes(cx)),
         ),
     ]
 }

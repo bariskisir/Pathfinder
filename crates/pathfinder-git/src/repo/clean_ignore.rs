@@ -15,6 +15,17 @@ impl GitRepository {
         Ok(())
     }
 
+    /// Discards both staged (Index) and local (Working Tree) modifications back to `HEAD`.
+    pub fn discard_files_to_head(&self, paths: &[String]) -> GitResult<()> {
+        if paths.is_empty() {
+            return Ok(());
+        }
+        let mut args = vec!["checkout".to_string(), "HEAD".to_string(), "--".to_string()];
+        args.extend(paths.iter().cloned());
+        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        Ok(())
+    }
+
     pub fn delete_untracked_files(&self, paths: &[String]) -> GitResult<()> {
         for rel in paths {
             let full = self.root.join(rel);

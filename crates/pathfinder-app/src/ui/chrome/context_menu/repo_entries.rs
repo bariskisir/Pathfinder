@@ -94,7 +94,7 @@ pub(super) fn build_repo_entries(
             false,
             Box::new(move |a, _, cx| {
                 a.switch_to_open_repo_or_open(&p_push, cx);
-                a.push_default(cx);
+                a.request_push_default(cx);
             }),
         ),
         CtxEntry::Separator,

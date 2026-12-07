@@ -91,37 +91,30 @@ pub fn verify_file_enter_input_branches_journal(
         "Down arrow in Branches pane must advance selected branch"
     );
 
-    // Switch to Tags tab -> v1.0.0 becomes visible and selectable via keyboard
-    let tags_tab = cx
-        .debug_bounds("br-tab-tags")
-        .expect("br-tab-tags bounds must exist");
-    cx.simulate_mouse_move(tags_tab.center(), None, Default::default());
-    cx.simulate_click(tags_tab.center(), Default::default());
+    // Expand Tags section in the collapsible tree -> v1.0.0 becomes visible and selectable via keyboard
+    let tags_sec = cx
+        .debug_bounds("br-sec-tags")
+        .expect("br-sec-tags bounds must exist");
+    cx.simulate_mouse_move(tags_sec.center(), None, Default::default());
+    cx.simulate_click(tags_sec.center(), Default::default());
     cx.run_until_parked();
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
     });
-    cx.simulate_keystrokes("down");
+    cx.simulate_keystrokes("end");
     cx.run_until_parked();
     app_entity.read_with(cx, |app, _| {
         assert_eq!(
             app.active_tab().unwrap().selected_tag.as_deref(),
             Some("v1.0.0"),
-            "Down arrow on Tags tab must select tag v1.0.0"
+            "End key with expanded Tags section must select tag v1.0.0"
         );
     });
 
-    // Switch back to Local tab, move to first local branch (`alpha-branch`), and press Enter to check it out!
-    let local_tab = cx
-        .debug_bounds("br-tab-local")
-        .expect("br-tab-local bounds must exist");
-    cx.simulate_mouse_move(local_tab.center(), None, Default::default());
-    cx.simulate_click(local_tab.center(), Default::default());
-    cx.run_until_parked();
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
+    // Move back to top local branch (`main`) via Home, then Down to `alpha-branch`, and press Enter to check it out!
     cx.simulate_keystrokes("home");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("down");
     cx.run_until_parked();
     app_entity.read_with(cx, |app, _| {
         assert_eq!(

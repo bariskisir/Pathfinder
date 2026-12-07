@@ -55,6 +55,8 @@ impl PathFinderApp {
             self.execute_discard(&paths, false, cx);
             return;
         }
+        self.discard_revert_to_head = true;
+        self.discard_checked_paths = paths.iter().cloned().collect();
         self.modal = ActiveModal::DiscardConfirm { paths };
         cx.notify();
     }
@@ -77,6 +79,26 @@ impl PathFinderApp {
             },
             cx,
         );
+    }
+
+    /// Opens a confirmation dialog before aborting an in-progress Merge/Rebase/Cherry-Pick/Revert/Bisect.
+    pub fn request_abort_in_progress_op(&mut self, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        let Some(op) = self.active_tab().map(|t| t.status.operation.clone()) else {
+            return;
+        };
+        let kind = match op {
+            RepoOperationState::Merging => "Merge",
+            RepoOperationState::Rebasing { .. } => "Rebase",
+            RepoOperationState::CherryPicking => "Cherry-Pick",
+            RepoOperationState::Reverting => "Revert",
+            RepoOperationState::Bisecting => "Bisect",
+            RepoOperationState::Normal => return,
+        };
+        self.modal = ActiveModal::AbortOperationConfirm {
+            kind: kind.to_string(),
+        };
+        cx.notify();
     }
 
     pub fn abort_in_progress_op(&mut self, cx: &mut Context<Self>) {

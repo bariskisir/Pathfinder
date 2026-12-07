@@ -13,6 +13,10 @@ pub enum DiffScope {
 pub struct DiffOptions {
     pub context_lines: u32,
     pub ignore_whitespace: bool,
+    #[serde(default)]
+    pub ignore_case: bool,
+    #[serde(default)]
+    pub ignore_eol: bool,
     pub word_level: bool,
     /// Maximum number of diff lines parsed per file (`0` = unlimited).
     /// Protects UI memory and CPU when inspecting generated lockfiles or minified bundles.
@@ -24,6 +28,8 @@ impl Default for DiffOptions {
         Self {
             context_lines: 3,
             ignore_whitespace: false,
+            ignore_case: false,
+            ignore_eol: false,
             word_level: true,
             max_lines: 4_000,
         }

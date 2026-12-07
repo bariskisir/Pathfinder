@@ -79,10 +79,9 @@ fn test_brand_pathfinder_lowercase_f_across_ui_and_all_7_locales_plus_parity(
         window.draw(cx).clear(cx);
     });
 
-    // 3. Verify aligned toolbar button order (Pull | Fetch | Sync | Push ...)
+    // 3. Verify aligned toolbar button order (Pull | Sync | Push ...)
     let ordered_tb = [
         "tb-pull",
-        "tb-fetch",
         "tb-sync",
         "tb-push",
         "tb-commit",

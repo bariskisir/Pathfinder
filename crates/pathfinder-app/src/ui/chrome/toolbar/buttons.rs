@@ -1,12 +1,16 @@
-//! Desktop toolbar buttons, split-chevron styling, and semantic color tokens.
+//! Desktop toolbar buttons, split-chevron styling, anchored dropdown triggers,
+//! and semantic color tokens.
 
+use super::dropdowns::render_toolbar_dropdown;
 use crate::state::PathFinderApp;
+use crate::state::ToolbarDropdown;
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::AppActionFn;
 use gpui_kit::Context;
 use gpui_kit::Hsla;
 use gpui_kit::InteractiveElement;
 use gpui_kit::IntoElement;
+use gpui_kit::MouseButton;
 use gpui_kit::ParentElement;
 use gpui_kit::SharedString;
 use gpui_kit::StatefulInteractiveElement;
@@ -67,27 +71,87 @@ pub(super) struct ToolbarButtonSpec {
     pub tint: Hsla,
     pub enabled: bool,
     pub active: bool,
-    pub has_dropdown: bool,
+    pub dropdown: Option<ToolbarDropdown>,
+    /// When true (e.g. `Git-Flow ▾`), clicking anywhere on the button toggles the dropdown.
+    pub dropdown_only: bool,
 }
 
 pub(super) fn render_toolbar_btn(
+    app: &PathFinderApp,
+    p: &PathFinderPalette,
     spec: ToolbarButtonSpec,
     c: &ToolbarColors,
     on_tap: AppActionFn,
     cx: &mut Context<PathFinderApp>,
-) -> impl IntoElement {
+) -> impl IntoElement + use<> {
     let hover = c.hover;
     let accent_hover = c.accent_hover;
     let id = spec.id;
     let enabled = spec.enabled;
     let active = spec.active;
-    let label_text = if spec.has_dropdown {
-        format!("{} ▾", spec.label)
+    let dd = spec.dropdown;
+    let dropdown_only = spec.dropdown_only;
+    let is_dd_open = dd.is_some() && app.open_toolbar_dropdown == dd;
+    let dd_popup = dd
+        .filter(|_| is_dd_open)
+        .map(|kind| render_toolbar_dropdown(app, kind, p, cx));
+
+    let label_el = if let Some(dd_kind) = dd {
+        let mut lbl_row = div()
+            .flex()
+            .items_center()
+            .gap(px(2.0))
+            .text_size(rems(0.6875))
+            .whitespace_nowrap()
+            .when(active, |el| {
+                el.font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .debug_selector(move || format!("tb-{id}-active"))
+            })
+            .child(spec.label);
+        if dropdown_only {
+            lbl_row = lbl_row.child(div().text_color(c.muted).child("▾"));
+        } else {
+            lbl_row = lbl_row.child(
+                div()
+                    .id(SharedString::from(format!("tb-{id}-dd")))
+                    .debug_selector(move || format!("tb-{id}-dd"))
+                    .px(px(3.0))
+                    .py(px(1.0))
+                    .rounded(px(3.0))
+                    .text_color(if is_dd_open { c.accent } else { c.muted })
+                    .when(enabled, |el| {
+                        el.cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                                cx.stop_propagation();
+                            })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                let next = if this.open_toolbar_dropdown == Some(dd_kind) {
+                                    None
+                                } else {
+                                    Some(dd_kind)
+                                };
+                                this.set_open_toolbar_dropdown(next, cx);
+                            }))
+                    })
+                    .child("▾"),
+            );
+        }
+        lbl_row.into_any_element()
     } else {
-        spec.label
+        div()
+            .text_size(rems(0.6875))
+            .whitespace_nowrap()
+            .when(active, |el| {
+                el.font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .debug_selector(move || format!("tb-{id}-active"))
+            })
+            .child(spec.label)
+            .into_any_element()
     };
 
-    div()
+    let btn = div()
         .id(SharedString::from(format!("tb-{id}")))
         .debug_selector(move || format!("tb-{id}"))
         .min_w(rems(2.625))
@@ -95,6 +159,12 @@ pub(super) fn render_toolbar_btn(
         .px(rems(0.375))
         .py(rems(0.1875))
         .rounded(px(4.0))
+        .border_1()
+        .border_color(if is_dd_open {
+            c.accent
+        } else {
+            gpui_kit::transparent_black()
+        })
         .flex()
         .flex_col()
         .items_center()
@@ -103,6 +173,8 @@ pub(super) fn render_toolbar_btn(
         .flex_shrink_0()
         .bg(if active {
             c.accent
+        } else if is_dd_open {
+            hover
         } else {
             gpui_kit::transparent_black()
         })
@@ -122,8 +194,32 @@ pub(super) fn render_toolbar_btn(
                         s.bg(hover)
                     }
                 })
+                .when_some(dd, |el, dd_kind| {
+                    el.on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |this, _, _, cx| {
+                            cx.stop_propagation();
+                            let next = if this.open_toolbar_dropdown == Some(dd_kind) {
+                                None
+                            } else {
+                                Some(dd_kind)
+                            };
+                            this.set_open_toolbar_dropdown(next, cx);
+                        }),
+                    )
+                })
                 .on_click(cx.listener(move |this, _, window, cx| {
+                    if dropdown_only && let Some(dd_kind) = dd {
+                        let next = if this.open_toolbar_dropdown == Some(dd_kind) {
+                            None
+                        } else {
+                            Some(dd_kind)
+                        };
+                        this.set_open_toolbar_dropdown(next, cx);
+                        return;
+                    }
                     this.open_menu = None;
+                    this.open_toolbar_dropdown = None;
                     on_tap(this, window, cx);
                 }))
         })
@@ -138,14 +234,16 @@ pub(super) fn render_toolbar_btn(
                     c.muted
                 }),
         )
-        .child(
-            div()
-                .text_size(rems(0.6875))
-                .whitespace_nowrap()
-                .when(active, |el| {
-                    el.font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                        .debug_selector(move || format!("tb-{id}-active"))
-                })
-                .child(label_text),
-        )
+        .child(label_el);
+
+    if dd.is_some() {
+        div()
+            .relative()
+            .flex_shrink_0()
+            .child(btn)
+            .when_some(dd_popup, gpui_kit::ParentElement::child)
+            .into_any_element()
+    } else {
+        btn.into_any_element()
+    }
 }

@@ -42,6 +42,8 @@ impl PathFinderApp {
                 100_000
             },
             ignore_whitespace: self.settings.ignore_whitespace,
+            ignore_case: self.settings.diff_ignore_case,
+            ignore_eol: self.settings.diff_ignore_eol,
             word_level: self.settings.word_level_diff,
             max_lines: self.settings.max_diff_lines,
         };

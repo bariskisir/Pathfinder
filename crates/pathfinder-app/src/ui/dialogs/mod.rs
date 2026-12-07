@@ -73,6 +73,11 @@ pub fn render_active_modal(
         | ActiveModal::DeleteBranchConfirm { .. }
         | ActiveModal::DeleteTagConfirm { .. }
         | ActiveModal::DropStashConfirm { .. }
+        | ActiveModal::ClearStashesConfirm
+        | ActiveModal::PushConfirm { .. }
+        | ActiveModal::ResetConfirm { .. }
+        | ActiveModal::UndoLastCommitConfirm { .. }
+        | ActiveModal::AbortOperationConfirm { .. }
         | ActiveModal::StashBranch { .. }
         | ActiveModal::CherryPickOptions { .. }
         | ActiveModal::RevertOptions { .. }

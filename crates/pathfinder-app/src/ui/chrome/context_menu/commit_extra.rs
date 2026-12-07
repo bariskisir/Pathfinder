@@ -1,4 +1,4 @@
-use super::{CtxEntry, citem};
+use super::{CtxEntry, citem_ext};
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 
 pub(super) fn append_rewrite_entries(
@@ -6,52 +6,109 @@ pub(super) fn append_rewrite_entries(
     app: &PathFinderApp,
     hash: &str,
     short_hash: &str,
+    selected_hashes: &[String],
+    mod_key: &str,
 ) {
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
+    let is_multi = selected_hashes.len() >= 2;
+    let single_only = !is_multi;
 
+    let h_mod = hash.to_string();
+    let h_spl = hash.to_string();
+    let sel_sq = selected_hashes.to_vec();
     let (h_em, sh_em) = (hash.to_string(), short_hash.to_string());
     let (h_ea, sh_ea) = (hash.to_string(), short_hash.to_string());
-    let (h_sqp, sh_sqp) = (hash.to_string(), short_hash.to_string());
-    let (h_sqh, sh_sqh) = (hash.to_string(), short_hash.to_string());
-    let (h_put, sh_put) = (hash.to_string(), short_hash.to_string());
+    let h_ir = hash.to_string();
 
     out.extend([
-        citem(
+        citem_ext(
+            "cm-modify",
+            t("ctx.commit.modify"),
+            "",
+            single_only,
+            false,
+            Box::new(move |a, _, cx| a.open_interactive_rebase(h_mod.clone(), cx)),
+        ),
+        citem_ext(
+            "cm-split",
+            t("ctx.commit.split"),
+            "",
+            single_only,
+            false,
+            Box::new(move |a, _, cx| a.open_interactive_rebase(h_spl.clone(), cx)),
+        ),
+        citem_ext(
+            "cm-squash-sel",
+            t("ctx.commit.squash"),
+            format!("{mod_key}+J"),
+            is_multi,
+            false,
+            Box::new(move |a, w, cx| {
+                a.open_squash_selected_commits_modal(sel_sq.clone(), w, cx);
+            }),
+        ),
+        citem_ext(
             "cm-edit-msg",
             t("ctx.commit.edit_message"),
+            "F2",
+            single_only,
             false,
             Box::new(move |a, w, cx| {
                 a.open_edit_commit_message_modal(h_em.clone(), sh_em.clone(), w, cx);
             }),
         ),
-        citem(
+        citem_ext(
             "cm-edit-author",
             t("ctx.commit.edit_author"),
+            "",
+            single_only,
             false,
             Box::new(move |a, w, cx| {
                 a.open_edit_commit_author_modal(h_ea.clone(), sh_ea.clone(), w, cx);
             }),
         ),
-        citem(
-            "cm-squash-parent",
-            t("ctx.commit.squash_parent"),
+        citem_ext(
+            "cm-ir",
+            t("ctx.commit.interactive_rebase_from"),
+            "",
+            single_only,
             false,
-            Box::new(move |a, w, cx| {
-                a.open_squash_commit_modal(h_sqp.clone(), sh_sqp.clone(), false, w, cx);
-            }),
+            Box::new(move |a, _, cx| a.open_interactive_rebase(h_ir.clone(), cx)),
         ),
-        citem(
-            "cm-squash-head",
-            t("ctx.commit.squash_to_head"),
-            false,
-            Box::new(move |a, w, cx| {
-                a.open_squash_commit_modal(h_sqh.clone(), sh_sqh.clone(), true, w, cx);
-            }),
-        ),
-        citem(
+    ]);
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn append_tail_entries(
+    out: &mut Vec<CtxEntry>,
+    app: &PathFinderApp,
+    hash: String,
+    short_hash: String,
+    subject: String,
+    selected_hashes: Vec<String>,
+    can_push_upto: bool,
+    mod_key: &str,
+) {
+    let cat = &app.catalog;
+    let t = |k: &str| cat.t(k).to_string();
+    let is_multi = selected_hashes.len() >= 2;
+    let single_only = !is_multi;
+
+    let (h_put, sh_put) = (hash.clone(), short_hash);
+    let s_use = subject.clone();
+    let s_msg = subject;
+    let sel_msg = selected_hashes.clone();
+    let sel_id = selected_hashes;
+    let h_sha = hash;
+
+    out.extend([
+        CtxEntry::Separator,
+        citem_ext(
             "cm-push-upto",
             t("ctx.commit.push_upto"),
+            "",
+            can_push_upto,
             false,
             Box::new(move |a, w, cx| {
                 let br = a
@@ -76,80 +133,71 @@ pub(super) fn append_rewrite_entries(
                 );
             }),
         ),
-    ]);
-}
-
-pub(super) fn append_tail_entries(
-    out: &mut Vec<CtxEntry>,
-    app: &PathFinderApp,
-    hash: String,
-    subject: String,
-) {
-    let cat = &app.catalog;
-    let t = |k: &str| cat.t(k).to_string();
-
-    let h_nt = hash.clone();
-    let h_cmp = hash.clone();
-    let h_arc = hash.clone();
-    let h_sha = hash;
-    let s_use = subject.clone();
-    let s_msg = subject;
-
-    out.extend([
         CtxEntry::Separator,
-        citem(
+        citem_ext(
             "cm-use-msg",
             t("ctx.commit.use_message"),
+            format!("{mod_key}+Shift+K"),
+            single_only,
             false,
             Box::new(move |a, w, cx| a.use_commit_message_for_commit(s_use.clone(), w, cx)),
         ),
-        citem(
-            "cm-nt",
-            t("ctx.commit.edit_note"),
-            false,
-            Box::new(move |a, w, cx| {
-                a.open_notes_manager(Some(h_nt.clone()), String::new(), w, cx);
-            }),
-        ),
-        citem(
-            "cm-cmp",
-            t("ctx.commit.compare_head"),
-            false,
-            Box::new(move |a, _, cx| a.run_compare_refs(h_cmp.clone(), "HEAD".into(), cx)),
-        ),
-        citem(
-            "cm-arc",
-            t("menu.local.archive"),
-            false,
-            Box::new(move |a, w, cx| {
-                a.open_modal_with_defaults(
-                    ActiveModal::CreateArchive,
-                    ("Ref", &h_arc),
-                    ("Output", "archive.zip"),
-                    ("", ""),
-                    w,
-                    cx,
-                );
-            }),
-        ),
-        CtxEntry::Separator,
-        citem(
-            "cm-csha",
-            t("ctx.commit.copy_sha"),
+        citem_ext(
+            "cm-cmsg",
+            t("ctx.commit.copy_message"),
+            "",
+            true,
             false,
             Box::new(move |a, _, cx| {
-                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(h_sha.clone()));
-                let msg = a.tf("toast.copied", &[("value", &h_sha)]);
+                let text = if sel_msg.len() >= 2 {
+                    let ordered = a.order_selected_commits_chronological(&sel_msg);
+                    let msgs: Vec<String> = a
+                        .active_tab()
+                        .map(|tab| {
+                            ordered
+                                .iter()
+                                .filter_map(|h| {
+                                    tab.log_graph
+                                        .iter()
+                                        .chain(tab.journal.iter())
+                                        .find(|r| &r.commit.hash == h)
+                                        .map(|r| r.commit.subject.clone())
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    if msgs.is_empty() {
+                        s_msg.clone()
+                    } else {
+                        msgs.join("\n\n")
+                    }
+                } else {
+                    s_msg.clone()
+                };
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text));
+                let msg = a.t("toast.copied_commit_msg").to_string();
                 a.notify_toast(ToastKind::Info, msg, cx);
             }),
         ),
-        citem(
-            "cm-cmsg",
-            t("ctx.commit.copy_message"),
+        citem_ext(
+            "cm-csha",
+            t("ctx.commit.copy_id"),
+            "",
+            true,
             false,
             Box::new(move |a, _, cx| {
-                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(s_msg.clone()));
-                let msg = a.t("toast.copied_commit_msg").to_string();
+                let text = if sel_id.len() >= 2 {
+                    a.order_selected_commits_chronological(&sel_id).join("\n")
+                } else {
+                    h_sha.clone()
+                };
+                let toast_val = if sel_id.len() >= 2 {
+                    format!("{} commits", sel_id.len())
+                } else {
+                    text.clone()
+                };
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text));
+                let msg = a.tf("toast.copied", &[("value", &toast_val)]);
                 a.notify_toast(ToastKind::Info, msg, cx);
             }),
         ),

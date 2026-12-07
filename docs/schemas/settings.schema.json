@@ -4,6 +4,10 @@
   "description": "Complete user configuration persisted at `<config_dir>/settings.json`.",
   "type": "object",
   "properties": {
+    "active_repo_dirs_expanded": {
+      "type": "boolean",
+      "default": false
+    },
     "allow_force_push": {
       "type": "boolean",
       "default": false
@@ -17,6 +21,32 @@
     "auto_refresh_enabled": {
       "type": "boolean",
       "default": true
+    },
+    "ci_hide_file_list": {
+      "type": "boolean",
+      "default": false
+    },
+    "ci_meta_expanded": {
+      "type": "boolean",
+      "default": false
+    },
+    "ci_show_file_paths": {
+      "type": "boolean",
+      "default": false
+    },
+    "column_widths": {
+      "$ref": "#/$defs/TableColumnWidths",
+      "default": {
+        "commit_files_mod_px": 92.0,
+        "commit_files_name_px": 168.0,
+        "files_name_px": 230.0,
+        "files_state_px": 135.0,
+        "log_author_px": 124.0,
+        "log_date_px": 112.0,
+        "prefs_ll_key_px": 290.0,
+        "prefs_sc_action_px": 240.0,
+        "prefs_sc_cat_px": 140.0
+      }
     },
     "commit_comment_mode": {
       "$ref": "#/$defs/CommitCommentMode",
@@ -41,6 +71,10 @@
       "default": false
     },
     "confirm_before_discard": {
+      "type": "boolean",
+      "default": true
+    },
+    "confirm_before_push": {
       "type": "boolean",
       "default": true
     },
@@ -95,9 +129,25 @@
       "default": 3,
       "minimum": 0
     },
+    "diff_detect_moves": {
+      "type": "boolean",
+      "default": true
+    },
+    "diff_ignore_case": {
+      "type": "boolean",
+      "default": false
+    },
+    "diff_ignore_eol": {
+      "type": "boolean",
+      "default": true
+    },
     "diff_mode": {
       "$ref": "#/$defs/DiffViewMode",
       "default": "split"
+    },
+    "diff_scope_automatic": {
+      "type": "boolean",
+      "default": true
     },
     "diff_tools": {
       "type": "array",
@@ -221,9 +271,20 @@
       "default": {
         "commit_pane_ratio": 0.41999998688697815,
         "files_pane_ratio": 0.44999998807907104,
-        "left_sidebar_px": 170.0,
+        "inspector_files_px": 240.0,
+        "left_sidebar_px": 195.0,
+        "lg_bottom_px": 260.0,
+        "lg_details_top_px": 210.0,
+        "lg_right_px": 380.0,
         "output_pane_px": 120.0,
-        "right_sidebar_px": 190.0
+        "review_top_px": 0.0,
+        "right_sidebar_px": 380.0,
+        "wf_center_top_px": 330.0,
+        "wf_left_top_px": 290.0,
+        "wf_right_px": 280.0,
+        "wf_right_top_px": 280.0,
+        "wt_left_top_px": 280.0,
+        "wt_top_px": 0.0
       }
     },
     "log_filter_regex": {
@@ -360,6 +421,10 @@
       ],
       "default": null
     },
+    "sync_order": {
+      "$ref": "#/$defs/SyncOrder",
+      "default": "push_then_pull"
+    },
     "theme": {
       "$ref": "#/$defs/ThemePreference",
       "default": "system"
@@ -377,7 +442,7 @@
         "commit": true,
         "conflicts": false,
         "discard": true,
-        "fetch": true,
+        "fetch": false,
         "git_flow": true,
         "index_editor": true,
         "investigate": false,
@@ -701,20 +766,75 @@
           "format": "float",
           "default": 0.44999998807907104
         },
+        "inspector_files_px": {
+          "type": "number",
+          "format": "float",
+          "default": 240.0
+        },
         "left_sidebar_px": {
           "type": "number",
           "format": "float",
-          "default": 170.0
+          "default": 195.0
+        },
+        "lg_bottom_px": {
+          "type": "number",
+          "format": "float",
+          "default": 260.0
+        },
+        "lg_details_top_px": {
+          "type": "number",
+          "format": "float",
+          "default": 210.0
+        },
+        "lg_right_px": {
+          "type": "number",
+          "format": "float",
+          "default": 380.0
         },
         "output_pane_px": {
           "type": "number",
           "format": "float",
           "default": 120.0
         },
+        "review_top_px": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
         "right_sidebar_px": {
           "type": "number",
           "format": "float",
-          "default": 190.0
+          "default": 380.0
+        },
+        "wf_center_top_px": {
+          "type": "number",
+          "format": "float",
+          "default": 330.0
+        },
+        "wf_left_top_px": {
+          "type": "number",
+          "format": "float",
+          "default": 290.0
+        },
+        "wf_right_px": {
+          "type": "number",
+          "format": "float",
+          "default": 280.0
+        },
+        "wf_right_top_px": {
+          "type": "number",
+          "format": "float",
+          "default": 280.0
+        },
+        "wt_left_top_px": {
+          "type": "number",
+          "format": "float",
+          "default": 280.0
+        },
+        "wt_top_px": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
         }
       }
     },
@@ -874,6 +994,72 @@
         "name"
       ]
     },
+    "SyncOrder": {
+      "description": "Execution order for the `Sync` toolbar/menu command.",
+      "oneOf": [
+        {
+          "description": "Push local commits first, then pull upstream changes.",
+          "type": "string",
+          "const": "push_then_pull"
+        },
+        {
+          "description": "Pull upstream changes first, then push local commits.",
+          "type": "string",
+          "const": "pull_then_push"
+        }
+      ]
+    },
+    "TableColumnWidths": {
+      "description": "Persisted column widths (in pixels) for mouse-resizable data tables across the UI.",
+      "type": "object",
+      "properties": {
+        "commit_files_mod_px": {
+          "type": "number",
+          "format": "float",
+          "default": 92.0
+        },
+        "commit_files_name_px": {
+          "type": "number",
+          "format": "float",
+          "default": 168.0
+        },
+        "files_name_px": {
+          "type": "number",
+          "format": "float",
+          "default": 230.0
+        },
+        "files_state_px": {
+          "type": "number",
+          "format": "float",
+          "default": 135.0
+        },
+        "log_author_px": {
+          "type": "number",
+          "format": "float",
+          "default": 124.0
+        },
+        "log_date_px": {
+          "type": "number",
+          "format": "float",
+          "default": 112.0
+        },
+        "prefs_ll_key_px": {
+          "type": "number",
+          "format": "float",
+          "default": 290.0
+        },
+        "prefs_sc_action_px": {
+          "type": "number",
+          "format": "float",
+          "default": 240.0
+        },
+        "prefs_sc_cat_px": {
+          "type": "number",
+          "format": "float",
+          "default": 140.0
+        }
+      }
+    },
     "ThemePreference": {
       "description": "User-selected theme mode persisted in settings. Defaults to `System`.",
       "type": "string",
@@ -918,9 +1104,9 @@
           "default": true
         },
         "fetch": {
-          "description": "Show Fetch button in the Sync group.",
+          "description": "Legacy setting retained for config compatibility; Fetch lives inside the `Pull` dropdown.",
           "type": "boolean",
-          "default": true
+          "default": false
         },
         "git_flow": {
           "description": "Show Git-Flow button in the Branch group.",
@@ -953,7 +1139,7 @@
           "default": true
         },
         "pull": {
-          "description": "Show Pull button in the Sync group.",
+          "description": "Show Pull button in the Sync group (Fetch actions live in Pull's dropdown menu).",
           "type": "boolean",
           "default": true
         },

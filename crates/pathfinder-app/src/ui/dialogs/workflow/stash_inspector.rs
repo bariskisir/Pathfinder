@@ -1,5 +1,6 @@
 use super::stash_inspector_files::render_stash_files_list;
 use super::stash_inspector_footer::render_stash_footer;
+use crate::state::layout_persist::{on_split_resize, update_clamped};
 use crate::state::{PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::working_tree::render_diff_body;
@@ -56,10 +57,13 @@ pub(super) fn render(
         selected_file_idx.min(diffs.len() - 1)
     };
     let ci_focus = app.commit_inspector_focus;
+    let show_paths = app.ci_show_file_paths;
+    let hide_file_list = app.ci_hide_file_list;
     let files_box = render_stash_files_list(
         &selector,
         &message,
         &diffs,
+        show_paths,
         active_idx,
         ci_focus == SplitFocusArea::List,
         app.commit_inspector_files_scroll.clone(),
@@ -104,7 +108,15 @@ pub(super) fn render(
             cx,
         ));
 
-    let footer = render_stash_footer(selector.clone(), message.clone(), p, &cat, cx);
+    let footer = render_stash_footer(
+        selector.clone(),
+        message.clone(),
+        hide_file_list,
+        show_paths,
+        p,
+        &cat,
+        cx,
+    );
     let meta_sub = if branch_hint.is_empty() {
         format!("{selector} · {} files", diffs.len())
     } else {
@@ -129,6 +141,31 @@ pub(super) fn render(
         )
         .child(div().text_xs().text_color(muted).child(meta_sub));
 
+    let files_w = app
+        .settings
+        .layout_ratios
+        .inspector_files_px
+        .clamp(110.0, 560.0);
+    let epoch = app.layout_reset_epoch;
+    let body_content: gpui_kit::AnyElement = if hide_file_list {
+        diff_box.into_any_element()
+    } else {
+        h_resizable(gpui_kit::SharedString::from(format!("si-split-{epoch}")))
+            .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                sizes.first().is_some_and(|w| {
+                    update_clamped(&mut lr.inspector_files_px, f32::from(*w), 110.0, 560.0)
+                })
+            }))
+            .child(
+                resizable_panel()
+                    .size(px(files_w))
+                    .size_range(px(110.0)..px(560.0))
+                    .child(files_box),
+            )
+            .child(resizable_panel().child(diff_box))
+            .into_any_element()
+    };
+
     (
         format!("{} — {selector}", cat.t("pane.stashes")),
         0.0,
@@ -145,16 +182,7 @@ pub(super) fn render(
                     .min_h(px(0.0))
                     .w_full()
                     .overflow_hidden()
-                    .child(
-                        h_resizable("si-split")
-                            .child(
-                                resizable_panel()
-                                    .size(px(240.0))
-                                    .size_range(px(110.0)..px(560.0))
-                                    .child(files_box),
-                            )
-                            .child(resizable_panel().child(diff_box)),
-                    ),
+                    .child(body_content),
             )
             .child(footer)
             .into_any_element(),

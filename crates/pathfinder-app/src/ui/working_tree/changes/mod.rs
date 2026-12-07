@@ -5,6 +5,7 @@ mod controls;
 mod header;
 mod hunk_row;
 mod line_rows;
+mod menu;
 mod rows;
 mod shared;
 mod split_body;
@@ -78,7 +79,11 @@ pub fn render_changes_pane(
     let ctx_lines = app.settings.diff_context_lines;
 
     let diff_stats = diffs.first().map(count_change_stats);
+    let has_diff_lines = diffs.first().is_some_and(|d| !d.hunks.is_empty());
     let ctrl_slot = controls::render_changes_controls(
+        app,
+        &scope,
+        has_diff_lines,
         diff_stats,
         diff_mode,
         diff_compact,
@@ -156,6 +161,7 @@ pub fn render_changes_pane(
         diff_scroll_handle,
         pending_diff_scroll,
         None,
+        app.changes_syntax_override.as_deref(),
         "changes-diff-vlist",
         cx,
     );
@@ -171,6 +177,7 @@ pub fn render_changes_pane(
 
     let conflict_strip =
         conflict_file_path.map(|cpath| actions::render_conflict_file_strip(cpath, &p, &cat, cx));
+    let inline_strip = menu::render_changes_inline_strip(app, &p, &cat, cx);
     let focused = app.focused_pane == FocusedPane::Changes;
     let header_bar = header::render_changes_header_bar(
         header_title,
@@ -194,6 +201,7 @@ pub fn render_changes_pane(
             cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::Changes, w, cx)),
         )
         .child(header_bar)
+        .when_some(inline_strip, gpui_kit::ParentElement::child)
         .when_some(conflict_strip, gpui_kit::ParentElement::child)
         .child(
             div()

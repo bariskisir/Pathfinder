@@ -30,6 +30,8 @@ pub(super) enum CtxEntry {
     Item {
         id: String,
         label: String,
+        shortcut: String,
+        enabled: bool,
         danger: bool,
         action: AppActionFn,
     },
@@ -59,6 +61,26 @@ pub(super) fn citem(
     CtxEntry::Item {
         id: id.into(),
         label: label.into(),
+        shortcut: String::new(),
+        enabled: true,
+        danger,
+        action,
+    }
+}
+
+pub(super) fn citem_ext(
+    id: impl Into<String>,
+    label: impl Into<String>,
+    shortcut: impl Into<String>,
+    enabled: bool,
+    danger: bool,
+    action: AppActionFn,
+) -> CtxEntry {
+    CtxEntry::Item {
+        id: id.into(),
+        label: label.into(),
+        shortcut: shortcut.into(),
+        enabled,
         danger,
         action,
     }

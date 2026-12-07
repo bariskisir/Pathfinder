@@ -44,8 +44,11 @@ pub(super) fn pref_pill(
     let border = color_to_hsla(p.border);
     let fg = color_to_hsla(p.editor_fg);
 
+    let id_shared: SharedString = id.into();
+    let dbg_id = id_shared.to_string();
     div()
-        .id(id.into())
+        .id(id_shared)
+        .debug_selector(move || dbg_id)
         .px(px(9.0))
         .py(px(4.0))
         .rounded(px(4.0))

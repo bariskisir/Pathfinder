@@ -7,6 +7,7 @@ impl PathFinderApp {
     /// Asynchronously reloads the diff for the currently selected file with cancellation guard.
     pub fn reload_active_diff_async(&mut self, cx: &mut Context<Self>) {
         let diff_opts = self.diff_options();
+        let auto_scope = self.settings.diff_scope_automatic;
         let Some(tab) = self.active_tab_mut() else {
             return;
         };
@@ -29,12 +30,14 @@ impl PathFinderApp {
                     .background_executor()
                     .spawn(async move {
                         let eol = repo.detect_file_eol(&first_file);
-                        let (scope, diffs) = compute_file_diff(
-                            &repo,
-                            Some(&first_file),
-                            requested_scope,
-                            &diff_opts,
-                        );
+                        let (scope, diffs) = if auto_scope {
+                            compute_file_diff(&repo, Some(&first_file), requested_scope, &diff_opts)
+                        } else {
+                            let d = repo
+                                .diff(&requested_scope, Some(&first_file), &diff_opts)
+                                .unwrap_or_default();
+                            (requested_scope, d)
+                        };
                         (scope, diffs, eol)
                     })
                     .await;

@@ -1,6 +1,6 @@
-use crate::state::{FileSortColumn, PathFinderApp};
+use crate::state::{ColumnResizeTarget, FileSortColumn, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::widgets::AppCtxFn;
+use crate::ui::widgets::{AppCtxFn, col_resize_handle};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::tooltip::Tooltip;
@@ -290,9 +290,13 @@ pub(super) fn render_header_controls(
         .into_any_element()
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_col_header(
     sort_col: FileSortColumn,
     sort_asc: bool,
+    name_w: f32,
+    state_w: f32,
+    active_drag: Option<ColumnResizeTarget>,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -313,10 +317,10 @@ pub(super) fn render_col_header(
     div()
         .h(px(22.0))
         .w_full()
-        .px(px(8.0))
+        .pl(px(8.0))
+        .pr(px(14.0))
         .flex()
         .items_center()
-        .gap(px(8.0))
         .bg(color_to_hsla(p.sidebar_bg))
         .border_b_1()
         .border_color(border)
@@ -325,8 +329,10 @@ pub(super) fn render_col_header(
         .child(
             div()
                 .id("sort-name")
-                .w(px(230.0))
+                .w(px(name_w))
                 .flex_shrink_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .cursor_pointer()
                 .text_color(if sort_col == FileSortColumn::Name {
                     fg
@@ -342,11 +348,20 @@ pub(super) fn render_col_header(
                     sort_arrow(FileSortColumn::Name)
                 )),
         )
+        .child(col_resize_handle(
+            "col-resize-files-name",
+            ColumnResizeTarget::FilesName,
+            active_drag == Some(ColumnResizeTarget::FilesName),
+            p,
+            cx,
+        ))
         .child(
             div()
                 .id("sort-st")
-                .w(px(135.0))
+                .w(px(state_w))
                 .flex_shrink_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .cursor_pointer()
                 .text_color(if sort_col == FileSortColumn::State {
                     fg
@@ -362,11 +377,20 @@ pub(super) fn render_col_header(
                     sort_arrow(FileSortColumn::State)
                 )),
         )
+        .child(col_resize_handle(
+            "col-resize-files-state",
+            ColumnResizeTarget::FilesState,
+            active_drag == Some(ColumnResizeTarget::FilesState),
+            p,
+            cx,
+        ))
         .child(
             div()
                 .id("sort-dir")
                 .flex_1()
                 .min_w(px(0.0))
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .cursor_pointer()
                 .text_color(if sort_col == FileSortColumn::Directory {
                     fg

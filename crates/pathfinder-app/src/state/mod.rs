@@ -11,6 +11,7 @@ mod git_actions;
 mod keyboard;
 mod launchers;
 mod launchers_ext;
+pub(crate) mod layout_persist;
 mod prefs_remotes;
 mod repo_tab;
 mod scan_repos;
@@ -33,10 +34,10 @@ pub use repo_tab::{
 };
 pub use types::{
     ActiveModal, ActiveSpecialView, BlameHighlightMode, BranchesTab, CloneStep, CloneWizardState,
-    ContextMenuState, ContextMenuTarget, FileSortColumn, FocusedPane, GitFlowActionKind,
-    GutterHoverActionKind, HoveredGutterBlock, LogRefScope, PrefsTab, RepoSettingsDraft,
-    RepoSettingsTab, RightLowerTab, SplitFocusArea, ToastKind, ToastMessage, TopMenu,
-    UpdateUiState, WorkflowNavTab,
+    ColumnResizeDrag, ColumnResizeTarget, ContextMenuState, ContextMenuTarget, FileSortColumn,
+    FocusedPane, GitFlowActionKind, GutterHoverActionKind, HoveredGutterBlock, LogRefScope,
+    PrefsTab, RepoSettingsDraft, RepoSettingsTab, RightLowerTab, SplitFocusArea, ToastKind,
+    ToastMessage, ToolbarDropdown, TopMenu, UpdateUiState, WorkflowNavTab,
 };
 pub use window_bounds::resolve_saved_window_bounds;
 
@@ -52,6 +53,13 @@ use std::time::Instant;
 pub struct PathFinderApp {
     pub ci_meta_expanded: bool,
     pub ci_show_file_paths: bool,
+    pub ci_hide_file_list: bool,
+    pub active_col_resize: Option<ColumnResizeDrag>,
+    pub layout_reset_epoch: u32,
+    pub discard_revert_to_head: bool,
+    pub discard_checked_paths: std::collections::HashSet<String>,
+    pub push_confirm_dont_show: bool,
+    pub set_upstream_picker_open: bool,
     pub focus_handle: FocusHandle,
     pub modal_focus_handle: FocusHandle,
     pub(crate) last_modal_open: bool,
@@ -73,6 +81,18 @@ pub struct PathFinderApp {
     pub commit_inspector_focus: SplitFocusArea,
     pub special_view_focus: SplitFocusArea,
     pub open_menu: Option<TopMenu>,
+    pub open_toolbar_dropdown: Option<ToolbarDropdown>,
+    pub changes_menu_open: bool,
+    pub changes_find_open: bool,
+    pub changes_find_match_idx: usize,
+    pub changes_goto_line_open: bool,
+    pub changes_lang_picker_open: bool,
+    pub changes_syntax_override: Option<String>,
+    pub gf_cfg_mode: pathfinder_git::GitFlowMode,
+    pub gf_cfg_remote: String,
+    pub gf_action_base: String,
+    pub gf_remote_picker_open: bool,
+    pub gf_base_picker_open: bool,
     pub open_submenu: Option<String>,
     pub menu_scroll_offset: usize,
     pub diff_hunk_cursor: usize,
@@ -148,6 +168,15 @@ pub struct PathFinderApp {
     pub prefs_low_level_selected_key: Option<String>,
     pub prefs_shortcuts_filter_input: Entity<InputState>,
     pub prefs_shortcuts_assign_input: Entity<InputState>,
+    pub changes_find_input: Entity<InputState>,
+    pub changes_goto_line_input: Entity<InputState>,
+    pub gf_master_input: Entity<InputState>,
+    pub gf_develop_input: Entity<InputState>,
+    pub gf_feature_input: Entity<InputState>,
+    pub gf_release_input: Entity<InputState>,
+    pub gf_hotfix_input: Entity<InputState>,
+    pub gf_support_input: Entity<InputState>,
+    pub gf_version_tag_input: Entity<InputState>,
     pub prefs_collapsed_groups: std::collections::HashSet<&'static str>,
     pub prefs_editor_tab: u8,
     pub prefs_selected_shortcut_idx: Option<usize>,

@@ -70,6 +70,8 @@ pub use settings::ProxySettings;
 pub use settings::RepoBookmark;
 pub use settings::RepoGroup;
 pub use settings::SETTINGS_SCHEMA_VERSION;
+pub use settings::SyncOrder;
+pub use settings::TableColumnWidths;
 pub use settings::ToolbarButtonsVisibility;
 pub use settings::ToolbarGroupsVisibility;
 pub use settings::UpdateSettings;

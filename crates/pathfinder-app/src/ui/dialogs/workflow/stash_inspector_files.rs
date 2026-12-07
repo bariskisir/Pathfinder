@@ -14,6 +14,7 @@ pub(super) fn render_stash_files_list(
     selector: &str,
     message: &str,
     diffs: &[FileDiff],
+    show_paths: bool,
     active_idx: usize,
     is_focused: bool,
     files_scroll: ScrollHandle,
@@ -49,11 +50,15 @@ pub(super) fn render_stash_files_list(
         let (sel_c, msg_c) = (selector.to_string(), message.to_string());
         let full_path = fd.display_path().to_string();
         let fp_tip = full_path.clone();
-        let file_name = full_path
-            .rsplit('/')
-            .next()
-            .unwrap_or(&full_path)
-            .to_string();
+        let display_label = if show_paths {
+            full_path.clone()
+        } else {
+            full_path
+                .rsplit('/')
+                .next()
+                .unwrap_or(&full_path)
+                .to_string()
+        };
         rows = rows.child(
             div()
                 .id(SharedString::from(format!("si-f-{i}")))
@@ -104,7 +109,7 @@ pub(super) fn render_stash_files_list(
                                 .text_color(if on { sel_fg } else { accent })
                                 .child(badge),
                         )
-                        .child(div().whitespace_nowrap().child(file_name)),
+                        .child(div().whitespace_nowrap().child(display_label)),
                 )
                 .child(
                     div()

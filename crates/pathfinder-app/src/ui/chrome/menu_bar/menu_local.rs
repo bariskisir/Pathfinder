@@ -127,7 +127,7 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             "undo-commit",
             t("menu.local.undo_commit"),
             "",
-            Box::new(|a, _, cx| a.undo_last_commit(cx)),
+            Box::new(|a, _, cx| a.request_undo_last_commit(cx)),
         ),
         MenuEntry::Separator,
         stash_submenu(app, mod_key),

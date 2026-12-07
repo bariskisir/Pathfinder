@@ -3,8 +3,9 @@
 
 use super::low_level_props::apply_low_level_value;
 use super::low_level_props::build_low_level_props;
-use crate::state::PathFinderApp;
+use crate::state::{ColumnResizeTarget, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::widgets::col_resize_handle;
 use crate::ui::widgets::modal_field;
 use crate::ui::widgets::primary_btn;
 use crate::ui::widgets::secondary_btn;
@@ -58,6 +59,8 @@ pub(super) fn render(
         .collect();
     let matched_count = filtered.len();
     let selected_key = app.prefs_low_level_selected_key.clone();
+    let key_w = app.column_width(ColumnResizeTarget::PrefsLowLevelKey);
+    let active_drag = app.active_col_resize.map(|d| d.target);
 
     let mut table = div()
         .id("prefs-lowlevel-table")
@@ -77,15 +80,35 @@ pub(super) fn render(
                 .border_color(border)
                 .flex()
                 .items_center()
-                .justify_between()
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(muted)
-                .child(format!(
-                    "{} ({matched_count}/{total_count})",
-                    t("prefs.low_level_col_property")
+                .child(
+                    div()
+                        .w(px(key_w))
+                        .flex_shrink_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(format!(
+                            "{} ({matched_count}/{total_count})",
+                            t("prefs.low_level_col_property")
+                        )),
+                )
+                .child(col_resize_handle(
+                    "col-resize-ll-key",
+                    ColumnResizeTarget::PrefsLowLevelKey,
+                    active_drag == Some(ColumnResizeTarget::PrefsLowLevelKey),
+                    p,
+                    cx,
                 ))
-                .child(t("prefs.low_level_col_value")),
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(t("prefs.low_level_col_value")),
+                ),
         );
 
     for (idx, row) in filtered.into_iter().enumerate() {
@@ -106,8 +129,7 @@ pub(super) fn render(
             .border_color(border.opacity(0.45))
             .flex()
             .items_center()
-            .justify_between()
-            .gap(px(8.0))
+            .gap(px(7.0))
             .font_family("Consolas")
             .text_xs()
             .cursor_pointer()
@@ -136,8 +158,8 @@ pub(super) fn render(
             }))
             .child(
                 div()
-                    .flex_1()
-                    .min_w(px(0.0))
+                    .w(px(key_w))
+                    .flex_shrink_0()
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .font_weight(if modified {
@@ -150,8 +172,8 @@ pub(super) fn render(
             )
             .child(
                 div()
-                    .flex_shrink_0()
-                    .max_w(px(160.0))
+                    .flex_1()
+                    .min_w(px(0.0))
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .text_color(if is_sel {

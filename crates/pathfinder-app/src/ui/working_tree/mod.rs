@@ -20,6 +20,7 @@ pub use repositories::render_repositories_pane;
 pub use review::render_review_perspective;
 
 use crate::state::PathFinderApp;
+use crate::state::layout_persist::{on_split_resize, update_clamped};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel, v_resizable};
 use gpui_kit::{
@@ -76,13 +77,23 @@ pub fn wrap_with_optional_output(
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
     let pv = app.settings.pane_visibility.clone();
+    let epoch = app.layout_reset_epoch;
     if pv.output {
-        let id = SharedString::from(format!("{prefix}-outer-{}", pv.layout_mask()));
+        let id = SharedString::from(format!("{prefix}-outer-{}-{epoch}", pv.layout_mask()));
         v_resizable(id)
+            .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                sizes.get(1).is_some_and(|h| {
+                    update_clamped(&mut lr.output_pane_px, f32::from(*h), 80.0, 360.0)
+                })
+            }))
             .child(resizable_panel().child(main_content))
             .child(
                 resizable_panel()
-                    .size(px(app.settings.layout_ratios.output_pane_px))
+                    .size(px(app
+                        .settings
+                        .layout_ratios
+                        .output_pane_px
+                        .clamp(80.0, 360.0)))
                     .size_range(px(80.0)..px(360.0))
                     .child(render_output_pane(app, window, cx)),
             )
@@ -105,19 +116,35 @@ pub fn render_working_tree_perspective(
 ) -> impl IntoElement + use<> {
     let pv = app.settings.pane_visibility.clone();
     let mask = pv.layout_mask();
+    let epoch = app.layout_reset_epoch;
+    let lr = app.settings.layout_ratios.clone();
     let show_left = pv.repositories || pv.branches;
     let show_top_right = pv.commit || pv.journal;
     let show_top = pv.files || show_top_right;
     let show_workspace = show_top || pv.changes;
 
-    let mut columns = h_resizable(SharedString::from(format!("wt-cols-{mask}")));
+    let mut columns = h_resizable(SharedString::from(format!("wt-cols-{mask}-{epoch}")));
+    if show_left && show_workspace {
+        columns = columns.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+            sizes.first().is_some_and(|w| {
+                update_clamped(&mut lr.left_sidebar_px, f32::from(*w), 170.0, 440.0)
+            })
+        }));
+    }
 
     if show_left {
-        let mut left_stack = v_resizable(SharedString::from(format!("wt-left-{mask}")));
+        let mut left_stack = v_resizable(SharedString::from(format!("wt-left-{mask}-{epoch}")));
+        if pv.repositories && pv.branches {
+            left_stack = left_stack.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                sizes.first().is_some_and(|h| {
+                    update_clamped(&mut lr.wt_left_top_px, f32::from(*h), 100.0, 620.0)
+                })
+            }));
+        }
         if pv.repositories {
             left_stack = left_stack.child(
                 resizable_panel()
-                    .size(px(280.0))
+                    .size(px(lr.wt_left_top_px.clamp(100.0, 620.0)))
                     .child(render_repositories_pane(app, window, cx)),
             );
         }
@@ -125,11 +152,7 @@ pub fn render_working_tree_perspective(
             left_stack =
                 left_stack.child(resizable_panel().child(render_branches_pane(app, window, cx)));
         }
-        let sidebar_w = app
-            .settings
-            .layout_ratios
-            .left_sidebar_px
-            .clamp(170.0, 420.0);
+        let sidebar_w = lr.left_sidebar_px.clamp(170.0, 440.0);
         columns = columns.child(
             resizable_panel()
                 .size(px(sidebar_w))
@@ -140,21 +163,53 @@ pub fn render_working_tree_perspective(
 
     if show_workspace {
         let avail_h = (f32::from(window.viewport_size().height) - 120.0).max(320.0);
-        let top_h = (avail_h * 0.42).clamp(130.0, 480.0);
-        let mut right_rows = v_resizable(SharedString::from(format!("wt-rows-{mask}")));
+        let top_h = if lr.wt_top_px > 0.0 {
+            lr.wt_top_px.clamp(110.0, 680.0)
+        } else {
+            (avail_h * 0.42).clamp(130.0, 480.0)
+        };
+        let mut right_rows = v_resizable(SharedString::from(format!("wt-rows-{mask}-{epoch}")));
+        if show_top && pv.changes {
+            right_rows = right_rows.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                sizes
+                    .first()
+                    .is_some_and(|h| update_clamped(&mut lr.wt_top_px, f32::from(*h), 110.0, 680.0))
+            }));
+        }
 
         if show_top {
-            let mut top_cols = h_resizable(SharedString::from(format!("wt-top-{mask}")));
+            let mut top_cols = h_resizable(SharedString::from(format!("wt-top-{mask}-{epoch}")));
+            if pv.files && show_top_right {
+                top_cols = top_cols.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                    sizes.get(1).is_some_and(|w| {
+                        update_clamped(&mut lr.right_sidebar_px, f32::from(*w), 190.0, 760.0)
+                    })
+                }));
+            }
             if pv.files {
                 top_cols =
                     top_cols.child(resizable_panel().child(render_files_pane(app, window, cx)));
             }
             if show_top_right {
                 let right_panel = if pv.commit && pv.journal {
-                    v_resizable(SharedString::from(format!("wt-top-right-{mask}")))
+                    let commit_h = (top_h * lr.commit_pane_ratio.clamp(0.15, 0.85)).max(80.0);
+                    v_resizable(SharedString::from(format!("wt-top-right-{mask}-{epoch}")))
+                        .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                            if let (Some(a), Some(b)) = (sizes.first(), sizes.get(1)) {
+                                let total = f32::from(*a) + f32::from(*b);
+                                if total > 1.0 {
+                                    let ratio = (f32::from(*a) / total).clamp(0.15, 0.85);
+                                    if (lr.commit_pane_ratio - ratio).abs() >= 0.01 {
+                                        lr.commit_pane_ratio = ratio;
+                                        return true;
+                                    }
+                                }
+                            }
+                            false
+                        }))
                         .child(
                             resizable_panel()
-                                .size(px((top_h * 0.5).max(80.0)))
+                                .size(px(commit_h))
                                 .child(render_commit_pane(app, window, cx)),
                         )
                         .child(
@@ -168,19 +223,15 @@ pub fn render_working_tree_perspective(
                 };
                 top_cols = top_cols.child(
                     resizable_panel()
-                        .size(px(app
-                            .settings
-                            .layout_ratios
-                            .right_sidebar_px
-                            .clamp(190.0, 460.0)))
-                        .size_range(px(190.0)..px(480.0))
+                        .size(px(lr.right_sidebar_px.clamp(190.0, 760.0)))
+                        .size_range(px(190.0)..px(760.0))
                         .child(right_panel),
                 );
             }
             right_rows = right_rows.child(
                 resizable_panel()
                     .size(px(top_h))
-                    .size_range(px(110.0)..px(560.0))
+                    .size_range(px(110.0)..px(680.0))
                     .child(top_cols),
             );
         }

@@ -1,6 +1,7 @@
 mod branch_ops;
 mod checkout_upstream;
 mod git_flow;
+mod git_flow_action;
 mod merge;
 mod rebase;
 mod reset;
@@ -39,7 +40,9 @@ pub fn render(
             gpg_sign,
         } => tag::render_create_tag(app, target, annotated, gpg_sign, p, cx),
         ActiveModal::GitFlowConfig => git_flow::render_git_flow_config(app, p, cx),
-        ActiveModal::GitFlowAction(kind) => git_flow::render_git_flow_action(app, kind, p, cx),
+        ActiveModal::GitFlowAction(kind) => {
+            git_flow_action::render_git_flow_action(app, kind, p, cx)
+        }
         _ => unreachable!(),
     }
 }

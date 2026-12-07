@@ -4,6 +4,7 @@ mod commit_dialog;
 mod commit_files_list;
 mod commit_inspector;
 mod confirm_branch_tag;
+mod confirm_ops;
 mod confirm_stash;
 mod fetch_options;
 mod inspector_controls;
@@ -53,6 +54,21 @@ pub fn render(
         }
         ActiveModal::DropStashConfirm { selector, message } => {
             confirm_stash::render_drop_stash(app, selector, message, p, cx)
+        }
+        ActiveModal::ClearStashesConfirm => confirm_ops::render_clear_stashes_confirm(app, p, cx),
+        ActiveModal::PushConfirm { branch, remote } => {
+            confirm_ops::render_push_confirm(app, branch, remote, p, cx)
+        }
+        ActiveModal::ResetConfirm {
+            branch,
+            hash,
+            short_hash,
+        } => confirm_ops::render_reset_confirm(app, branch, hash, short_hash, p, cx),
+        ActiveModal::UndoLastCommitConfirm { subject } => {
+            confirm_ops::render_undo_last_commit_confirm(app, subject, p, cx)
+        }
+        ActiveModal::AbortOperationConfirm { kind } => {
+            confirm_ops::render_abort_operation_confirm(app, kind, p, cx)
         }
         ActiveModal::StashBranch { selector } => {
             confirm_stash::render_stash_branch(app, selector, p, cx)

@@ -80,6 +80,39 @@ impl PathFinderApp {
         }
         self.open_menu = menu;
         if menu.is_some() {
+            self.open_toolbar_dropdown = None;
+            self.changes_menu_open = false;
+            self.changes_lang_picker_open = false;
+            self.context_menu = None;
+            self.context_menu_scroll_offset = 0;
+        }
+        cx.notify();
+    }
+
+    pub fn set_open_toolbar_dropdown(
+        &mut self,
+        dd: Option<crate::state::ToolbarDropdown>,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_toolbar_dropdown = dd;
+        if dd.is_some() {
+            self.open_menu = None;
+            self.open_submenu = None;
+            self.changes_menu_open = false;
+            self.changes_lang_picker_open = false;
+            self.context_menu = None;
+            self.context_menu_scroll_offset = 0;
+        }
+        cx.notify();
+    }
+
+    pub fn set_changes_menu_open(&mut self, open: bool, cx: &mut Context<Self>) {
+        self.changes_menu_open = open;
+        if open {
+            self.open_menu = None;
+            self.open_submenu = None;
+            self.open_toolbar_dropdown = None;
+            self.changes_lang_picker_open = false;
             self.context_menu = None;
             self.context_menu_scroll_offset = 0;
         }

@@ -62,6 +62,26 @@ impl PathFinderApp {
         let prefs_shortcuts_filter_input = cx.new(|cx| mk_ph("prefs.low_level_filter", window, cx));
         let prefs_shortcuts_assign_input =
             cx.new(|cx| mk_ph("prefs.shortcut_col_shortcut", window, cx));
+        let changes_find_input = cx.new(|cx| mk_ph("changes.find_placeholder", window, cx));
+        let changes_goto_line_input =
+            cx.new(|cx| mk_ph("changes.goto_line_placeholder", window, cx));
+        let (
+            gf_master_input,
+            gf_develop_input,
+            gf_feature_input,
+            gf_release_input,
+            gf_hotfix_input,
+            gf_support_input,
+            gf_version_tag_input,
+        ) = (
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+            cx.new(|cx| InputState::new(window, cx)),
+        );
         let code_editor_input = cx.new(|cx| TextareaState::new(window, cx));
         let file_compare_line_input = cx.new(|cx| InputState::new(window, cx));
         let ui_scale_slider = crate::state::app_init_subs::new_ui_scale_slider(&settings, cx);
@@ -85,6 +105,8 @@ impl PathFinderApp {
             &prefs_search_input,
             &prefs_low_level_filter_input,
             &prefs_shortcuts_filter_input,
+            &changes_find_input,
+            &changes_goto_line_input,
         ] {
             subscriptions.push(cx.subscribe(
                 pref_input,
@@ -98,6 +120,10 @@ impl PathFinderApp {
 
         let default_perspective = settings.default_perspective;
         let auto_check_updates = settings.updates.auto_check_on_startup;
+        let ci_meta_expanded = settings.ci_meta_expanded;
+        let ci_show_file_paths = settings.ci_show_file_paths;
+        let ci_hide_file_list = settings.ci_hide_file_list;
+        let active_repo_dirs_expanded = settings.active_repo_dirs_expanded;
         let startup_modal = if git_available {
             ActiveModal::None
         } else {
@@ -105,8 +131,15 @@ impl PathFinderApp {
         };
 
         let mut app = Self {
-            ci_meta_expanded: false,
-            ci_show_file_paths: false,
+            ci_meta_expanded,
+            ci_show_file_paths,
+            ci_hide_file_list,
+            active_col_resize: None,
+            layout_reset_epoch: 0,
+            discard_revert_to_head: true,
+            discard_checked_paths: std::collections::HashSet::new(),
+            push_confirm_dont_show: false,
+            set_upstream_picker_open: false,
             focus_handle: cx.focus_handle(),
             modal_focus_handle: cx.focus_handle(),
             last_modal_open: false,
@@ -122,13 +155,24 @@ impl PathFinderApp {
             tabs: Vec::new(),
             active_tab_idx: 0,
             selected_repo_path: None,
-            // Repositories start with their directory tree collapsed by default.
-            active_repo_dirs_expanded: false,
+            active_repo_dirs_expanded,
             perspective: default_perspective,
             focused_pane: FocusedPane::Files,
             commit_inspector_focus: SplitFocusArea::List,
             special_view_focus: SplitFocusArea::List,
             open_menu: None,
+            open_toolbar_dropdown: None,
+            changes_menu_open: false,
+            changes_find_open: false,
+            changes_find_match_idx: 0,
+            changes_goto_line_open: false,
+            changes_lang_picker_open: false,
+            changes_syntax_override: None,
+            gf_cfg_mode: pathfinder_git::GitFlowMode::Light,
+            gf_cfg_remote: "origin".to_string(),
+            gf_action_base: "develop".to_string(),
+            gf_remote_picker_open: false,
+            gf_base_picker_open: false,
             open_submenu: None,
             menu_scroll_offset: 0,
             diff_hunk_cursor: 0,
@@ -201,6 +245,15 @@ impl PathFinderApp {
             prefs_low_level_selected_key: None,
             prefs_shortcuts_filter_input,
             prefs_shortcuts_assign_input,
+            changes_find_input,
+            changes_goto_line_input,
+            gf_master_input,
+            gf_develop_input,
+            gf_feature_input,
+            gf_release_input,
+            gf_hotfix_input,
+            gf_support_input,
+            gf_version_tag_input,
             prefs_collapsed_groups: std::collections::HashSet::new(),
             prefs_editor_tab: 0,
             prefs_selected_shortcut_idx: None,

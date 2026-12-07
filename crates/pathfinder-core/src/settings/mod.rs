@@ -11,6 +11,7 @@ mod tests;
 
 pub use layout::LayoutRatios;
 pub use layout::PaneVisibility;
+pub use layout::TableColumnWidths;
 pub use layout::WindowBoundsState;
 pub use low_level::LOW_LEVEL_PROPERTIES;
 pub use low_level::LowLevelPropertySpec;
@@ -27,6 +28,7 @@ pub use types::ProxyMode;
 pub use types::ProxySettings;
 pub use types::RepoBookmark;
 pub use types::RepoGroup;
+pub use types::SyncOrder;
 pub use types::ToolbarButtonsVisibility;
 pub use types::ToolbarGroupsVisibility;
 pub use types::UpdateSettings;
@@ -83,6 +85,14 @@ pub struct AppSettings {
     pub diff_word_wrap: bool,
     pub diff_context_lines: u32,
     pub ignore_whitespace: bool,
+    #[serde(default)]
+    pub diff_ignore_case: bool,
+    #[serde(default = "default_true")]
+    pub diff_ignore_eol: bool,
+    #[serde(default = "default_true")]
+    pub diff_detect_moves: bool,
+    #[serde(default = "default_true")]
+    pub diff_scope_automatic: bool,
     pub show_whitespace_chars: bool,
     pub show_line_numbers: bool,
     pub word_level_diff: bool,
@@ -93,6 +103,8 @@ pub struct AppSettings {
     pub auto_refresh_enabled: bool,
     pub auto_fetch_interval_secs: u64,
     pub default_pull_mode: DefaultPullMode,
+    #[serde(default)]
+    pub sync_order: SyncOrder,
     pub pull_autostash: bool,
     pub fetch_prune: bool,
     pub fetch_tags: bool,
@@ -100,6 +112,8 @@ pub struct AppSettings {
     pub allow_force_push: bool,
     pub commit_subject_limit: usize,
     pub confirm_before_discard: bool,
+    #[serde(default = "default_true")]
+    pub confirm_before_push: bool,
     pub default_perspective: Perspective,
     #[serde(default = "default_true")]
     pub reopen_last_repos: bool,
@@ -159,6 +173,16 @@ pub struct AppSettings {
     pub low_level_properties: BTreeMap<String, String>,
     pub pane_visibility: PaneVisibility,
     pub layout_ratios: LayoutRatios,
+    #[serde(default)]
+    pub column_widths: TableColumnWidths,
+    #[serde(default)]
+    pub ci_show_file_paths: bool,
+    #[serde(default)]
+    pub ci_hide_file_list: bool,
+    #[serde(default)]
+    pub ci_meta_expanded: bool,
+    #[serde(default)]
+    pub active_repo_dirs_expanded: bool,
     pub file_filters: FileFilterSettings,
     pub updates: UpdateSettings,
     pub external_tools: Vec<ExternalTool>,
@@ -187,6 +211,10 @@ impl Default for AppSettings {
             diff_word_wrap: true,
             diff_context_lines: 3,
             ignore_whitespace: false,
+            diff_ignore_case: false,
+            diff_ignore_eol: true,
+            diff_detect_moves: true,
+            diff_scope_automatic: true,
             show_whitespace_chars: false,
             show_line_numbers: true,
             word_level_diff: true,
@@ -197,12 +225,14 @@ impl Default for AppSettings {
             auto_refresh_enabled: true,
             auto_fetch_interval_secs: 0,
             default_pull_mode: DefaultPullMode::Merge,
+            sync_order: SyncOrder::PushThenPull,
             pull_autostash: true,
             fetch_prune: true,
             fetch_tags: true,
             allow_force_push: false,
             commit_subject_limit: 72,
             confirm_before_discard: true,
+            confirm_before_push: true,
             default_perspective: Perspective::WorkingTree,
             reopen_last_repos: true,
             show_welcome_dialog: true,
@@ -234,6 +264,11 @@ impl Default for AppSettings {
             low_level_properties: BTreeMap::new(),
             pane_visibility: PaneVisibility::default(),
             layout_ratios: LayoutRatios::default(),
+            column_widths: TableColumnWidths::default(),
+            ci_show_file_paths: false,
+            ci_hide_file_list: false,
+            ci_meta_expanded: false,
+            active_repo_dirs_expanded: false,
             file_filters: FileFilterSettings::default(),
             updates: UpdateSettings::default(),
             external_tools: ExternalTool::defaults(),

@@ -112,7 +112,6 @@ fn test_commit_dialog_selective_files_log_picker_and_toolbar_clicks(cx: &mut Tes
         window.draw(cx).clear(cx);
     });
     for tb_id in [
-        "tb-fetch",
         "tb-pull",
         "tb-sync",
         "tb-push",

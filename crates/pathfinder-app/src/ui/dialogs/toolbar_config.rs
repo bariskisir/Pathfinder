@@ -244,14 +244,6 @@ pub(crate) fn render(
                     |x| &mut x.pull,
                 ),
                 btn_toggle(
-                    "tbcfg-btn-fetch",
-                    IconName::Download,
-                    t("toolbar.fetch"),
-                    b.fetch,
-                    g_sync,
-                    |x| &mut x.fetch,
-                ),
-                btn_toggle(
                     "tbcfg-btn-sync",
                     IconName::ArrowUpDown,
                     t("toolbar.sync"),

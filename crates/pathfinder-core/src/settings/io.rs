@@ -6,6 +6,7 @@ use super::LayoutRatios;
 use super::PaneVisibility;
 use super::RepoBookmark;
 use super::RepoGroup;
+use super::TableColumnWidths;
 use crate::platform;
 use std::fs;
 use std::io::Write;
@@ -185,9 +186,10 @@ impl AppSettings {
         }
     }
 
-    /// Restores default pane visibility and split ratios.
+    /// Restores default pane visibility, split ratios, and table column widths.
     pub fn reset_layout(&mut self) {
         self.pane_visibility = PaneVisibility::default();
         self.layout_ratios = LayoutRatios::default();
+        self.column_widths = TableColumnWidths::default();
     }
 }

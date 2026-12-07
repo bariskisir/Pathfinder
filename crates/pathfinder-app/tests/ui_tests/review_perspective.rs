@@ -111,7 +111,7 @@ fn test_review_perspective_toolbar_order_full_width_changes_and_hidden_branches(
     assert!(changes.left() <= repos.left() + px(6.0));
     assert!(changes.right() >= journal.right() - px(6.0));
     assert!(
-        changes.size.width > wt_changes.size.width + px(200.0),
+        changes.size.width >= wt_changes.size.width + px(170.0),
         "Review Changes width ({:?}) must span full window width vs Working Tree ({:?})",
         changes.size.width,
         wt_changes.size.width

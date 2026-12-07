@@ -1,21 +1,20 @@
 use crate::state::{FocusedPane, JOURNAL_ROW_HEIGHT, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::format::format_subject_inline;
+use crate::ui::format::{format_human_date, format_subject_inline};
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::{VirtualListScrollHandle, v_virtual_list};
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, Pixels, SharedString, Size, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder as _, px, rems,
+    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement, Pixels, SharedString, Size, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder as _, px, rems,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
-use pathfinder_git::RefKind;
 use std::rc::Rc;
 
 /// Virtualized infinite-scroll Journal commit list:
 /// - Mini single-lane connector (orange dot/line for unpushed, hollow circle for pushed)
-/// - Crisp ref pills (`▶ master`, `origin`, `‹ v0.4.0`)
-/// - Full commit subject inline without commit IDs, author initials, or dates
+/// - Clean commit subject inline (no ref/branch/tag pills or author initials)
+/// - Right-aligned human date/time flush to the right edge
 pub(super) fn render_journal_list(
     row_sizes: Rc<Vec<Size<Pixels>>>,
     scroll_handle: VirtualListScrollHandle,
@@ -45,11 +44,15 @@ pub(super) fn render_journal_list(
             let p = this.palette.clone();
             let bg = color_to_hsla(p.editor_bg);
             let fg = color_to_hsla(p.editor_fg);
+            let muted = color_to_hsla(p.muted_fg);
             let border = color_to_hsla(p.border);
             let sel_bg = color_to_hsla(p.list_active_selection_bg);
             let sel_fg = color_to_hsla(p.list_active_selection_fg);
             let hover = color_to_hsla(p.list_hover_bg);
             let unpushed_col = color_to_hsla(p.warning_fg);
+            let date_fmt = this.settings.date_format.clone();
+            let time_fmt = this.settings.time_format.clone();
+            let verbose_dates = this.settings.verbose_dates;
 
             let Some((journal, selected_commit, selected_commits, should_load_more)) =
                 this.active_tab().map(|tab| {
@@ -94,8 +97,9 @@ pub(super) fn render_journal_list(
 
                 let has_above = idx > 0;
                 let has_below = idx + 1 < total_rows;
+                let date_str =
+                    format_human_date(c.author_timestamp, &date_fmt, &time_fmt, verbose_dates);
 
-                // Mini single-lane vertical connector + dot
                 let lane_cell = div()
                     .relative()
                     .w(px(18.0))
@@ -144,68 +148,6 @@ pub(super) fn render_journal_list(
                             .border_color(lane_color)
                     });
 
-                // Inline ref pills (`▶ master`, `origin`, `< v0.4.0`)
-                let mut ref_pills = div().flex().items_center().gap(px(4.0)).flex_shrink_0();
-                for r in &c.refs {
-                    match r.kind {
-                        RefKind::Head | RefKind::LocalBranch => {
-                            let pill_bg = color_to_hsla(p.graph_ref_local);
-                            ref_pills = ref_pills.child(
-                                div()
-                                    .px(px(5.0))
-                                    .py(px(0.5))
-                                    .rounded(px(3.0))
-                                    .bg(pill_bg)
-                                    .text_color(gpui_kit::white())
-                                    .text_size(rems(0.6875))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .whitespace_nowrap()
-                                    .child(if r.is_current {
-                                        format!("▶ {}", r.name)
-                                    } else {
-                                        r.name.clone()
-                                    }),
-                            );
-                        }
-                        RefKind::RemoteBranch => {
-                            let rem_col = color_to_hsla(p.graph_ref_remote);
-                            let mut rem_bg = rem_col;
-                            rem_bg.a = 0.18;
-                            ref_pills = ref_pills.child(
-                                div()
-                                    .px(px(5.0))
-                                    .py(px(0.5))
-                                    .rounded(px(3.0))
-                                    .bg(rem_bg)
-                                    .border_1()
-                                    .border_color(rem_col)
-                                    .text_color(if is_sel { sel_fg } else { fg })
-                                    .text_size(rems(0.6875))
-                                    .whitespace_nowrap()
-                                    .child(r.name.clone()),
-                            );
-                        }
-                        RefKind::Tag => {
-                            let tag_col = color_to_hsla(p.graph_ref_base);
-                            let mut tag_bg = tag_col;
-                            tag_bg.a = 0.22;
-                            ref_pills = ref_pills.child(
-                                div()
-                                    .px(px(5.0))
-                                    .py(px(0.5))
-                                    .rounded(px(3.0))
-                                    .bg(tag_bg)
-                                    .border_1()
-                                    .border_color(tag_col)
-                                    .text_color(if is_sel { sel_fg } else { tag_col })
-                                    .text_size(rems(0.6875))
-                                    .whitespace_nowrap()
-                                    .child(format!("‹ {}", r.name)),
-                            );
-                        }
-                    }
-                }
-
                 out.push(
                     div()
                         .id(SharedString::from(format!("jrn-{idx}")))
@@ -220,7 +162,7 @@ pub(super) fn render_journal_list(
                         .flex()
                         .items_center()
                         .justify_between()
-                        .gap(px(6.0))
+                        .gap(px(8.0))
                         .text_xs()
                         .bg(if is_sel { sel_bg } else { bg })
                         .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
@@ -258,7 +200,6 @@ pub(super) fn render_journal_list(
                                 .gap(px(6.0))
                                 .overflow_hidden()
                                 .child(lane_cell)
-                                .when(!c.refs.is_empty(), |el| el.child(ref_pills))
                                 .child(
                                     div()
                                         .flex_1()
@@ -269,6 +210,16 @@ pub(super) fn render_journal_list(
                                         .child(format_subject_inline(&c.subject)),
                                 ),
                         )
+                        .when(!date_str.is_empty(), |el| {
+                            el.child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_size(rems(0.6875))
+                                    .text_color(if is_sel { sel_fg } else { muted })
+                                    .whitespace_nowrap()
+                                    .child(date_str),
+                            )
+                        })
                         .into_any_element(),
                 );
             }

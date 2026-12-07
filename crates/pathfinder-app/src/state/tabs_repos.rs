@@ -39,6 +39,8 @@ impl PathFinderApp {
 
     pub fn toggle_active_repo_dirs(&mut self, cx: &mut Context<Self>) {
         self.active_repo_dirs_expanded = !self.active_repo_dirs_expanded;
+        self.settings.active_repo_dirs_expanded = self.active_repo_dirs_expanded;
+        self.persist_settings();
         if self.active_repo_dirs_expanded
             && self.active_tab().is_some_and(|t| !t.dir_tree_full_loaded)
         {

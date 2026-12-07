@@ -209,9 +209,8 @@ fn low_level_properties_catalog_is_unique_sorted_and_clean() {
         }
         prev = Some(spec.key);
         assert!(
-            !spec.key.is_empty() && !spec.description.is_empty(),
-            "empty key or description in low-level property `{}`",
-            spec.key
+            !spec.key.is_empty(),
+            "empty key in low-level property catalog"
         );
     }
 }

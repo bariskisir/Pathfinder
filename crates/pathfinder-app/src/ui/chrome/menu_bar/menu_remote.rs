@@ -72,7 +72,7 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "push",
             t("menu.remote.push"),
             format!("{mod_key}+U"),
-            Box::new(|a, _, cx| a.push_default(cx)),
+            Box::new(|a, _, cx| a.request_push_default(cx)),
         ),
         item(
             "push-to",

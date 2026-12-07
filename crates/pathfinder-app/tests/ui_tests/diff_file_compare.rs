@@ -9,8 +9,8 @@ fn test_default_changes_split_compact_wrap_sidebars_and_file_compare_2pane(
     assert_eq!(def.diff_mode, DiffViewMode::Split);
     assert!(def.diff_compact);
     assert!(def.diff_word_wrap);
-    assert_eq!(LayoutRatios::default().left_sidebar_px, 170.0);
-    assert_eq!(LayoutRatios::default().right_sidebar_px, 190.0);
+    assert_eq!(LayoutRatios::default().left_sidebar_px, 195.0);
+    assert_eq!(LayoutRatios::default().right_sidebar_px, 380.0);
 
     let (repo_dir, repo) = create_temp_git_repo();
     // Create a 40-line file with 2 separated hunks + a very long wrapped line
@@ -84,8 +84,8 @@ fn test_default_changes_split_compact_wrap_sidebars_and_file_compare_2pane(
         "Default left Repositories pane width must sit in compact sidebar range, got {left_w}"
     );
     assert!(
-        (185.0..=225.0).contains(&journal_w),
-        "Default right Journal pane width must sit in compact sidebar range, got {journal_w}"
+        (360.0..=400.0).contains(&journal_w),
+        "Default right Journal pane width must match 2x default (~380px), got {journal_w}"
     );
     assert!(
         f32::from(journal_bounds.origin.x) >= f32::from(files_bounds.right()) - 2.0,

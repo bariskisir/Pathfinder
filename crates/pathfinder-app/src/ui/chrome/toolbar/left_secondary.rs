@@ -1,5 +1,5 @@
-//! Secondary toolbar clusters: Stash (`Save Stash`, `Apply Stash`), Inspection
-//! (`Log`, `Blame`, `Search`, `Conflicts`), and Branching (`Git-Flow`, `Branch`, `Merge`, `Rebase`, `Refresh`).
+//! Secondary toolbar clusters: Stash (`Save Stash ▾`, `Apply Stash ▾`), Inspection
+//! (`Log ▾`, `Blame`, `Search`, `Conflicts`), and Branching (`Git-Flow ▾`, `Branch`, `Merge`, `Rebase`, `Refresh`).
 
 use super::buttons::ToolbarButtonSpec;
 use super::buttons::ToolbarColors;
@@ -8,6 +8,7 @@ use super::buttons::render_toolbar_btn;
 use super::buttons::vsep;
 use crate::state::ActiveModal;
 use crate::state::PathFinderApp;
+use crate::state::ToolbarDropdown;
 use gpui_kit::Context;
 use gpui_kit::IntoElement;
 use gpui_kit::ParentElement;
@@ -16,6 +17,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::div;
 use gpui_kit::px;
 use pathfinder_core::Catalog;
+use pathfinder_core::PathFinderPalette;
 use pathfinder_core::Perspective;
 use pathfinder_core::ToolbarButtonsVisibility;
 use pathfinder_core::ToolbarGroupsVisibility;
@@ -29,7 +31,10 @@ pub(super) struct SecondaryToolbarState {
     pub perspective: Perspective,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_secondary_groups(
+    app: &PathFinderApp,
+    p: &PathFinderPalette,
     cat: &Catalog,
     c: &ToolbarColors,
     groups: &ToolbarGroupsVisibility,
@@ -46,6 +51,8 @@ pub(super) fn render_secondary_groups(
         let any_stash = buttons.save_stash || buttons.apply_stash;
         if buttons.save_stash {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "stash",
                     icon: IconName::Archive,
@@ -53,7 +60,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.accent,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: true,
+                    dropdown: Some(ToolbarDropdown::SaveStash),
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, w, cx| {
@@ -75,6 +83,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.apply_stash {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "apply-stash",
                     icon: IconName::ArchiveRestore,
@@ -82,7 +92,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.warn_fg,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: true,
+                    dropdown: Some(ToolbarDropdown::ApplyStash),
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, _, cx| a.apply_latest_stash(cx)),
@@ -99,6 +110,8 @@ pub(super) fn render_secondary_groups(
         let any_inspect = show_log || buttons.blame || buttons.investigate || buttons.conflicts;
         if show_log {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "log",
                     icon: IconName::GitGraph,
@@ -106,7 +119,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.fg,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: true,
+                    dropdown: Some(ToolbarDropdown::Log),
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, _, cx| a.set_perspective(Perspective::LogGraph, cx)),
@@ -115,6 +129,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.blame {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "blame",
                     icon: IconName::Eye,
@@ -122,7 +138,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.fg,
                     enabled: has_repo,
                     active: state.blame_active,
-                    has_dropdown: false,
+                    dropdown: None,
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, _, cx| a.toggle_blame_view(cx)),
@@ -131,6 +148,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.investigate {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "investigate",
                     icon: IconName::Search,
@@ -138,7 +157,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.fg,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: false,
+                    dropdown: None,
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(crate::state::PathFinderApp::open_grep_search),
@@ -147,6 +167,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.conflicts {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "conflicts",
                     icon: IconName::GitMergeConflict,
@@ -162,7 +184,8 @@ pub(super) fn render_secondary_groups(
                     },
                     enabled: has_repo,
                     active: state.conflicts_active,
-                    has_dropdown: false,
+                    dropdown: None,
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, _, cx| a.toggle_conflict_solver_view(cx)),
@@ -177,27 +200,24 @@ pub(super) fn render_secondary_groups(
     if groups.branch {
         let any_branch_ops = buttons.branch || buttons.merge || buttons.rebase;
         if buttons.git_flow {
+            let gf_configured = app
+                .active_tab()
+                .is_some_and(|tab| tab.git_flow_cfg.is_some());
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "git-flow",
                     icon: IconName::GitBranch,
                     label: t("menu.branch.git_flow"),
-                    tint: c.fg,
+                    tint: if gf_configured { c.added_fg } else { c.fg },
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: true,
+                    dropdown: Some(ToolbarDropdown::GitFlow),
+                    dropdown_only: true,
                 },
                 c,
-                Box::new(|a, w, cx| {
-                    a.open_modal_with_defaults(
-                        ActiveModal::GitFlowConfig,
-                        ("Main branch", "main"),
-                        ("Develop branch", "develop"),
-                        ("Feature prefix", "feature/"),
-                        w,
-                        cx,
-                    );
-                }),
+                Box::new(PathFinderApp::open_git_flow_config_modal),
                 cx,
             ));
             if any_branch_ops || buttons.refresh {
@@ -206,6 +226,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.branch {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "branch",
                     icon: IconName::GitBranchPlus,
@@ -213,7 +235,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.accent,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: false,
+                    dropdown: None,
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, w, cx| {
@@ -231,6 +254,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.merge {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "merge",
                     icon: IconName::GitMerge,
@@ -238,7 +263,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.info_fg,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: false,
+                    dropdown: None,
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, w, cx| {
@@ -259,6 +285,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.rebase {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "rebase",
                     icon: IconName::GitCompareArrows,
@@ -266,7 +294,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.info_fg,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: false,
+                    dropdown: None,
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, w, cx| {
@@ -290,6 +319,8 @@ pub(super) fn render_secondary_groups(
         }
         if buttons.refresh {
             row = row.child(render_toolbar_btn(
+                app,
+                p,
                 ToolbarButtonSpec {
                     id: "refresh",
                     icon: IconName::RefreshCw,
@@ -297,7 +328,8 @@ pub(super) fn render_secondary_groups(
                     tint: c.fg,
                     enabled: has_repo,
                     active: false,
-                    has_dropdown: false,
+                    dropdown: None,
+                    dropdown_only: false,
                 },
                 c,
                 Box::new(|a, _, cx| a.refresh_active_repo(cx)),

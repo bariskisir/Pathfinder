@@ -140,16 +140,69 @@ pub struct LayoutRatios {
     pub files_pane_ratio: f32,
     pub output_pane_px: f32,
     pub commit_pane_ratio: f32,
+    pub wt_left_top_px: f32,
+    pub wt_top_px: f32,
+    pub review_top_px: f32,
+    pub wf_left_top_px: f32,
+    pub wf_center_top_px: f32,
+    pub wf_right_px: f32,
+    pub wf_right_top_px: f32,
+    pub lg_right_px: f32,
+    pub lg_details_top_px: f32,
+    pub lg_bottom_px: f32,
+    pub inspector_files_px: f32,
 }
 
 impl Default for LayoutRatios {
     fn default() -> Self {
         Self {
-            left_sidebar_px: 170.0,
-            right_sidebar_px: 190.0,
+            left_sidebar_px: 195.0,
+            right_sidebar_px: 380.0,
             files_pane_ratio: 0.45,
             output_pane_px: 120.0,
             commit_pane_ratio: 0.42,
+            wt_left_top_px: 280.0,
+            wt_top_px: 0.0,
+            review_top_px: 0.0,
+            wf_left_top_px: 290.0,
+            wf_center_top_px: 330.0,
+            wf_right_px: 280.0,
+            wf_right_top_px: 280.0,
+            lg_right_px: 380.0,
+            lg_details_top_px: 210.0,
+            lg_bottom_px: 260.0,
+            inspector_files_px: 240.0,
+        }
+    }
+}
+
+/// Persisted column widths (in pixels) for mouse-resizable data tables across the UI.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct TableColumnWidths {
+    pub files_name_px: f32,
+    pub files_state_px: f32,
+    pub commit_files_name_px: f32,
+    pub commit_files_mod_px: f32,
+    pub log_author_px: f32,
+    pub log_date_px: f32,
+    pub prefs_ll_key_px: f32,
+    pub prefs_sc_cat_px: f32,
+    pub prefs_sc_action_px: f32,
+}
+
+impl Default for TableColumnWidths {
+    fn default() -> Self {
+        Self {
+            files_name_px: 230.0,
+            files_state_px: 135.0,
+            commit_files_name_px: 168.0,
+            commit_files_mod_px: 92.0,
+            log_author_px: 124.0,
+            log_date_px: 112.0,
+            prefs_ll_key_px: 290.0,
+            prefs_sc_cat_px: 140.0,
+            prefs_sc_action_px: 240.0,
         }
     }
 }

@@ -24,6 +24,7 @@ impl PathFinderApp {
 
     pub fn select_file(&mut self, path: String, multi: bool, cx: &mut Context<Self>) {
         self.hovered_gutter_block = None;
+        let auto_scope = self.settings.diff_scope_automatic;
         let mut root_opt = None;
         if let Some(tab) = self.active_tab_mut() {
             root_opt = Some(tab.repo.root().to_path_buf());
@@ -36,7 +37,9 @@ impl PathFinderApp {
             } else {
                 tab.selected_files = vec![path.clone()];
             }
-            tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            if auto_scope {
+                tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            }
         }
         if let Some(root) = root_opt {
             self.file_selection_anchor = Some((root.clone(), path.clone()));
@@ -56,6 +59,7 @@ impl PathFinderApp {
     ) {
         let search = self.file_filter_input.read(cx).value().to_string();
         let filters = self.settings.file_filters.clone();
+        let auto_scope = self.settings.diff_scope_automatic;
         let prev_anchor = self.file_selection_anchor.clone();
         let updated = {
             let Some(tab) = self.active_tab_mut() else {
@@ -88,7 +92,9 @@ impl PathFinderApp {
             } else {
                 tab.selected_files = files[lo..=hi].iter().map(|f| f.path.clone()).collect();
             }
-            tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            if auto_scope {
+                tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            }
             (
                 root,
                 files[anchor_idx].path.clone(),
@@ -128,6 +134,7 @@ impl PathFinderApp {
         }
         let search = self.file_filter_input.read(cx).value().to_string();
         let filters = self.settings.file_filters.clone();
+        let auto_scope = self.settings.diff_scope_automatic;
         let endpoints = {
             let Some(tab) = self.active_tab_mut() else {
                 return;
@@ -141,7 +148,9 @@ impl PathFinderApp {
             let first = all.first().cloned().unwrap_or_default();
             let last = all.last().cloned().unwrap_or_default();
             tab.selected_files = all;
-            tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            if auto_scope {
+                tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            }
             (root, first, last)
         };
         self.file_selection_anchor = Some((endpoints.0.clone(), endpoints.1));

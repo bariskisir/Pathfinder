@@ -63,11 +63,11 @@ fn test_no_inline_row_buttons_and_actions_reachable_via_context_menus(cx: &mut T
         ));
     });
     for id in [
-        "ctx-cm-co",
+        "ctx-cm-log",
         "ctx-cm-cp",
         "ctx-cm-rv",
         "ctx-cm-rst",
-        "ctx-cm-nt",
+        "ctx-cm-rst-adv",
         "ctx-cm-ir",
     ] {
         assert!(
@@ -129,11 +129,11 @@ fn test_no_inline_row_buttons_and_actions_reachable_via_context_menus(cx: &mut T
 
     right_click_selector(&mut vcx, "lg-row-0");
     for id in [
-        "ctx-cm-co",
+        "ctx-cm-log",
         "ctx-cm-cp",
         "ctx-cm-rv",
         "ctx-cm-rst",
-        "ctx-cm-nt",
+        "ctx-cm-rst-adv",
         "ctx-cm-ir",
     ] {
         assert!(

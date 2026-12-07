@@ -1,7 +1,7 @@
 use super::menu_view_panes::pane_visibility_entries;
 use super::{MenuEntry, check, item};
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
-use pathfinder_core::{AUTHOR_URL, ISSUES_URL, Perspective, REPO_URL};
+use pathfinder_core::{ISSUES_URL, Perspective, REPO_URL};
 
 pub(super) fn build_window_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
     let cat = &app.catalog;
@@ -86,11 +86,7 @@ pub(super) fn build_window_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "reset-layout",
             t("menu.view.reset_layout"),
             "",
-            Box::new(|a, _, cx| {
-                a.settings.reset_layout();
-                a.persist_settings();
-                cx.notify();
-            }),
+            Box::new(|a, _, cx| a.reset_layout_and_columns(cx)),
         ),
     ]);
 
@@ -132,7 +128,7 @@ pub(super) fn build_help_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEnt
             "h-website",
             t("menu.help.website"),
             "",
-            Box::new(|a, _, cx| a.open_external_url(AUTHOR_URL, cx)),
+            Box::new(|a, _, cx| a.open_external_url(REPO_URL, cx)),
         ),
         item(
             "h-docs",

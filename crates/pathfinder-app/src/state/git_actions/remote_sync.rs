@@ -1,16 +1,19 @@
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
+use pathfinder_core::SyncOrder;
 use pathfinder_git::{GitError, PullOptions, PushOptions};
 
 impl PathFinderApp {
     pub fn sync_repo(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
+        self.open_toolbar_dropdown = None;
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             return;
         };
         let mode = Some(self.default_pull_mode());
         let autostash = self.settings.pull_autostash;
         let prune = self.settings.fetch_prune;
+        let sync_order = self.settings.sync_order;
         let push_opts = self.default_push_options();
         let err_remote = push_opts.remote.clone();
         let err_refspec = push_opts.refspec.clone();
@@ -24,19 +27,35 @@ impl PathFinderApp {
                 let res = cx
                     .background_executor()
                     .spawn(async move {
-                        if let Err(e) = repo.pull(&PullOptions {
+                        let pull_opts = PullOptions {
                             mode,
                             autostash,
                             prune,
                             ..Default::default()
-                        }) {
-                            let cpath = matches!(e, GitError::ConflictDetected(_))
-                                .then(|| repo.status(false).ok())
-                                .flatten()
-                                .and_then(|s| s.conflict_paths().into_iter().next());
-                            return Err((false, e, cpath));
+                        };
+                        match sync_order {
+                            SyncOrder::PushThenPull => {
+                                repo.push(&push_opts).map_err(|e| (true, e, None))?;
+                                if let Err(e) = repo.pull(&pull_opts) {
+                                    let cpath = matches!(e, GitError::ConflictDetected(_))
+                                        .then(|| repo.status(false).ok())
+                                        .flatten()
+                                        .and_then(|s| s.conflict_paths().into_iter().next());
+                                    return Err((false, e, cpath));
+                                }
+                                Ok(())
+                            }
+                            SyncOrder::PullThenPush => {
+                                if let Err(e) = repo.pull(&pull_opts) {
+                                    let cpath = matches!(e, GitError::ConflictDetected(_))
+                                        .then(|| repo.status(false).ok())
+                                        .flatten()
+                                        .and_then(|s| s.conflict_paths().into_iter().next());
+                                    return Err((false, e, cpath));
+                                }
+                                repo.push(&push_opts).map_err(|e| (true, e, None))
+                            }
                         }
-                        repo.push(&push_opts).map_err(|e| (true, e, None))
                     })
                     .await;
                 let _ = this.update(cx, |app, cx| {

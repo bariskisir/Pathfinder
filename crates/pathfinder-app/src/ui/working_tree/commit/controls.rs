@@ -149,7 +149,7 @@ pub(super) fn render_commit_actions(
                 .text_color(muted)
                 .text_xs()
                 .cursor_pointer()
-                .on_click(cx.listener(|this, _, _, cx| this.undo_last_commit(cx)))
+                .on_click(cx.listener(|this, _, _, cx| this.request_undo_last_commit(cx)))
                 .child(cat.t("commit.undo").to_string()),
         )
 }

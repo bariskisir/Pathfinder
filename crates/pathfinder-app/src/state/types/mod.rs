@@ -125,6 +125,26 @@ pub enum FileSortColumn {
     State,
 }
 
+/// Identifies a resizable column boundary in a data table for mouse-drag resizing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ColumnResizeTarget {
+    FilesName,
+    FilesState,
+    CommitFilesName,
+    CommitFilesMod,
+    PrefsLowLevelKey,
+    PrefsShortcutCommand,
+    PrefsShortcutBinding,
+}
+
+/// Active mouse-drag state while resizing a table column header border.
+#[derive(Debug, Clone, Copy)]
+pub struct ColumnResizeDrag {
+    pub target: ColumnResizeTarget,
+    pub start_x: f32,
+    pub start_width: f32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum LogRefScope {
     #[default]
@@ -133,25 +153,41 @@ pub enum LogRefScope {
     SelectedRef(String),
 }
 
+/// Active anchored split-button dropdown menu opened from the main desktop toolbar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToolbarDropdown {
+    Pull,
+    Sync,
+    Push,
+    SaveStash,
+    ApplyStash,
+    Log,
+    GitFlow,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GitFlowActionKind {
     StartFeature,
+    IntegrateDevelop,
     FinishFeature,
-    StartRelease,
-    FinishRelease,
     StartHotfix,
     FinishHotfix,
+    StartRelease,
+    FinishRelease,
+    StartSupport,
 }
 
 impl GitFlowActionKind {
     pub fn title(self) -> &'static str {
         match self {
             Self::StartFeature => "Git-Flow: Start Feature",
+            Self::IntegrateDevelop => "Git-Flow: Integrate Develop",
             Self::FinishFeature => "Git-Flow: Finish Feature",
-            Self::StartRelease => "Git-Flow: Start Release",
-            Self::FinishRelease => "Git-Flow: Finish Release",
             Self::StartHotfix => "Git-Flow: Start Hotfix",
             Self::FinishHotfix => "Git-Flow: Finish Hotfix",
+            Self::StartRelease => "Git-Flow: Start Release",
+            Self::FinishRelease => "Git-Flow: Finish Release",
+            Self::StartSupport => "Git-Flow: Start Support Branch",
         }
     }
 }

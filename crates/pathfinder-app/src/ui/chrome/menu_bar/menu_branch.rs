@@ -75,7 +75,7 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "op-abort",
             t("menu.branch.abort"),
             "",
-            Box::new(|a, _, cx| a.abort_in_progress_op(cx)),
+            Box::new(|a, _, cx| a.request_abort_in_progress_op(cx)),
         ),
         MenuEntry::Separator,
         item(

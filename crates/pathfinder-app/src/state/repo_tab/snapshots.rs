@@ -3,7 +3,7 @@ use gpui_kit::{Pixels, Size};
 use pathfinder_core::{FileFilterSettings, FilenameMatchMode};
 use pathfinder_git::{
     BranchInfo, CommitEntry, CommitFileChange, CommitSignatureInfo, DiffOptions, DiffScope,
-    DirectoryNode, FileDiff, FileStatusEntry, GitRepository, GraphRow, RemoteInfo,
+    DirectoryNode, FileDiff, FileStatusEntry, GitFlowConfig, GitRepository, GraphRow, RemoteInfo,
     RepoStatusSnapshot, RepoWatcher, StashEntry, TagInfo,
 };
 use std::rc::Rc;
@@ -98,6 +98,7 @@ pub struct FastRepoLoadSnapshot {
     pub tags: Vec<TagInfo>,
     pub remotes: Vec<RemoteInfo>,
     pub stashes: Vec<StashEntry>,
+    pub git_flow_cfg: Option<GitFlowConfig>,
     pub journal: Vec<GraphRow>,
     pub journal_has_more: bool,
     pub watcher: Option<RepoWatcher>,

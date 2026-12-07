@@ -40,7 +40,7 @@ pub use error::Error;
 pub use error::GitError;
 pub use error::GitResult;
 pub use error::Result;
-pub use git_flow::GitFlowConfig;
+pub use git_flow::{GitFlowConfig, GitFlowMode};
 pub use graph::{CommitEntry, GraphEdge, GraphRow, RefDecoration, RefKind, compute_commit_graph};
 pub use grep::GrepMatch;
 pub use hooks::GitHookInfo;

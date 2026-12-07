@@ -162,7 +162,7 @@ fn test_menu_bar_order_submenus_command_palette_find_object_and_prefs(cx: &mut T
     let content_panel = vcx
         .debug_bounds("prefs-content-panel")
         .expect("prefs-content-panel must render");
-    for card_sel in ["pr-mode-wt", "pr-mode-wf", "pr-mode-lg"] {
+    for card_sel in ["pr-mw-wt", "pr-mw-standard", "pr-mw-log"] {
         let card = vcx
             .debug_bounds(card_sel)
             .unwrap_or_else(|| panic!("missing startup perspective card `{card_sel}`"));

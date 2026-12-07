@@ -108,6 +108,17 @@ impl PathFinderApp {
         self.run_async_git_op(busy, ok, move |repo| repo.drop_stash(&sel), cx);
     }
 
+    pub fn request_clear_all_stashes(&mut self, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        if self.active_tab().is_some_and(|t| t.stashes.is_empty()) {
+            let msg = self.t("stashes.empty").to_string();
+            self.notify_toast(ToastKind::Info, msg, cx);
+            return;
+        }
+        self.modal = ActiveModal::ClearStashesConfirm;
+        cx.notify();
+    }
+
     pub fn clear_all_stashes(&mut self, cx: &mut Context<Self>) {
         let busy = self.t("busy.clearing_stashes").to_string();
         let ok = self.t("toast.cleared_stashes").to_string();
@@ -162,5 +173,39 @@ impl PathFinderApp {
             return;
         }
         self.pop_stash("stash@{0}", cx);
+    }
+
+    /// Immediately stashes all local working tree changes (including untracked files)
+    /// without opening the Save Stash options modal.
+    pub fn quick_stash_all(&mut self, cx: &mut Context<Self>) {
+        let opts = pathfinder_git::StashSaveOptions {
+            message: None,
+            include_untracked: true,
+            keep_index: false,
+            paths: Vec::new(),
+        };
+        let busy = self.t("busy.saving_stash").to_string();
+        let ok = self.t("toast.saved_stash").to_string();
+        self.run_async_git_op(busy, ok, move |repo| repo.save_stash(&opts), cx);
+    }
+
+    /// Immediately stashes only the currently selected files without opening a modal.
+    pub fn quick_stash_selection(&mut self, cx: &mut Context<Self>) {
+        let paths = self
+            .active_tab()
+            .map(|t| t.selected_files.clone())
+            .unwrap_or_default();
+        if paths.is_empty() {
+            return;
+        }
+        let opts = pathfinder_git::StashSaveOptions {
+            message: None,
+            include_untracked: true,
+            keep_index: false,
+            paths,
+        };
+        let busy = self.t("busy.saving_stash").to_string();
+        let ok = self.t("toast.saved_stash").to_string();
+        self.run_async_git_op(busy, ok, move |repo| repo.save_stash(&opts), cx);
     }
 }

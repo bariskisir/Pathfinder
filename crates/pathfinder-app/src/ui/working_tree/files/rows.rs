@@ -51,6 +51,8 @@ pub(super) fn render_files_body(
             let hover = color_to_hsla(p.list_hover_bg);
 
             let show_rename_src = this.settings.file_filters.show_rename_sources;
+            let name_w = this.column_width(crate::state::ColumnResizeTarget::FilesName);
+            let state_w = this.column_width(crate::state::ColumnResizeTarget::FilesState);
             let selected_files = this
                 .active_tab()
                 .map(|t| t.selected_files.as_slice())
@@ -87,7 +89,7 @@ pub(super) fn render_files_body(
                         .pr(px(14.0))
                         .flex()
                         .items_center()
-                        .gap(px(8.0))
+                        .gap(px(7.0))
                         .cursor_pointer()
                         .text_xs()
                         .bg(if is_sel { sel_bg } else { bg })
@@ -132,7 +134,7 @@ pub(super) fn render_files_body(
                         // Column 1: Name (semantic file-state icon + filename)
                         .child(
                             div()
-                                .w(px(230.0))
+                                .w(px(name_w))
                                 .flex_shrink_0()
                                 .flex()
                                 .items_center()
@@ -156,7 +158,7 @@ pub(super) fn render_files_body(
                         // Column 2: State
                         .child(
                             div()
-                                .w(px(135.0))
+                                .w(px(state_w))
                                 .flex_shrink_0()
                                 .overflow_hidden()
                                 .whitespace_nowrap()

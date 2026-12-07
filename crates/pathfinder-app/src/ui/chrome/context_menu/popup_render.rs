@@ -6,7 +6,7 @@ use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement, ScrollEvent,
-    SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 
 pub(super) fn render_popup_list(
@@ -25,7 +25,7 @@ pub(super) fn render_popup_list(
     let err_fg = color_to_hsla(p.error_fg);
 
     let vp_h = f32::from(window.viewport_size().height);
-    let max_h = (vp_h - 64.0).clamp(150.0, 500.0);
+    let max_h = (vp_h - 64.0).clamp(150.0, 560.0);
     let total_h: f32 = entries.iter().map(CtxEntry::height).sum::<f32>() + CTX_CHROME_PADDING;
     let overflows = total_h > max_h;
 
@@ -53,8 +53,8 @@ pub(super) fn render_popup_list(
 
     let mut list = div()
         .id("context-menu-popup")
-        .min_w(px(235.0))
-        .max_w(px(310.0))
+        .min_w(px(265.0))
+        .max_w(px(340.0))
         .p(px(4.0))
         .rounded(px(5.0))
         .bg(bg)
@@ -108,33 +108,57 @@ pub(super) fn render_popup_list(
             CtxEntry::Item {
                 id,
                 label,
+                shortcut,
+                enabled,
                 danger,
                 action,
             } => {
-                let text_col = if danger { err_fg } else { fg };
+                let text_col = if !enabled {
+                    muted.opacity(0.55)
+                } else if danger {
+                    err_fg
+                } else {
+                    fg
+                };
+                let sc_col = if !enabled { muted.opacity(0.45) } else { muted };
                 let dbg_id = id.clone();
-                list = list.child(
-                    div()
-                        .id(SharedString::from(format!("ctx-{id}")))
-                        .debug_selector(move || format!("ctx-{dbg_id}"))
-                        .w_full()
-                        .h(px(CTX_ITEM_HEIGHT))
-                        .px(px(10.0))
-                        .rounded(px(3.0))
-                        .flex()
-                        .items_center()
-                        .justify_between()
+                let mut row = div()
+                    .id(SharedString::from(format!("ctx-{id}")))
+                    .debug_selector(move || format!("ctx-{dbg_id}"))
+                    .w_full()
+                    .h(px(CTX_ITEM_HEIGHT))
+                    .px(px(10.0))
+                    .rounded(px(3.0))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(16.0))
+                    .text_xs()
+                    .text_color(text_col)
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+
+                if enabled {
+                    row = row
                         .cursor_pointer()
-                        .text_xs()
-                        .text_color(text_col)
                         .hover(move |s| s.bg(sel_bg).text_color(sel_fg))
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
                             this.close_context_menu(cx);
                             action(this, window, cx);
-                        }))
-                        .child(label),
+                        }));
+                }
+
+                list = list.child(
+                    row.child(div().overflow_hidden().whitespace_nowrap().child(label))
+                        .when(!shortcut.is_empty(), |el| {
+                            el.child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_color(sc_col)
+                                    .whitespace_nowrap()
+                                    .child(shortcut),
+                            )
+                        }),
                 );
             }
         }

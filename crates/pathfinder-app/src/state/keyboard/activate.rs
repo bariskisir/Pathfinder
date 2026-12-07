@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, ActiveSpecialView, FocusedPane, PathFinderApp, RightLowerTab};
+use crate::state::{ActiveSpecialView, FocusedPane, PathFinderApp, RightLowerTab};
 use gpui_kit::{Context, Window};
 
 impl PathFinderApp {
@@ -147,17 +147,13 @@ impl PathFinderApp {
             }
 
             FocusedPane::CommitFiles => {
-                if let Some((hash, fidx)) = self.active_tab().and_then(|t| {
-                    t.selected_commit_hash
-                        .clone()
-                        .map(|h| (h, t.selected_commit_file_idx))
+                if let Some((hash, path, fidx)) = self.active_tab().and_then(|t| {
+                    let hash = t.selected_commit_hash.clone()?;
+                    let fidx = t.selected_commit_file_idx;
+                    let path = t.selected_commit_files.get(fidx)?.path.clone();
+                    Some((hash, path, fidx))
                 }) {
-                    self.inspect_commit_popup(hash.clone(), cx);
-                    self.modal = ActiveModal::CommitInspector {
-                        hash,
-                        selected_file_idx: fidx,
-                    };
-                    cx.notify();
+                    self.open_commit_file_compare(hash, path, fidx, cx);
                 }
             }
 

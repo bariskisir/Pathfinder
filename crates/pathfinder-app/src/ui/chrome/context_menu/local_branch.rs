@@ -124,7 +124,29 @@ pub(super) fn build_local_branch_entries(
             t("ctx.branch.set_upstream"),
             false,
             Box::new(move |a, w, cx| {
-                let def_up = format!("origin/{b_up}");
+                a.set_upstream_picker_open = false;
+                let def_up = a
+                    .active_tab()
+                    .and_then(|tab| {
+                        tab.branches
+                            .iter()
+                            .find(|b| !b.is_remote && b.name == b_up)
+                            .and_then(|b| b.upstream.clone())
+                            .or_else(|| {
+                                let candidate = format!("origin/{b_up}");
+                                tab.branches
+                                    .iter()
+                                    .find(|b| b.is_remote && b.name == candidate)
+                                    .map(|b| b.name.clone())
+                            })
+                            .or_else(|| {
+                                tab.branches
+                                    .iter()
+                                    .find(|b| b.is_remote && !b.name.ends_with("/HEAD"))
+                                    .map(|b| b.name.clone())
+                            })
+                    })
+                    .unwrap_or_else(|| format!("origin/{b_up}"));
                 a.open_modal_with_defaults(
                     ActiveModal::SetUpstream {
                         branch: b_up.clone(),

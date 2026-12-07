@@ -31,6 +31,9 @@ impl GitRepository {
         if opts.ignore_whitespace {
             args.push("-w".to_string());
         }
+        if opts.ignore_eol {
+            args.push("--ignore-cr-at-eol".to_string());
+        }
 
         match scope {
             DiffScope::WorkingTreeVsIndex => {}
@@ -62,6 +65,9 @@ impl GitRepository {
                 if opts.ignore_whitespace {
                     show_args.push("-w".to_string());
                 }
+                if opts.ignore_eol {
+                    show_args.push("--ignore-cr-at-eol".to_string());
+                }
                 show_args.push(hash.clone());
                 if let Some(p) = path {
                     show_args.push("--".to_string());
@@ -70,11 +76,15 @@ impl GitRepository {
                 let out = self
                     .runner
                     .run(&GitCommandSpec::new(&self.root, show_args).silent())?;
-                return Ok(parse_unified_diff_with_limit(
+                let mut parsed = parse_unified_diff_with_limit(
                     &out.stdout_lossy(),
                     opts.word_level,
                     opts.max_lines,
-                ));
+                );
+                if opts.ignore_case {
+                    apply_ignore_case_filter(&mut parsed);
+                }
+                return Ok(parsed);
             }
             DiffScope::Range { base, target } => {
                 args.push(format!("{base}..{target}"));
@@ -89,8 +99,11 @@ impl GitRepository {
         let out = self
             .runner
             .run(&GitCommandSpec::new(&self.root, args).silent())?;
-        let parsed =
+        let mut parsed =
             parse_unified_diff_with_limit(&out.stdout_lossy(), opts.word_level, opts.max_lines);
+        if opts.ignore_case {
+            apply_ignore_case_filter(&mut parsed);
+        }
 
         if parsed.is_empty()
             && matches!(
@@ -146,4 +159,68 @@ impl GitRepository {
 
         Ok(parsed)
     }
+}
+
+/// Converts paired deletion/addition lines that differ only in letter case into context lines,
+/// dropping hunks that become purely context-only.
+fn apply_ignore_case_filter(files: &mut Vec<FileDiff>) {
+    use crate::diff::{DiffLine, DiffLineKind};
+    for fd in files.iter_mut() {
+        let mut additions = 0usize;
+        let mut deletions = 0usize;
+        fd.hunks.retain_mut(|hunk| {
+            let mut out: Vec<DiffLine> = Vec::with_capacity(hunk.lines.len());
+            let mut i = 0;
+            while i < hunk.lines.len() {
+                if hunk.lines[i].kind == DiffLineKind::Deletion {
+                    let del_start = i;
+                    while i < hunk.lines.len() && hunk.lines[i].kind == DiffLineKind::Deletion {
+                        i += 1;
+                    }
+                    let add_start = i;
+                    while i < hunk.lines.len() && hunk.lines[i].kind == DiffLineKind::Addition {
+                        i += 1;
+                    }
+                    let dels = &hunk.lines[del_start..add_start];
+                    let adds = &hunk.lines[add_start..i];
+                    if dels.len() == adds.len()
+                        && dels
+                            .iter()
+                            .zip(adds.iter())
+                            .all(|(d, a)| d.content.to_lowercase() == a.content.to_lowercase())
+                    {
+                        for (d, a) in dels.iter().zip(adds.iter()) {
+                            out.push(DiffLine {
+                                kind: DiffLineKind::Context,
+                                old_lineno: d.old_lineno,
+                                new_lineno: a.new_lineno,
+                                content: a.content.clone(),
+                                inline_spans: Vec::new(),
+                                has_cr: a.has_cr,
+                            });
+                        }
+                    } else {
+                        deletions += dels.len();
+                        additions += adds.len();
+                        out.extend_from_slice(dels);
+                        out.extend_from_slice(adds);
+                    }
+                } else {
+                    if hunk.lines[i].kind == DiffLineKind::Addition {
+                        additions += 1;
+                    }
+                    out.push(hunk.lines[i].clone());
+                    i += 1;
+                }
+            }
+            let has_change = out
+                .iter()
+                .any(|l| matches!(l.kind, DiffLineKind::Addition | DiffLineKind::Deletion));
+            hunk.lines = out;
+            has_change
+        });
+        fd.additions = additions;
+        fd.deletions = deletions;
+    }
+    files.retain(|fd| fd.is_binary || fd.is_new_file || fd.is_deleted_file || !fd.hunks.is_empty());
 }

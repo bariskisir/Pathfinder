@@ -1,7 +1,8 @@
 //! `Keyboard Shortcuts` preferences page with independent filter and shortcut assignment.
 
-use crate::state::PathFinderApp;
+use crate::state::{ColumnResizeTarget, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::widgets::col_resize_handle;
 use crate::ui::widgets::modal_field;
 use crate::ui::widgets::primary_btn;
 use crate::ui::widgets::secondary_btn;
@@ -65,6 +66,9 @@ pub(super) fn render(
         matched.push((idx, cmd_text, active_disp, default_disp));
     }
     let matched_count = matched.len();
+    let cmd_w = app.column_width(ColumnResizeTarget::PrefsShortcutCommand);
+    let bind_w = app.column_width(ColumnResizeTarget::PrefsShortcutBinding);
+    let active_drag = app.active_col_resize.map(|d| d.target);
 
     let mut table = div()
         .id("pr-sc-list")
@@ -83,16 +87,50 @@ pub(super) fn render(
                 .border_color(border)
                 .flex()
                 .items_center()
-                .gap(px(8.0))
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(muted)
-                .child(div().flex_1().child(format!(
-                    "{} ({matched_count}/{total_count})",
-                    t("prefs.shortcut_col_command")
-                )))
-                .child(div().w(px(120.0)).child(t("prefs.shortcut_col_shortcut")))
-                .child(div().w(px(120.0)).child(t("prefs.shortcut_col_default"))),
+                .child(
+                    div()
+                        .w(px(cmd_w))
+                        .flex_shrink_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(format!(
+                            "{} ({matched_count}/{total_count})",
+                            t("prefs.shortcut_col_command")
+                        )),
+                )
+                .child(col_resize_handle(
+                    "col-resize-sc-cmd",
+                    ColumnResizeTarget::PrefsShortcutCommand,
+                    active_drag == Some(ColumnResizeTarget::PrefsShortcutCommand),
+                    p,
+                    cx,
+                ))
+                .child(
+                    div()
+                        .w(px(bind_w))
+                        .flex_shrink_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(t("prefs.shortcut_col_shortcut")),
+                )
+                .child(col_resize_handle(
+                    "col-resize-sc-bind",
+                    ColumnResizeTarget::PrefsShortcutBinding,
+                    active_drag == Some(ColumnResizeTarget::PrefsShortcutBinding),
+                    p,
+                    cx,
+                ))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(t("prefs.shortcut_col_default")),
+                ),
         );
 
     for (idx, cmd_text, active_disp, default_disp) in matched {
@@ -107,7 +145,7 @@ pub(super) fn render(
                 .border_color(border.opacity(0.4))
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(px(7.0))
                 .cursor_pointer()
                 .text_xs()
                 .bg(if is_sel {
@@ -124,8 +162,8 @@ pub(super) fn render(
                 }))
                 .child(
                     div()
-                        .flex_1()
-                        .min_w(px(0.0))
+                        .w(px(cmd_w))
+                        .flex_shrink_0()
                         .overflow_hidden()
                         .whitespace_nowrap()
                         .text_color(if is_sel { sel_fg } else { fg })
@@ -133,14 +171,20 @@ pub(super) fn render(
                 )
                 .child(
                     div()
-                        .w(px(120.0))
+                        .w(px(bind_w))
+                        .flex_shrink_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
                         .font_family("Consolas")
                         .text_color(if is_sel { sel_fg } else { accent })
                         .child(active_disp),
                 )
                 .child(
                     div()
-                        .w(px(120.0))
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
                         .font_family("Consolas")
                         .text_color(if is_sel { sel_fg } else { muted })
                         .child(default_disp),

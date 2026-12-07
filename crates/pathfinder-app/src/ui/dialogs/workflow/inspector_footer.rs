@@ -8,6 +8,7 @@ use pathfinder_git::ResetMode;
 pub(super) fn render_footer(
     hash: &str,
     subject: &str,
+    hide_file_list: bool,
     show_paths: bool,
     p: &PathFinderPalette,
     cat: &Catalog,
@@ -25,6 +26,34 @@ pub(super) fn render_footer(
     let h_rst = hash.to_string();
     let h_sha = hash.to_string();
 
+    let hide_files_btn = if hide_file_list {
+        primary_btn(
+            "ci-hide-files",
+            t("commit_file.hide_file_list"),
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.ci_hide_file_list = !a.ci_hide_file_list;
+                a.settings.ci_hide_file_list = a.ci_hide_file_list;
+                a.persist_settings();
+                cx.notify();
+            }),
+        )
+    } else {
+        secondary_btn(
+            "ci-hide-files",
+            t("commit_file.hide_file_list"),
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.ci_hide_file_list = !a.ci_hide_file_list;
+                a.settings.ci_hide_file_list = a.ci_hide_file_list;
+                a.persist_settings();
+                cx.notify();
+            }),
+        )
+    };
+
     let show_paths_btn = if show_paths {
         primary_btn(
             "ci-show-paths",
@@ -33,6 +62,8 @@ pub(super) fn render_footer(
             cx,
             Box::new(|a, _, cx| {
                 a.ci_show_file_paths = !a.ci_show_file_paths;
+                a.settings.ci_show_file_paths = a.ci_show_file_paths;
+                a.persist_settings();
                 cx.notify();
             }),
         )
@@ -44,6 +75,8 @@ pub(super) fn render_footer(
             cx,
             Box::new(|a, _, cx| {
                 a.ci_show_file_paths = !a.ci_show_file_paths;
+                a.settings.ci_show_file_paths = a.ci_show_file_paths;
+                a.persist_settings();
                 cx.notify();
             }),
         )
@@ -63,6 +96,7 @@ pub(super) fn render_footer(
                 .flex()
                 .flex_wrap()
                 .gap(px(6.0))
+                .child(hide_files_btn)
                 .child(show_paths_btn)
                 .child(secondary_btn(
                     "ci-log",

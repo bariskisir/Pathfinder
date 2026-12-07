@@ -19,6 +19,7 @@ pub(super) fn render_pull_push_defaults(
     let pull_auto = app.settings.pull_autostash;
     let fetch_prune = app.settings.fetch_prune;
     let fetch_tags = app.settings.fetch_tags;
+    let confirm_before_push = app.settings.confirm_before_push;
     let allow_force_push = app.settings.allow_force_push;
     let subj_limit = app.settings.commit_subject_limit;
 
@@ -137,6 +138,18 @@ pub(super) fn render_pull_push_defaults(
                 .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                 .child(t("prefs.push_heading")),
         )
+        .child(pref_chk_row(
+            "pr-confirm-push",
+            t("prefs.confirm_before_push"),
+            confirm_before_push,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.confirm_before_push = !a.settings.confirm_before_push;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
         .child(pref_chk_row(
             "pr-allow-force-push",
             t("prefs.allow_force_push"),

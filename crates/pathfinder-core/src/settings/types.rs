@@ -56,6 +56,17 @@ pub enum DiffViewMode {
     Split,
 }
 
+/// Execution order for the `Sync` toolbar/menu command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SyncOrder {
+    /// Push local commits first, then pull upstream changes.
+    #[default]
+    PushThenPull,
+    /// Pull upstream changes first, then push local commits.
+    PullThenPush,
+}
+
 /// Default strategy for `git pull`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -308,11 +319,11 @@ impl Default for ToolbarGroupsVisibility {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct ToolbarButtonsVisibility {
-    /// Show Pull button in the Sync group.
+    /// Show Pull button in the Sync group (Fetch actions live in Pull's dropdown menu).
     #[serde(default = "default_true")]
     pub pull: bool,
-    /// Show Fetch button in the Sync group.
-    #[serde(default = "default_true")]
+    /// Legacy setting retained for config compatibility; Fetch lives inside the `Pull` dropdown.
+    #[serde(default)]
     pub fetch: bool,
     /// Show Sync button in the Sync group.
     #[serde(default = "default_true")]
@@ -386,7 +397,7 @@ impl Default for ToolbarButtonsVisibility {
     fn default() -> Self {
         Self {
             pull: true,
-            fetch: true,
+            fetch: false,
             sync: true,
             push: true,
             commit: true,

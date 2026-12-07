@@ -3,6 +3,7 @@ use super::inspector_file_bar::render_file_action_bar;
 use super::inspector_files::render_files_list;
 use super::inspector_footer::render_footer;
 use super::inspector_header::render_commit_meta_card;
+use crate::state::layout_persist::{on_split_resize, update_clamped};
 use crate::state::{PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::file_compare::file_compare_change_count;
@@ -152,7 +153,8 @@ pub(super) fn render(
                 )),
         );
 
-    let footer = render_footer(&hash, &subject, show_paths, p, &cat, cx);
+    let hide_file_list = app.ci_hide_file_list;
+    let footer = render_footer(&hash, &subject, hide_file_list, show_paths, p, &cat, cx);
     let title = format!(
         "{} — {}",
         t("dialog.commit_inspector_title"),
@@ -160,14 +162,30 @@ pub(super) fn render(
     );
     let meta_open = app.ci_meta_expanded;
     let meta = render_commit_meta_card(hash, commit_opt.as_ref(), sig, note, p, &cat);
-    let split = h_resizable("ci-split")
-        .child(
-            resizable_panel()
-                .size(px(230.0))
-                .size_range(px(110.0)..px(560.0))
-                .child(flist),
-        )
-        .child(resizable_panel().child(diff_box));
+    let files_w = app
+        .settings
+        .layout_ratios
+        .inspector_files_px
+        .clamp(110.0, 560.0);
+    let epoch = app.layout_reset_epoch;
+    let body_content: gpui_kit::AnyElement = if hide_file_list {
+        diff_box.into_any_element()
+    } else {
+        h_resizable(gpui_kit::SharedString::from(format!("ci-split-{epoch}")))
+            .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                sizes.first().is_some_and(|w| {
+                    update_clamped(&mut lr.inspector_files_px, f32::from(*w), 110.0, 560.0)
+                })
+            }))
+            .child(
+                resizable_panel()
+                    .size(px(files_w))
+                    .size_range(px(110.0)..px(560.0))
+                    .child(flist),
+            )
+            .child(resizable_panel().child(diff_box))
+            .into_any_element()
+    };
 
     (
         title,
@@ -185,7 +203,7 @@ pub(super) fn render(
                     .min_h(px(0.0))
                     .w_full()
                     .overflow_hidden()
-                    .child(split),
+                    .child(body_content),
             )
             .child(footer)
             .into_any_element(),

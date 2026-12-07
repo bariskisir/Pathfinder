@@ -1,4 +1,5 @@
 mod branches_tags;
+mod changes_menu_ops;
 mod clean_index;
 mod commit_local;
 mod dir_ops;

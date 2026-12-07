@@ -1,6 +1,7 @@
-use crate::state::{ContextMenuTarget, FocusedPane, PathFinderApp};
+use crate::state::{ColumnResizeTarget, ContextMenuTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::format::file_state_icon_name;
+use crate::ui::widgets::col_resize_handle;
 use crate::ui::working_tree::{PaneTabSpec, change_color, render_pane_tab_header};
 use gpui_kit::component::Icon;
 use gpui_kit::component::scroll::ScrollableElement;
@@ -20,6 +21,9 @@ pub(super) fn render_commit_files_panel(
     file_actions: Option<AnyElement>,
     scroll_handle: ScrollHandle,
     focused: bool,
+    name_w: f32,
+    mod_w: f32,
+    active_drag: Option<ColumnResizeTarget>,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -58,10 +62,10 @@ pub(super) fn render_commit_files_panel(
     let col_header = div()
         .h(px(21.0))
         .w_full()
-        .px(px(8.0))
+        .pl(px(8.0))
+        .pr(px(14.0))
         .flex()
         .items_center()
-        .gap(px(6.0))
         .bg(color_to_hsla(p.sidebar_bg))
         .border_b_1()
         .border_color(border)
@@ -69,20 +73,40 @@ pub(super) fn render_commit_files_panel(
         .text_color(muted)
         .child(
             div()
-                .w(px(148.0))
+                .w(px(name_w))
                 .flex_shrink_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .child(cat.t("files.col_name").to_string()),
         )
+        .child(col_resize_handle(
+            "col-resize-cf-name",
+            ColumnResizeTarget::CommitFilesName,
+            active_drag == Some(ColumnResizeTarget::CommitFilesName),
+            p,
+            cx,
+        ))
         .child(
             div()
-                .w(px(82.0))
+                .w(px(mod_w))
                 .flex_shrink_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .child(cat.t("files.col_modification").to_string()),
         )
+        .child(col_resize_handle(
+            "col-resize-cf-mod",
+            ColumnResizeTarget::CommitFilesMod,
+            active_drag == Some(ColumnResizeTarget::CommitFilesMod),
+            p,
+            cx,
+        ))
         .child(
             div()
                 .flex_1()
                 .min_w(px(0.0))
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .child(cat.t("files.col_relative_dir").to_string()),
         );
 
@@ -132,7 +156,7 @@ pub(super) fn render_commit_files_panel(
                 .cursor_pointer()
                 .flex()
                 .items_center()
-                .gap(px(6.0))
+                .gap(px(7.0))
                 .text_xs()
                 .bg(if is_fsel { sel_bg } else { bg })
                 .text_color(if is_fsel { sel_fg } else { fg })
@@ -167,7 +191,7 @@ pub(super) fn render_commit_files_panel(
                 )
                 .child(
                     div()
-                        .w(px(148.0))
+                        .w(px(name_w))
                         .flex_shrink_0()
                         .flex()
                         .items_center()
@@ -189,7 +213,7 @@ pub(super) fn render_commit_files_panel(
                 )
                 .child(
                     div()
-                        .w(px(82.0))
+                        .w(px(mod_w))
                         .flex_shrink_0()
                         .overflow_hidden()
                         .whitespace_nowrap()

@@ -1,4 +1,4 @@
-use super::{CtxEntry, citem, commit_extra, truncate_str};
+use super::{CtxEntry, citem_ext, commit_extra};
 use crate::state::{ActiveModal, PathFinderApp};
 use pathfinder_git::ResetMode;
 
@@ -10,63 +10,49 @@ pub(super) fn build_commit_entries(
 ) -> Vec<CtxEntry> {
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
+    let mod_key = if pathfinder_core::current_platform() == pathfinder_core::PlatformKind::MacOs {
+        "Cmd"
+    } else {
+        "Ctrl"
+    };
 
-    let selected_hashes = app
+    let (selected_hashes, is_on_current_journal, is_unpushed) = app
         .active_tab()
-        .map(|tab| tab.selected_commit_hashes.clone())
+        .map(|tab| {
+            let sel = tab.selected_commit_hashes.clone();
+            let journal_pos = tab.journal.iter().position(|r| r.commit.hash == hash);
+            let on_journal = journal_pos.is_some();
+            let unpushed = tab.status.branch.ahead > 0
+                && journal_pos.is_some_and(|pos| pos < tab.status.branch.ahead);
+            (sel, on_journal, unpushed)
+        })
         .unwrap_or_default();
-    let is_multi = selected_hashes.len() >= 2;
-    let count_s = selected_hashes.len().to_string();
 
-    let (h_insp, h_log, h_co) = (hash.clone(), hash.clone(), hash.clone());
-    let (h_mg, h_rb, h_ff) = (hash.clone(), hash.clone(), hash.clone());
-    let (h_br, h_tag, h_cp) = (hash.clone(), hash.clone(), hash.clone());
-    let (h_rv, h_ir, h_rst) = (hash.clone(), hash.clone(), hash.clone());
-    let (s_cp, s_rv) = (subject.clone(), subject.clone());
+    let is_multi = selected_hashes.len() >= 2;
+    let single_only = !is_multi;
+    let can_merge_rebase = single_only && !is_on_current_journal;
+
+    let (h_log, h_mg, h_rb) = (hash.clone(), hash.clone(), hash.clone());
+    let (h_cp, s_cp, sel_cp) = (hash.clone(), subject.clone(), selected_hashes.clone());
+    let (h_rv, s_rv, sel_rv) = (hash.clone(), subject.clone(), selected_hashes.clone());
+    let (h_br, h_tag) = (hash.clone(), hash.clone());
+    let (h_rst, sh_rst, h_rsta) = (hash.clone(), short_hash.clone(), hash.clone());
 
     let mut out = vec![
-        CtxEntry::Header(if is_multi {
-            cat.tf("ctx.commit.selected_count", &[("count", &count_s)])
-        } else {
-            format!("{short_hash} · {}", truncate_str(&subject, 26))
-        }),
-        CtxEntry::Separator,
-    ];
-    if is_multi {
-        let sel_sq = selected_hashes;
-        out.push(citem(
-            "cm-squash-sel",
-            cat.tf("ctx.commit.squash_selected", &[("count", &count_s)]),
-            false,
-            Box::new(move |a, w, cx| {
-                a.open_squash_selected_commits_modal(sel_sq.clone(), w, cx);
-            }),
-        ));
-        out.push(CtxEntry::Separator);
-    }
-    out.extend([
-        citem(
-            "cm-insp",
-            t("ctx.commit.inspect"),
-            false,
-            Box::new(move |a, _, cx| a.inspect_commit_popup(h_insp.clone(), cx)),
-        ),
-        citem(
+        citem_ext(
             "cm-log",
-            t("ctx.commit.reveal_log"),
+            t("ctx.commit.log"),
+            format!("{mod_key}+L"),
+            single_only,
             false,
             Box::new(move |a, _, cx| a.reveal_commit_in_log(h_log.clone(), cx)),
         ),
         CtxEntry::Separator,
-        citem(
-            "cm-co",
-            t("ctx.commit.checkout"),
-            false,
-            Box::new(move |a, _, cx| a.checkout_ref(&h_co, cx)),
-        ),
-        citem(
+        citem_ext(
             "cm-mg",
-            t("menu.branch.merge"),
+            t("ctx.commit.merge"),
+            format!("{mod_key}+M"),
+            can_merge_rebase,
             false,
             Box::new(move |a, w, cx| {
                 a.open_modal_with_defaults(
@@ -82,9 +68,50 @@ pub(super) fn build_commit_entries(
                 );
             }),
         ),
-        citem(
+        citem_ext(
+            "cm-cp",
+            t("ctx.commit.cherry_pick"),
+            format!("{mod_key}+Shift+M"),
+            true,
+            false,
+            Box::new(move |a, _, cx| {
+                if sel_cp.len() >= 2 {
+                    a.cherry_pick_commits_async(sel_cp.clone(), cx);
+                } else {
+                    a.modal = ActiveModal::CherryPickOptions {
+                        hash: h_cp.clone(),
+                        subject: s_cp.clone(),
+                        no_commit: false,
+                        append_sha: false,
+                    };
+                    cx.notify();
+                }
+            }),
+        ),
+        citem_ext(
+            "cm-rv",
+            t("ctx.commit.revert"),
+            format!("{mod_key}+Alt+M"),
+            true,
+            false,
+            Box::new(move |a, _, cx| {
+                if sel_rv.len() >= 2 {
+                    a.revert_commits_async(sel_rv.clone(), cx);
+                } else {
+                    a.modal = ActiveModal::RevertOptions {
+                        hash: h_rv.clone(),
+                        subject: s_rv.clone(),
+                        no_commit: false,
+                    };
+                    cx.notify();
+                }
+            }),
+        ),
+        citem_ext(
             "cm-rb",
-            t("menu.branch.rebase"),
+            t("ctx.commit.rebase"),
+            format!("{mod_key}+D"),
+            can_merge_rebase,
             false,
             Box::new(move |a, w, cx| {
                 a.open_modal_with_defaults(
@@ -100,15 +127,25 @@ pub(super) fn build_commit_entries(
                 );
             }),
         ),
-        citem(
-            "cm-ff",
-            t("menu.branch.ff_merge"),
-            false,
-            Box::new(move |a, _, cx| a.fast_forward_merge_ref(h_ff.clone(), cx)),
-        ),
-        citem(
+        CtxEntry::Separator,
+    ];
+
+    commit_extra::append_rewrite_entries(
+        &mut out,
+        app,
+        &hash,
+        &short_hash,
+        &selected_hashes,
+        mod_key,
+    );
+
+    out.extend([
+        CtxEntry::Separator,
+        citem_ext(
             "cm-br",
-            t("ctx.commit.create_branch"),
+            t("ctx.commit.add_branch"),
+            "F7",
+            single_only,
             false,
             Box::new(move |a, w, cx| {
                 a.open_modal_with_defaults(
@@ -121,9 +158,11 @@ pub(super) fn build_commit_entries(
                 );
             }),
         ),
-        citem(
+        citem_ext(
             "cm-tag",
             t("ctx.commit.add_tag"),
+            "Shift+F7",
+            single_only,
             false,
             Box::new(move |a, w, cx| {
                 a.open_modal_with_defaults(
@@ -141,62 +180,47 @@ pub(super) fn build_commit_entries(
             }),
         ),
         CtxEntry::Separator,
-        citem(
-            "cm-cp",
-            t("ctx.commit.cherry_pick"),
+        citem_ext(
+            "cm-rst",
+            t("ctx.commit.reset"),
+            format!("{mod_key}+R"),
+            single_only,
             false,
             Box::new(move |a, _, cx| {
-                a.modal = ActiveModal::CherryPickOptions {
-                    hash: h_cp.clone(),
-                    subject: s_cp.clone(),
-                    no_commit: false,
-                    append_sha: false,
-                };
-                cx.notify();
+                a.confirm_reset_commit(h_rst.clone(), sh_rst.clone(), cx);
             }),
         ),
-        citem(
-            "cm-rv",
-            t("ctx.commit.revert"),
+        citem_ext(
+            "cm-rst-adv",
+            t("ctx.commit.reset_advanced"),
+            format!("{mod_key}+Shift+R"),
+            single_only,
             false,
-            Box::new(move |a, _, cx| {
-                a.modal = ActiveModal::RevertOptions {
-                    hash: h_rv.clone(),
-                    subject: s_rv.clone(),
-                    no_commit: false,
-                };
-                cx.notify();
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::ResetToRef {
+                        target: h_rsta.clone(),
+                        mode: ResetMode::Mixed,
+                    },
+                    ("Ref", &h_rsta),
+                    ("", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
             }),
-        ),
-        citem(
-            "cm-ir",
-            t("ctx.commit.interactive_rebase"),
-            false,
-            Box::new(move |a, _, cx| a.open_interactive_rebase(h_ir.clone(), cx)),
         ),
     ]);
 
-    commit_extra::append_rewrite_entries(&mut out, app, &hash, &short_hash);
-
-    out.push(citem(
-        "cm-rst",
-        t("ctx.commit.reset_to"),
-        true,
-        Box::new(move |a, w, cx| {
-            a.open_modal_with_defaults(
-                ActiveModal::ResetToRef {
-                    target: h_rst.clone(),
-                    mode: ResetMode::Mixed,
-                },
-                ("Ref", &h_rst),
-                ("", ""),
-                ("", ""),
-                w,
-                cx,
-            );
-        }),
-    ));
-
-    commit_extra::append_tail_entries(&mut out, app, hash, subject);
+    commit_extra::append_tail_entries(
+        &mut out,
+        app,
+        hash,
+        short_hash,
+        subject,
+        selected_hashes,
+        single_only && is_unpushed,
+        mod_key,
+    );
     out
 }

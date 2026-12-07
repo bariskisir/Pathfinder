@@ -28,6 +28,45 @@ impl PathFinderApp {
         PushOptions::default()
     }
 
+    /// User-triggered Push entry point: opens `PushConfirm` when `confirm_before_push`
+    /// is enabled, otherwise runs `push_default` immediately.
+    pub fn request_push_default(&mut self, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        self.open_toolbar_dropdown = None;
+        let Some((branch, remote)) = self.active_tab().map(|tab| {
+            let branch = tab
+                .status
+                .branch
+                .head_name
+                .clone()
+                .unwrap_or_else(|| tab.status.branch.display_name());
+            let remote = tab
+                .status
+                .branch
+                .upstream
+                .as_deref()
+                .and_then(|u| u.split_once('/').map(|(r, _)| r.to_string()))
+                .or_else(|| {
+                    tab.remotes
+                        .iter()
+                        .find(|r| r.name == "origin")
+                        .or_else(|| tab.remotes.first())
+                        .map(|r| r.name.clone())
+                })
+                .unwrap_or_else(|| "origin".to_string());
+            (branch, remote)
+        }) else {
+            return;
+        };
+        if !self.settings.confirm_before_push {
+            self.push_default(cx);
+            return;
+        }
+        self.push_confirm_dont_show = false;
+        self.modal = ActiveModal::PushConfirm { branch, remote };
+        cx.notify();
+    }
+
     pub fn push_default(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {

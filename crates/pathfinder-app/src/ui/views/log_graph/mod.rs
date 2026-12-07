@@ -8,7 +8,8 @@ mod snapshot;
 
 pub(crate) use canvas::paint_graph_lane_cell;
 
-use crate::state::{FocusedPane, PathFinderApp};
+use crate::state::layout_persist::{on_split_resize, update_clamped};
+use crate::state::{ColumnResizeTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::truncate_header_path;
 use crate::ui::working_tree::changes::underlined_toggle;
@@ -83,6 +84,9 @@ pub fn render_log_graph_perspective(
             file_actions::render_compact_file_actions(chash, cpath, &p, &cat, cx)
         });
 
+    let cf_name_w = app.column_width(ColumnResizeTarget::CommitFilesName);
+    let cf_mod_w = app.column_width(ColumnResizeTarget::CommitFilesMod);
+    let active_drag = app.active_col_resize.map(|d| d.target);
     let files_panel = details_files::render_commit_files_panel(
         snap.selected_hash.as_deref(),
         &snap.commit_files,
@@ -90,6 +94,9 @@ pub fn render_log_graph_perspective(
         selected_file_actions,
         app.log_commit_files_scroll.clone(),
         app.focused_pane == FocusedPane::CommitFiles,
+        cf_name_w,
+        cf_mod_w,
+        active_drag,
         &p,
         &cat,
         cx,
@@ -229,18 +236,31 @@ pub fn render_log_graph_perspective(
         cx,
     );
 
+    let epoch = app.layout_reset_epoch;
+    let lr = app.settings.layout_ratios.clone();
+
     // Top-Right vertical split: Commit metadata card (upper) + Changed Files table (lower)
-    let top_right_stack = v_resizable(SharedString::from(format!("lg-top-right-{mask}")))
+    let top_right_stack = v_resizable(SharedString::from(format!("lg-top-right-{mask}-{epoch}")))
+        .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+            sizes.first().is_some_and(|h| {
+                update_clamped(&mut lr.lg_details_top_px, f32::from(*h), 120.0, 460.0)
+            })
+        }))
         .child(
             resizable_panel()
-                .size(px(195.0))
-                .size_range(px(120.0)..px(380.0))
+                .size(px(lr.lg_details_top_px.clamp(120.0, 460.0)))
+                .size_range(px(120.0)..px(460.0))
                 .child(commit_card_el),
         )
         .child(resizable_panel().child(files_panel));
 
     // Top half horizontal split: Graph (center) + Commit/Files stack (right)
-    let top_half = h_resizable(SharedString::from(format!("lg-top-h-{mask}")))
+    let top_half = h_resizable(SharedString::from(format!("lg-top-h-{mask}-{epoch}")))
+        .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+            sizes
+                .get(1)
+                .is_some_and(|w| update_clamped(&mut lr.lg_right_px, f32::from(*w), 260.0, 680.0))
+        }))
         .child(
             resizable_panel().child(
                 div()
@@ -253,43 +273,63 @@ pub fn render_log_graph_perspective(
         )
         .child(
             resizable_panel()
-                .size(px(390.0))
-                .size_range(px(260.0)..px(640.0))
+                .size(px(lr.lg_right_px.clamp(260.0, 680.0)))
+                .size_range(px(260.0)..px(680.0))
                 .child(top_right_stack),
         );
 
     // Right main area vertical split: Top half (Graph + Commit/Files) + Bottom full-width Changes
-    let right_area = v_resizable(SharedString::from(format!("lg-v-split-{mask}")))
-        .child(resizable_panel().size(px(410.0)).child(top_half))
+    let right_area = v_resizable(SharedString::from(format!("lg-v-split-{mask}-{epoch}")))
+        .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+            sizes
+                .get(1)
+                .is_some_and(|h| update_clamped(&mut lr.lg_bottom_px, f32::from(*h), 120.0, 640.0))
+        }))
+        .child(resizable_panel().child(top_half))
         .child(
-            resizable_panel().child(
-                div()
-                    .id("lg-commit-diff")
-                    .debug_selector(|| "lg-commit-diff".to_string())
-                    .size_full()
-                    .bg(bg)
-                    .flex()
-                    .flex_col()
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(|this, _, window, cx| {
-                            this.focus_pane(FocusedPane::CommitDiff, window, cx);
-                            cx.notify();
-                        }),
-                    )
-                    .child(diff_header)
-                    .child(commit_diff_view),
-            ),
+            resizable_panel()
+                .size(px(lr.lg_bottom_px.clamp(120.0, 640.0)))
+                .size_range(px(120.0)..px(640.0))
+                .child(
+                    div()
+                        .id("lg-commit-diff")
+                        .debug_selector(|| "lg-commit-diff".to_string())
+                        .size_full()
+                        .bg(bg)
+                        .flex()
+                        .flex_col()
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(|this, _, window, cx| {
+                                this.focus_pane(FocusedPane::CommitDiff, window, cx);
+                                cx.notify();
+                            }),
+                        )
+                        .child(diff_header)
+                        .child(commit_diff_view),
+                ),
         );
 
     let show_left = pv.repositories || pv.branches;
-    let mut main_cols = h_resizable(SharedString::from(format!("lg-main-{mask}")));
+    let mut main_cols = h_resizable(SharedString::from(format!("lg-main-{mask}-{epoch}")));
     if show_left {
-        let mut left_stack = v_resizable(SharedString::from(format!("lg-left-{mask}")));
+        main_cols = main_cols.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+            sizes.first().is_some_and(|w| {
+                update_clamped(&mut lr.left_sidebar_px, f32::from(*w), 170.0, 440.0)
+            })
+        }));
+        let mut left_stack = v_resizable(SharedString::from(format!("lg-left-{mask}-{epoch}")));
+        if pv.repositories && pv.branches {
+            left_stack = left_stack.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
+                sizes.first().is_some_and(|h| {
+                    update_clamped(&mut lr.wt_left_top_px, f32::from(*h), 100.0, 620.0)
+                })
+            }));
+        }
         if pv.repositories {
             left_stack = left_stack.child(
                 resizable_panel()
-                    .size(px(250.0))
+                    .size(px(lr.wt_left_top_px.clamp(100.0, 620.0)))
                     .child(render_repositories_pane(app, window, cx)),
             );
         }
@@ -297,12 +337,7 @@ pub fn render_log_graph_perspective(
             left_stack =
                 left_stack.child(resizable_panel().child(render_branches_pane(app, window, cx)));
         }
-        let sidebar_w = app
-            .settings
-            .layout_ratios
-            .left_sidebar_px
-            .max(220.0)
-            .clamp(180.0, 420.0);
+        let sidebar_w = lr.left_sidebar_px.clamp(170.0, 440.0);
         main_cols = main_cols.child(
             resizable_panel()
                 .size(px(sidebar_w))

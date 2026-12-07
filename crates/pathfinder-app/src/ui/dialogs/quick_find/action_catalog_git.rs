@@ -24,7 +24,7 @@ pub(super) fn remote_local_commands(app: &PathFinderApp, m: &str) -> Vec<Palette
             "Remote",
             t("menu.remote.push"),
             format!("{m}+U"),
-            Box::new(|a, _, cx| a.push_default(cx)),
+            Box::new(|a, _, cx| a.request_push_default(cx)),
         ),
         cmd(
             "sync",
@@ -136,7 +136,7 @@ pub(super) fn remote_local_commands(app: &PathFinderApp, m: &str) -> Vec<Palette
             "Local",
             t("menu.local.undo_commit"),
             "",
-            Box::new(|a, _, cx| a.undo_last_commit(cx)),
+            Box::new(|a, _, cx| a.request_undo_last_commit(cx)),
         ),
         cmd(
             "clean",

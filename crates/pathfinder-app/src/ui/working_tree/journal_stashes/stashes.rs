@@ -1,5 +1,6 @@
 use crate::state::{ContextMenuTarget, FocusedPane, JOURNAL_ROW_HEIGHT, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::format::format_git_iso_date;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{
     ClickEvent, Context, InteractiveElement, MouseButton, MouseDownEvent, ParentElement,
@@ -8,10 +9,14 @@ use gpui_kit::{
 use pathfinder_core::{Catalog, PathFinderPalette};
 use pathfinder_git::StashEntry;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn append_stash_rows<E: ParentElement>(
     mut body: E,
     stashes: &[StashEntry],
     previewing_stash: Option<&str>,
+    date_fmt: &str,
+    time_fmt: &str,
+    verbose_dates: bool,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -47,6 +52,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
             format!("{} ({})", st.selector, st.branch_hint)
         };
         let branch_badge = (!st.branch_hint.is_empty()).then(|| st.branch_hint.clone());
+        let date_str = format_git_iso_date(&st.date, date_fmt, time_fmt, verbose_dates);
 
         body = body.child(
             div()
@@ -62,7 +68,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                 .flex()
                 .items_center()
                 .justify_between()
-                .gap(px(6.0))
+                .gap(px(8.0))
                 .text_xs()
                 .bg(if is_st_sel { sel_bg } else { bg })
                 .hover(move |s| if is_st_sel { s.bg(sel_bg) } else { s.bg(hover) })
@@ -130,7 +136,17 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                                 .text_color(if is_st_sel { sel_fg } else { fg })
                                 .child(st.message.clone()),
                         ),
-                ),
+                )
+                .when(!date_str.is_empty(), |el| {
+                    el.child(
+                        div()
+                            .flex_shrink_0()
+                            .text_size(rems(0.6875))
+                            .text_color(if is_st_sel { sel_fg } else { muted })
+                            .whitespace_nowrap()
+                            .child(date_str),
+                    )
+                }),
         );
     }
 
