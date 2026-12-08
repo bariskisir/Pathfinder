@@ -6,6 +6,7 @@ mod clone_wizard_exec;
 mod commit_modals;
 mod commit_selection;
 mod commit_selection_events;
+mod commit_shortcuts;
 mod commit_squash_modal;
 mod git_actions;
 mod keyboard;
@@ -25,7 +26,7 @@ pub mod types;
 mod updater;
 mod window_bounds;
 
-pub use async_ops::AsyncSuccessCallback;
+pub use async_ops::{AsyncSuccessCallback, PendingSshRetry, SshRemoteHint};
 pub use repo_tab::{
     BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, BranchSectionKind, DIFF_HUNK_HEIGHT,
     DIFF_LINE_HEIGHT, FILE_ROW_HEIGHT, JOURNAL_PAGE_SIZE, JOURNAL_ROW_HEIGHT, LOG_PAGE_INITIAL,
@@ -102,6 +103,8 @@ pub struct PathFinderApp {
     pub context_menu_scroll_offset: usize,
     pub context_menu_submenu: Option<String>,
     pub modal: ActiveModal,
+    pub(crate) pending_ssh_retry: Option<PendingSshRetry>,
+    pub(crate) pending_ssh_return_modal: Option<ActiveModal>,
     pub repo_settings_tab: RepoSettingsTab,
     pub repo_settings_draft: RepoSettingsDraft,
     pub repo_settings_initial: RepoSettingsDraft,

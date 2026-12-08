@@ -1,6 +1,6 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind, ToastMessage};
+use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint, ToastKind, ToastMessage};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
-use pathfinder_git::{GitError, GitRepository, PushOptions};
+use pathfinder_git::{GitError, GitRepository, PushOptions, SshLookupTarget};
 
 impl PathFinderApp {
     /// Builds default push options: auto-publishes local branches without an upstream
@@ -78,6 +78,8 @@ impl PathFinderApp {
         let err_set_up = opts.set_upstream;
         let busy = self.t("busy.pushing").to_string();
         let ok_msg = self.t("toast.pushed").to_string();
+        let repo_for_ssh = repo.clone();
+        let ssh_remote = opts.remote.clone();
         self.begin_job(busy, cx);
 
         cx.spawn(
@@ -94,6 +96,20 @@ impl PathFinderApp {
                             app.notify_toast(ToastKind::Success, ok_msg, cx);
                         }
                         Err(err) => {
+                            let target = SshLookupTarget::Repo {
+                                repo: repo_for_ssh,
+                                remote: ssh_remote,
+                                prefer_push_url: true,
+                            };
+                            if app.try_handle_ssh_host_key_error(
+                                &err,
+                                target,
+                                None,
+                                Box::new(PathFinderApp::push_default),
+                                cx,
+                            ) {
+                                return;
+                            }
                             app.refresh_active_repo_with_recount(false, cx);
                             app.handle_push_error(
                                 err_remote,
@@ -217,6 +233,7 @@ impl PathFinderApp {
             return;
         }
         self.modal = ActiveModal::None;
+        let ssh_remote = remote.clone();
         let opts = PushOptions {
             remote,
             refspec,
@@ -225,9 +242,10 @@ impl PathFinderApp {
             force: false,
             push_tags,
         };
-        self.run_async_git_op(
+        self.run_async_remote_git_op(
             self.t("busy.pushing").to_string(),
             self.t("toast.pushed").to_string(),
+            SshRemoteHint::push(ssh_remote),
             move |repo| repo.push(&opts),
             cx,
         );

@@ -142,6 +142,7 @@ pub(super) fn specialized_view_shortcuts() -> Vec<KeyShortcut> {
             "secondary-1",
         ),
         ks("log.show_history", LogGraph, "Show History", "secondary-2"),
+        ks("log.edit_message", LogGraph, "Edit Message...", "f2"),
         // File Compare
         ks("compare.save", FileCompare, "Save", "secondary-s"),
         ks("compare.undo", FileCompare, "Undo", "secondary-z"),

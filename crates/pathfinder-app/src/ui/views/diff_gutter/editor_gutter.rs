@@ -1,4 +1,4 @@
-use super::DIFF_GUTTER_WIDTH;
+use super::{DIFF_GUTTER_WIDTH, UI_GLYPH_FONT};
 use crate::state::{GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
@@ -27,9 +27,9 @@ pub(crate) fn render_editor_transfer_gutter(
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
     let border = color_to_hsla(p.border);
-    let bg = color_to_hsla(p.sidebar_bg);
-    let dark_ink: Hsla = gpui_kit::rgb(0x111111).into();
-    let white: Hsla = gpui_kit::rgb(0xFFFFFF).into();
+    let bg = color_to_hsla(p.editor_bg);
+    let mut idle_ink = color_to_hsla(p.editor_fg);
+    idle_ink.a = 0.84;
 
     let mut col = div()
         .w(px(DIFF_GUTTER_WIDTH))
@@ -42,45 +42,42 @@ pub(crate) fn render_editor_transfer_gutter(
         .flex()
         .flex_col()
         .items_center()
-        .gap(px(6.0));
+        .gap(px(4.0));
 
     for (idx, btn) in buttons.into_iter().enumerate() {
         let id = btn.id;
-        let fg = btn.fg;
+        let hover_fg = btn.fg;
         let handler = btn.handler;
         let is_hovered = btn.hover_action.is_some_and(|act| {
             hovered.is_some_and(|h| h.prefix == prefix && h.block_id == idx && h.action == act)
         });
-        let active_fg = match btn.hover_action {
-            Some(GutterHoverActionKind::CopyAllLeftToRight) => dark_ink,
-            _ => white,
-        };
-        let mut rest_bg = fg;
-        rest_bg.a = 0.12;
-        let mut bdr = fg;
-        bdr.a = if is_hovered { 0.95 } else { 0.45 };
+        let mut hover_tint = hover_fg;
+        hover_tint.a = 0.14;
 
         let mut item = div()
             .id(SharedString::from(id))
             .debug_selector(move || id.to_string())
-            .w(px(26.0))
-            .h(px(22.0))
-            .rounded(px(4.0))
-            .border_1()
-            .border_color(bdr)
-            .bg(if is_hovered { fg } else { rest_bg })
+            .w(px(20.0))
+            .h(px(18.0))
+            .rounded(px(2.0))
             .flex()
             .items_center()
             .justify_center()
             .cursor_pointer()
-            .text_xs()
-            .font_weight(gpui_kit::FontWeight::BOLD)
-            .text_color(if is_hovered { active_fg } else { fg })
-            .hover(move |s| s.bg(fg).text_color(active_fg))
+            .font_family(UI_GLYPH_FONT)
+            .text_sm()
+            .line_height(px(18.0))
+            .font_weight(gpui_kit::FontWeight::NORMAL)
+            .text_color(if is_hovered { hover_fg } else { idle_ink })
+            .hover(move |s| s.bg(hover_tint).text_color(hover_fg))
             .on_click(cx.listener(move |this, _, w, cx| {
                 this.hovered_gutter_block = None;
                 handler(this, w, cx);
             }));
+
+        if is_hovered {
+            item = item.bg(hover_tint);
+        }
 
         if let Some(act) = btn.hover_action {
             let info = HoveredGutterBlock {

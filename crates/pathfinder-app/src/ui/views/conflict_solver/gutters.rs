@@ -54,11 +54,10 @@ pub(super) fn conflict_side_gutter(
         return strip.into_any_element();
     }
 
+    let ink = color_to_hsla(p.editor_fg);
     let err_fg = color_to_hsla(p.error_fg);
     let accent = color_to_hsla(p.accent_blue);
-    let accent_fg = color_to_hsla(p.accent_blue_fg);
     let theirs_col = color_to_hsla(p.graph_ref_remote);
-    let white: Hsla = gpui_kit::rgb(0xFFFFFF).into();
 
     let is_hov = |kind: GutterHoverActionKind| {
         hovered.is_some_and(|h| h.prefix == "cs" && h.block_id == block_id && h.action == kind)
@@ -79,9 +78,8 @@ pub(super) fn conflict_side_gutter(
             .child(gutter_icon_btn(
                 format!("cs-gutter-ours-{block_id}"),
                 "»",
+                ink,
                 accent,
-                accent,
-                accent_fg,
                 hov(h_ours),
                 is_hov(h_ours),
                 move |this, cx| {
@@ -92,9 +90,8 @@ pub(super) fn conflict_side_gutter(
             .child(gutter_icon_btn(
                 format!("cs-gutter-clear-l-{block_id}"),
                 "×",
+                ink,
                 err_fg,
-                err_fg,
-                white,
                 hov(h_clr),
                 is_hov(h_clr),
                 move |this, cx| {
@@ -109,9 +106,8 @@ pub(super) fn conflict_side_gutter(
             .child(gutter_icon_btn(
                 format!("cs-gutter-clear-r-{block_id}"),
                 "×",
+                ink,
                 err_fg,
-                err_fg,
-                white,
                 hov(h_clr),
                 is_hov(h_clr),
                 move |this, cx| {
@@ -122,9 +118,8 @@ pub(super) fn conflict_side_gutter(
             .child(gutter_icon_btn(
                 format!("cs-gutter-theirs-{block_id}"),
                 "«",
+                ink,
                 theirs_col,
-                theirs_col,
-                white,
                 hov(h_theirs),
                 is_hov(h_theirs),
                 move |this, cx| {

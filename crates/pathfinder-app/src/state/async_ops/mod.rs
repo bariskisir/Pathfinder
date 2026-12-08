@@ -8,12 +8,15 @@ mod open_repo;
 mod refresh;
 mod repo_config;
 mod repo_create;
+mod ssh_host;
 mod user_config;
 mod user_config_sync;
 
 use crate::state::{PathFinderApp, ToastKind};
 use gpui_kit::{AppContext, AsyncApp, Context, WeakEntity, Window};
 use pathfinder_git::GitRepository;
+
+pub use ssh_host::{PendingSshRetry, SshRemoteHint};
 
 /// UI-thread callback invoked after an asynchronous Git operation succeeds.
 pub type AsyncSuccessCallback = Box<dyn FnOnce(&mut PathFinderApp, &mut Context<PathFinderApp>)>;

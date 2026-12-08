@@ -23,6 +23,7 @@ pub mod repo;
 pub mod rerere;
 pub mod runner;
 pub mod sparse;
+pub mod ssh_host;
 pub mod status;
 pub mod submodules;
 pub mod subtree;
@@ -61,6 +62,11 @@ pub use runner::{
     OutputLog, SystemGitRunner,
 };
 pub use sparse::SparseCheckoutInfo;
+pub use ssh_host::{
+    SshHostKeyStatus, SshHostVerificationPrompt, SshLookupTarget, accept_ssh_host_key,
+    is_ssh_host_key_changed_stderr, is_ssh_host_key_error, is_ssh_host_key_stderr,
+    probe_ssh_host_verification, ssh_host_key_error_stderr,
+};
 pub use status::{
     BranchHeadInfo, DirectoryNode, FileChangeKind, FileStatusEntry, RepoOperationState,
     RepoStatusSnapshot, SubmoduleDirtyInfo, build_directory_tree, detect_operation_state,

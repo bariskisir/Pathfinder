@@ -182,6 +182,8 @@ impl PathFinderApp {
             context_menu_scroll_offset: 0,
             context_menu_submenu: None,
             modal: startup_modal,
+            pending_ssh_retry: None,
+            pending_ssh_return_modal: None,
             repo_settings_tab: RepoSettingsTab::User,
             repo_settings_draft: RepoSettingsDraft::default(),
             repo_settings_initial: RepoSettingsDraft::default(),

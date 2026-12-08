@@ -305,7 +305,12 @@ pub(super) fn primary_shortcuts() -> Vec<KeyShortcut> {
             "secondary-shift-k",
         ),
         ks("local.reset", Local, "Reset...", "secondary-r"),
-        ks("local.reset_advanced", Local, "Reset Advanced...", ""),
+        ks(
+            "local.reset_advanced",
+            Local,
+            "Reset Advanced...",
+            "secondary-shift-r",
+        ),
         ks("local.rollback_to", Local, "Rollback To...", ""),
         ks("local.undo_last_commit", Local, "Undo Last Commit...", ""),
         ks("local.discard", Local, "Discard...", "secondary-shift-z"),

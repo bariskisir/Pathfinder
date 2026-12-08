@@ -18,7 +18,7 @@ pub(super) fn wire_navigation_actions(
         this.set_perspective(Perspective::Workflow, cx);
     }))
     .on_action(cx.listener(|this, _: &OpenLogPerspective, _, cx| {
-        this.set_perspective(Perspective::LogGraph, cx);
+        this.shortcut_open_log(cx);
     }))
     .on_action(cx.listener(|this, _: &ToggleOutputPane, _, cx| {
         this.toggle_output_pane(cx);
@@ -156,18 +156,7 @@ pub(super) fn wire_navigation_actions(
         this.navigate_diff_change(1, cx);
     }))
     .on_action(cx.listener(|this, _: &OpenAddTag, w, cx| {
-        this.open_modal_with_defaults(
-            ActiveModal::CreateTag {
-                target: None,
-                annotated: true,
-                gpg_sign: false,
-            },
-            ("Tag", "v0.1.0"),
-            ("Message", ""),
-            ("Target", "HEAD"),
-            w,
-            cx,
-        );
+        this.shortcut_add_tag(w, cx);
     }))
     .on_action(cx.listener(|this, _: &ClearOutputLog, _, cx| {
         this.clear_output_log(cx);

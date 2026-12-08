@@ -12,6 +12,7 @@ mod modal_overlay;
 mod preferences;
 mod quick_find;
 mod repository;
+mod ssh_host_dialog;
 mod toolbar_config;
 mod updater;
 pub(crate) mod user_git_config;
@@ -158,6 +159,7 @@ pub fn render_active_modal(
             &p,
             cx,
         ),
+        ActiveModal::SshHostVerify(prompt) => ssh_host_dialog::render(app, prompt, &p, cx),
         ActiveModal::MessageDialog { kind, message } => {
             message_dialog::render(app, kind, message, &p, cx)
         }

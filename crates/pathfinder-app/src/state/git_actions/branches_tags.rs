@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, PathFinderApp};
+use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint};
 use gpui_kit::Context;
 
 impl PathFinderApp {
@@ -41,7 +41,14 @@ impl PathFinderApp {
         let b = branch.to_string();
         let busy = self.tf("busy.deleting_branch", &[("name", remote_branch)]);
         let ok = self.tf("toast.deleted_branch", &[("name", remote_branch)]);
-        self.run_async_git_op(busy, ok, move |repo| repo.delete_remote_branch(&r, &b), cx);
+        let ssh_remote = Some(r.clone());
+        self.run_async_remote_git_op(
+            busy,
+            ok,
+            SshRemoteHint::push(ssh_remote),
+            move |repo| repo.delete_remote_branch(&r, &b),
+            cx,
+        );
     }
 
     /// Removes only the local remote-tracking ref (`git branch -d -r <remote/branch>`)

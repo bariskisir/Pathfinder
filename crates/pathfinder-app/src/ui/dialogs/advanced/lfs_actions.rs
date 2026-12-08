@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint, ToastKind};
 use crate::ui::widgets::{primary_btn, secondary_btn};
 use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
 use pathfinder_core::{Catalog, PathFinderPalette};
@@ -27,7 +27,13 @@ pub(super) fn render_lfs_action_bar(
                     Box::new(|a, _, cx| {
                         let busy = a.t("busy.lfs_pull").to_string();
                         let ok = a.t("toast.lfs_pull").to_string();
-                        a.run_async_git_op(busy, ok, |repo| repo.lfs_pull(), cx);
+                        a.run_async_remote_git_op(
+                            busy,
+                            ok,
+                            SshRemoteHint::fetch(None),
+                            |repo| repo.lfs_pull(),
+                            cx,
+                        );
                     }),
                 ))
                 .child(secondary_btn(

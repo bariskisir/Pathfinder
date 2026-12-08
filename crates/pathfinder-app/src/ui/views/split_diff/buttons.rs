@@ -2,10 +2,10 @@ use super::model::SplitConnectorBlock;
 use crate::state::{GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::diff_gutter::{SplitBlockKind, gutter_icon_btn};
-use gpui_kit::{Context, Hsla, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
 use pathfinder_core::PathFinderPalette;
 
-/// Renders the overlaid `»`, `«`, and `×` action buttons aligned inside a Bezier connector ribbon.
+/// Renders the overlaid borderless `»`, `«`, and `×` action glyphs aligned inside a Bezier connector ribbon.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn render_block_gutter_overlay(
     prefix: &'static str,
@@ -20,12 +20,10 @@ pub(crate) fn render_block_gutter_overlay(
 ) -> gpui_kit::AnyElement {
     let act = &block.action;
     let (bid, h_idx, lcnt) = (act.block_id, act.hunk_idx, act.line_count);
+    let ink = color_to_hsla(p.editor_fg);
     let err_fg = color_to_hsla(p.error_fg);
     let accent = color_to_hsla(p.accent_blue);
-    let accent_fg = color_to_hsla(p.accent_blue_fg);
     let mod_col = color_to_hsla(p.git_modified);
-    let white: Hsla = gpui_kit::rgb(0xFFFFFF).into();
-    let dark_ink: Hsla = gpui_kit::rgb(0x111111).into();
 
     let is_hov = |k: GutterHoverActionKind| {
         hovered.is_some_and(|h| h.prefix == prefix && h.block_id == bid && h.action == k)
@@ -44,8 +42,8 @@ pub(crate) fn render_block_gutter_overlay(
         .top(px(btn_top_y))
         .left(px(0.0))
         .right(px(0.0))
-        .h(px(17.0))
-        .px(px(3.0))
+        .h(px(16.0))
+        .px(px(2.0))
         .flex()
         .items_center()
         .gap(px(2.0));
@@ -56,9 +54,8 @@ pub(crate) fn render_block_gutter_overlay(
         row = row.justify_end().child(gutter_icon_btn(
             format!("{prefix}-gutter-stage-{bid}"),
             "«",
+            ink,
             accent,
-            accent,
-            accent_fg,
             hov(hk),
             is_hov(hk),
             move |this, cx| {
@@ -72,22 +69,10 @@ pub(crate) fn render_block_gutter_overlay(
         ));
     } else if is_wt {
         let is_add = act.kind == SplitBlockKind::PureAddition;
-        let (sym, fg, bg, afg, hk) = if is_add {
-            (
-                "×",
-                err_fg,
-                err_fg,
-                white,
-                GutterHoverActionKind::DiscardAddedRight,
-            )
+        let (sym, hover_fg, hk) = if is_add {
+            ("×", err_fg, GutterHoverActionKind::DiscardAddedRight)
         } else {
-            (
-                "»",
-                mod_col,
-                mod_col,
-                dark_ink,
-                GutterHoverActionKind::RevertToRight,
-            )
+            ("»", mod_col, GutterHoverActionKind::RevertToRight)
         };
         let (rev_l, stg_l) = (act.line_indices.clone(), act.line_indices.clone());
         let stg_hk = GutterHoverActionKind::StageToLeft;
@@ -99,9 +84,8 @@ pub(crate) fn render_block_gutter_overlay(
         .child(gutter_icon_btn(
             format!("{prefix}-gutter-revert-{bid}"),
             sym,
-            fg,
-            bg,
-            afg,
+            ink,
+            hover_fg,
             hov(hk),
             is_hov(hk),
             move |this, cx| {
@@ -116,9 +100,8 @@ pub(crate) fn render_block_gutter_overlay(
         .child(gutter_icon_btn(
             format!("{prefix}-gutter-stage-{bid}"),
             "«",
+            ink,
             accent,
-            accent,
-            accent_fg,
             hov(stg_hk),
             is_hov(stg_hk),
             move |this, cx| {
@@ -132,30 +115,17 @@ pub(crate) fn render_block_gutter_overlay(
         ));
     } else if is_staged {
         let is_add = act.kind == SplitBlockKind::PureAddition;
-        let (sym, fg, bg, afg, hk) = if is_add {
-            (
-                "×",
-                err_fg,
-                err_fg,
-                white,
-                GutterHoverActionKind::UnstageAdded,
-            )
+        let (sym, hover_fg, hk) = if is_add {
+            ("×", err_fg, GutterHoverActionKind::UnstageAdded)
         } else {
-            (
-                "»",
-                mod_col,
-                mod_col,
-                dark_ink,
-                GutterHoverActionKind::UnstageToRight,
-            )
+            ("»", mod_col, GutterHoverActionKind::UnstageToRight)
         };
         let un_l = act.line_indices.clone();
         row = row.justify_center().child(gutter_icon_btn(
             format!("{prefix}-gutter-unstage-{bid}"),
             sym,
-            fg,
-            bg,
-            afg,
+            ink,
+            hover_fg,
             hov(hk),
             is_hov(hk),
             move |this, cx| {

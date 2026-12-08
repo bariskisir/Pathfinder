@@ -1,4 +1,4 @@
-use crate::state::{PathFinderApp, ToastKind};
+use crate::state::{PathFinderApp, SshRemoteHint, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 use pathfinder_git::{FetchOptions, PullMode, PullOptions};
 
@@ -7,9 +7,10 @@ impl PathFinderApp {
         self.open_menu = None;
         let prune = self.settings.fetch_prune;
         let tags = self.settings.fetch_tags;
-        self.run_async_git_op(
+        self.run_async_remote_git_op(
             self.t("busy.fetching").to_string(),
             self.t("toast.fetched_all").to_string(),
+            SshRemoteHint::fetch(None),
             move |repo| {
                 repo.fetch(&FetchOptions {
                     all: true,
@@ -80,9 +81,10 @@ impl PathFinderApp {
         let resolved_mode = mode.or_else(|| Some(self.default_pull_mode()));
         let autostash = self.settings.pull_autostash;
         let prune = self.settings.fetch_prune;
-        self.run_async_git_op(
+        self.run_async_remote_git_op(
             self.t("busy.pulling").to_string(),
             self.t("toast.pulled").to_string(),
+            SshRemoteHint::fetch(None),
             move |repo| {
                 repo.pull(&PullOptions {
                     mode: resolved_mode,
@@ -106,12 +108,14 @@ impl PathFinderApp {
         self.open_menu = None;
         let busy = self.t("busy.fetching").to_string();
         let ok = self.t("toast.fetched_all").to_string();
-        self.run_async_git_op(
+        let ssh_remote = (!all).then(|| remote.clone()).flatten();
+        self.run_async_remote_git_op(
             busy,
             ok,
+            SshRemoteHint::fetch(ssh_remote),
             move |repo| {
                 repo.fetch(&FetchOptions {
-                    remote,
+                    remote: remote.clone(),
                     all,
                     prune,
                     tags,
@@ -133,13 +137,15 @@ impl PathFinderApp {
         self.open_menu = None;
         let busy = self.t("busy.pulling").to_string();
         let ok = self.t("toast.pulled").to_string();
-        self.run_async_git_op(
+        let ssh_remote = remote.clone();
+        self.run_async_remote_git_op(
             busy,
             ok,
+            SshRemoteHint::fetch(ssh_remote),
             move |repo| {
                 repo.pull(&PullOptions {
-                    remote,
-                    branch,
+                    remote: remote.clone(),
+                    branch: branch.clone(),
                     mode: Some(mode),
                     autostash,
                     prune,

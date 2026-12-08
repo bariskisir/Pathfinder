@@ -1,7 +1,7 @@
 use super::{CloneWizardState, GitFlowActionKind, PrefsTab, ToastKind};
 use pathfinder_git::{
     ConfigEntry, GitHookInfo, GitNoteEntry, LfsLockInfo, LfsStatusInfo, MergeMode, PullMode,
-    RerereStatus, ResetMode, SparseCheckoutInfo,
+    RerereStatus, ResetMode, SparseCheckoutInfo, SshHostVerificationPrompt,
 };
 use std::path::PathBuf;
 
@@ -90,6 +90,7 @@ pub enum ActiveModal {
         push_tags: bool,
         details: String,
     },
+    SshHostVerify(SshHostVerificationPrompt),
     MessageDialog { kind: ToastKind, message: String },
     UpdaterDialog,
     DiagnosticsDialog,

@@ -1,7 +1,7 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 use pathfinder_core::SyncOrder;
-use pathfinder_git::{GitError, PullOptions, PushOptions};
+use pathfinder_git::{GitError, PullOptions, PushOptions, SshLookupTarget};
 
 impl PathFinderApp {
     pub fn sync_repo(&mut self, cx: &mut Context<Self>) {
@@ -20,6 +20,8 @@ impl PathFinderApp {
         let err_set_up = push_opts.set_upstream;
         let busy = self.t("busy.syncing").to_string();
         let ok_msg = self.t("toast.synced").to_string();
+        let repo_for_ssh = repo.clone();
+        let ssh_push_remote = push_opts.remote.clone();
         self.begin_job(busy, cx);
 
         cx.spawn(
@@ -66,6 +68,20 @@ impl PathFinderApp {
                             app.notify_toast(ToastKind::Success, ok_msg, cx);
                         }
                         Err((is_push_err, err, conflict_path)) => {
+                            let target = SshLookupTarget::Repo {
+                                repo: repo_for_ssh,
+                                remote: if is_push_err { ssh_push_remote } else { None },
+                                prefer_push_url: is_push_err,
+                            };
+                            if app.try_handle_ssh_host_key_error(
+                                &err,
+                                target,
+                                None,
+                                Box::new(PathFinderApp::sync_repo),
+                                cx,
+                            ) {
+                                return;
+                            }
                             app.refresh_active_repo_with_recount(false, cx);
                             if is_push_err {
                                 app.handle_push_error(
@@ -129,6 +145,7 @@ impl PathFinderApp {
             force: false,
             push_tags,
         };
+        let repo_for_ssh = repo.clone();
         let busy = self.t("busy.pushing").to_string();
         let ok = self.t("toast.pushed").to_string();
         self.begin_job(busy, cx);
@@ -146,6 +163,31 @@ impl PathFinderApp {
                             app.notify_toast(ToastKind::Success, ok, cx);
                         }
                         Err(err) => {
+                            let target = SshLookupTarget::Repo {
+                                repo: repo_for_ssh,
+                                remote: Some(remote.clone()),
+                                prefer_push_url: true,
+                            };
+                            let retry_remote = remote.clone();
+                            let retry_refspec = refspec.clone();
+                            if app.try_handle_ssh_host_key_error(
+                                &err,
+                                target,
+                                None,
+                                Box::new(move |app, cx| {
+                                    app.push_to_async(
+                                        retry_remote,
+                                        retry_refspec,
+                                        set_upstream,
+                                        false,
+                                        push_tags,
+                                        cx,
+                                    );
+                                }),
+                                cx,
+                            ) {
+                                return;
+                            }
                             app.refresh_active_repo_with_recount(false, cx);
                             app.handle_push_error(
                                 Some(remote),
@@ -193,7 +235,14 @@ impl PathFinderApp {
         let tag = name.to_string();
         let busy = self.tf("busy.pushing_tag", &[("name", &tag)]);
         let ok = self.tf("toast.pushed_tag", &[("name", &tag), ("remote", &remote)]);
-        self.run_async_git_op(busy, ok, move |repo| repo.push_tag(&remote, &tag), cx);
+        let ssh_remote = Some(remote.clone());
+        self.run_async_remote_git_op(
+            busy,
+            ok,
+            SshRemoteHint::push(ssh_remote),
+            move |repo| repo.push_tag(&remote, &tag),
+            cx,
+        );
     }
 
     pub fn unset_upstream_branch(&mut self, branch: &str, cx: &mut Context<Self>) {
@@ -211,6 +260,13 @@ impl PathFinderApp {
             "toast.deleted_remote_tag",
             &[("name", &tag), ("remote", &r)],
         );
-        self.run_async_git_op(busy, ok, move |repo| repo.delete_remote_tag(&r, &tag), cx);
+        let ssh_remote = Some(r.clone());
+        self.run_async_remote_git_op(
+            busy,
+            ok,
+            SshRemoteHint::push(ssh_remote),
+            move |repo| repo.delete_remote_tag(&r, &tag),
+            cx,
+        );
     }
 }

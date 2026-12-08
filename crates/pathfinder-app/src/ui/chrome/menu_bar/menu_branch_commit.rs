@@ -13,7 +13,7 @@ pub(super) fn commit_rewrite_entries(app: &PathFinderApp, mod_key: &str) -> Vec<
         item(
             "edit-cmt-msg",
             t("menu.branch.edit_message"),
-            "",
+            "F2",
             Box::new(|a, w, cx| open_selected_commit_modal(a, "msg", w, cx)),
         ),
         item(
@@ -123,17 +123,7 @@ pub(super) fn open_selected_commit_modal(
                 a.open_squash_commit_modal(hash, short, false, w, cx);
             }
         }
-        "msg" => a.open_modal_with_defaults(
-            ActiveModal::EditCommitMessage {
-                hash,
-                short_hash: short,
-            },
-            ("Message", &subj),
-            ("", ""),
-            ("", ""),
-            w,
-            cx,
-        ),
+        "msg" => a.open_edit_commit_message_modal(hash, short, w, cx),
         _ => a.open_modal_with_defaults(
             ActiveModal::EditCommitAuthor {
                 hash,

@@ -150,6 +150,10 @@ impl PathFinderApp {
     }
 
     pub(crate) fn close_inspector_modal(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.modal, ActiveModal::SshHostVerify(_)) {
+            self.reject_ssh_host_verification(cx);
+            return;
+        }
         let was_commit = matches!(self.modal, ActiveModal::CommitInspector { .. });
         let was_stash = matches!(self.modal, ActiveModal::StashInspector { .. });
         self.modal = ActiveModal::None;

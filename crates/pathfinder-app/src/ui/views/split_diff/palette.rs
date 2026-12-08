@@ -34,7 +34,7 @@ pub(crate) fn compute_split_block_palette(
     let err = color_to_hsla(p.error_fg);
     let added = color_to_hsla(p.gutter_added);
     let deleted = color_to_hsla(p.gutter_deleted);
-    let modified = color_to_hsla(p.git_modified);
+    let modified = color_to_hsla(p.diff_modified_border);
 
     if let Some(act) = hover_action {
         let (stroke, l_bg, r_bg, fill, dim) = match act {
@@ -86,29 +86,29 @@ pub(crate) fn compute_split_block_palette(
         };
     }
 
-    let mod_bg = with_alpha(modified, if dark { 0.13 } else { 0.11 });
+    let mod_bg = color_to_hsla(p.diff_modified_line_bg);
     let (left_bg, right_bg, left_bar, right_bar, ribbon_base, stroke_base) = match kind {
         SplitBlockKind::Modified => (
             mod_bg,
             mod_bg,
-            with_alpha(modified, 0.72),
-            with_alpha(modified, 0.72),
+            gpui_kit::transparent_black(),
+            gpui_kit::transparent_black(),
             modified,
             modified,
         ),
         SplitBlockKind::PureAddition => (
             color_to_hsla(p.editor_bg),
             color_to_hsla(p.diff_inserted_line_bg),
-            with_alpha(added, 0.70),
-            with_alpha(added, 0.75),
+            gpui_kit::transparent_black(),
+            gpui_kit::transparent_black(),
             added,
             added,
         ),
         SplitBlockKind::PureDeletion => (
             color_to_hsla(p.diff_removed_line_bg),
             color_to_hsla(p.editor_bg),
-            with_alpha(deleted, 0.75),
-            with_alpha(deleted, 0.70),
+            gpui_kit::transparent_black(),
+            gpui_kit::transparent_black(),
             deleted,
             deleted,
         ),
@@ -116,15 +116,13 @@ pub(crate) fn compute_split_block_palette(
 
     let fill_alpha = if is_active {
         if dark { 0.22 } else { 0.18 }
-    } else if dark {
-        0.13
     } else {
-        0.12
+        0.13
     };
     let stroke = if is_active {
-        with_alpha(color_to_hsla(p.focus_border), 0.70)
+        with_alpha(color_to_hsla(p.focus_border), 0.72)
     } else {
-        with_alpha(stroke_base, if dark { 0.48 } else { 0.46 })
+        with_alpha(stroke_base, if dark { 0.50 } else { 0.58 })
     };
 
     SplitBlockPalette {

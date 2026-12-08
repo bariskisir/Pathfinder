@@ -1,5 +1,6 @@
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab, ToastKind};
 use gpui_kit::{AppContext, Context, WeakEntity, Window};
+use pathfinder_git::SshLookupTarget;
 
 impl PathFinderApp {
     pub fn open_preferences_modal(
@@ -150,23 +151,44 @@ impl PathFinderApp {
         };
         self.begin_job(self.t("busy.testing_remote").to_string(), cx);
 
+        let url_for_bg = trimmed.clone();
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
                 let res = cx
                     .background_executor()
-                    .spawn(async move { repo.test_remote_connection(&trimmed) })
+                    .spawn(async move { repo.test_remote_connection(&url_for_bg) })
                     .await;
                 let _ = this.update(cx, |app, cx| {
                     app.end_job(cx);
-                    let status = match res {
-                        Ok(heads) => (
-                            true,
-                            app.tf("remotes.test_ok", &[("count", &heads.to_string())]),
-                        ),
-                        Err(e) => (false, e.to_string()),
-                    };
-                    if let ActiveModal::ManageRemotes { test_status, .. } = &mut app.modal {
-                        *test_status = Some(status);
+                    match res {
+                        Ok(heads) => {
+                            let status = (
+                                true,
+                                app.tf("remotes.test_ok", &[("count", &heads.to_string())]),
+                            );
+                            if let ActiveModal::ManageRemotes { test_status, .. } = &mut app.modal {
+                                *test_status = Some(status);
+                            }
+                        }
+                        Err(e) => {
+                            let return_modal =
+                                matches!(app.modal, ActiveModal::ManageRemotes { .. })
+                                    .then(|| app.modal.clone());
+                            let retry_url = trimmed.clone();
+                            let handled = app.try_handle_ssh_host_key_error(
+                                &e,
+                                SshLookupTarget::Url(trimmed),
+                                return_modal,
+                                Box::new(move |app, cx| app.test_remote_url_async(retry_url, cx)),
+                                cx,
+                            );
+                            if !handled
+                                && let ActiveModal::ManageRemotes { test_status, .. } =
+                                    &mut app.modal
+                            {
+                                *test_status = Some((false, e.to_string()));
+                            }
+                        }
                     }
                     cx.notify();
                 });

@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint, ToastKind};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
 use gpui_kit::{
@@ -89,9 +89,11 @@ pub(super) fn render_subtree_manager(
                             let busy = a.t("busy.subtree_pull").to_string();
                             let ok = a.t("toast.subtree_pull").to_string();
                             a.modal = ActiveModal::None;
-                            a.run_async_git_op(
+                            let ssh_remote = Some(remote_repo.clone());
+                            a.run_async_remote_git_op(
                                 busy,
                                 ok,
+                                SshRemoteHint::fetch(ssh_remote),
                                 move |repo| repo.subtree_pull(&pfx, &remote_repo, &r, squash),
                                 cx,
                             );
@@ -114,9 +116,11 @@ pub(super) fn render_subtree_manager(
                             let busy = a.t("busy.subtree_push").to_string();
                             let ok = a.t("toast.subtree_push").to_string();
                             a.modal = ActiveModal::None;
-                            a.run_async_git_op(
+                            let ssh_remote = Some(remote_repo.clone());
+                            a.run_async_remote_git_op(
                                 busy,
                                 ok,
+                                SshRemoteHint::push(ssh_remote),
                                 move |repo| repo.subtree_push(&pfx, &remote_repo, &r),
                                 cx,
                             );
@@ -163,9 +167,11 @@ pub(super) fn render_subtree_manager(
                             let busy = a.t("busy.subtree_add").to_string();
                             let ok = a.t("toast.subtree_add").to_string();
                             a.modal = ActiveModal::None;
-                            a.run_async_git_op(
+                            let ssh_remote = Some(remote_repo.clone());
+                            a.run_async_remote_git_op(
                                 busy,
                                 ok,
+                                SshRemoteHint::fetch(ssh_remote),
                                 move |repo| repo.subtree_add(&pfx, &remote_repo, &r, squash),
                                 cx,
                             );

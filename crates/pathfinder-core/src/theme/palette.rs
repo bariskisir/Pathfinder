@@ -76,6 +76,9 @@ pub struct PathFinderPalette {
     pub diff_inserted_word_bg: ColorRgba,
     pub diff_removed_line_bg: ColorRgba,
     pub diff_removed_word_bg: ColorRgba,
+    pub diff_modified_line_bg: ColorRgba,
+    pub diff_modified_word_bg: ColorRgba,
+    pub diff_modified_border: ColorRgba,
     pub diff_hunk_bg: ColorRgba,
     pub diff_hunk_fg: ColorRgba,
 

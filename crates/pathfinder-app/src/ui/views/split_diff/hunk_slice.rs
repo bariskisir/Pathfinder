@@ -130,14 +130,10 @@ pub(super) fn render_hunk_body_slice(
             };
             let (vis_a, vis_b) = (ay0.max(0.0), ay1.min(slice_h));
             if vis_b > vis_a + 1.0 {
-                let raw = if vis_b - vis_a > 54.0 {
-                    vis_a + 1.0
-                } else {
-                    (vis_a + vis_b) * 0.5 - 8.5
-                };
-                let btn_y = raw.clamp(0.0, (slice_h - 17.0).max(0.0)).max(last_btn_bot);
-                if btn_y + 17.0 <= slice_h + 2.0 {
-                    last_btn_bot = btn_y + 18.0;
+                let raw = (vis_a + vis_b) * 0.5 - 8.0;
+                let btn_y = raw.clamp(0.0, (slice_h - 16.0).max(0.0)).max(last_btn_bot);
+                if btn_y + 16.0 <= slice_h + 2.0 {
+                    last_btn_bot = btn_y + 17.0;
                     btn_overlays.push(render_block_gutter_overlay(
                         cfg.prefix,
                         blk,

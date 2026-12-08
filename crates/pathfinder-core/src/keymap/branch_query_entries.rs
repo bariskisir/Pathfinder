@@ -34,7 +34,7 @@ pub(super) fn branch_query_window_help_shortcuts() -> Vec<KeyShortcut> {
             "secondary-shift-m",
         ),
         ks("branch.revert", Branch, "Revert...", "secondary-alt-m"),
-        ks("branch.rebase", Branch, "Rebase...", "secondary-shift-r"),
+        ks("branch.rebase", Branch, "Rebase...", "secondary-d"),
         ks("branch.rebase_step", Branch, "Rebase Step", ""),
         ks("branch.rebase_skip", Branch, "Rebase Skip...", ""),
         ks(

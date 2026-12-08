@@ -1,4 +1,6 @@
+mod commit_shortcuts;
 mod helpers;
+mod ssh_host;
 
 use gpui_kit::TestAppContext;
 use gpui_kit::px;

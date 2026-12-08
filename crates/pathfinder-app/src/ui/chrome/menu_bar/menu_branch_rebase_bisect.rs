@@ -10,7 +10,7 @@ pub(super) fn rebase_submenu(app: &PathFinderApp, mod_key: &str) -> MenuEntry {
             item(
                 "rebase",
                 t("menu.branch.rebase"),
-                format!("{mod_key}+Shift+R"),
+                format!("{mod_key}+D"),
                 Box::new(|a, w, cx| {
                     a.open_modal_with_defaults(
                         ActiveModal::RebaseBranch {

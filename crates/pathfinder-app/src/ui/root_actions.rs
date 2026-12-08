@@ -2,7 +2,6 @@ use crate::actions::*;
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
 use gpui_kit::{Context, Div, InteractiveElement, Stateful};
 use pathfinder_core::Perspective;
-use pathfinder_git::MergeMode;
 
 /// Attaches repository, local, remote, branch, and workflow action handlers to the workspace root.
 pub(super) fn wire_workspace_actions(
@@ -76,14 +75,7 @@ pub(super) fn wire_workspace_actions(
         .on_action(cx.listener(|this, _: &PushDefault, _, cx| this.request_push_default(cx)))
         .on_action(cx.listener(|this, _: &SyncRepo, _, cx| this.sync_repo(cx)))
         .on_action(cx.listener(|this, _: &OpenCreateBranch, w, cx| {
-            this.open_modal_with_defaults(
-                ActiveModal::CreateBranch,
-                ("Name", ""),
-                ("Start", "HEAD"),
-                ("", ""),
-                w,
-                cx,
-            );
+            this.shortcut_add_branch(w, cx);
         }))
         .on_action(cx.listener(|this, _: &OpenCheckoutDialog, w, cx| {
             this.open_modal_with_defaults(
@@ -96,30 +88,31 @@ pub(super) fn wire_workspace_actions(
             );
         }))
         .on_action(cx.listener(|this, _: &OpenMergeDialog, w, cx| {
-            this.open_modal_with_defaults(
-                ActiveModal::MergeBranch {
-                    mode: MergeMode::Default,
-                    no_commit: false,
-                },
-                ("Branch", ""),
-                ("", ""),
-                ("", ""),
-                w,
-                cx,
-            );
+            this.shortcut_open_merge(w, cx);
+        }))
+        .on_action(cx.listener(|this, _: &CherryPickSelectedCommit, _, cx| {
+            this.shortcut_cherry_pick_selected(cx);
+        }))
+        .on_action(cx.listener(|this, _: &RevertSelectedCommit, _, cx| {
+            this.shortcut_revert_selected(cx);
         }))
         .on_action(cx.listener(|this, _: &OpenRebaseDialog, w, cx| {
-            this.open_modal_with_defaults(
-                ActiveModal::RebaseBranch {
-                    autostash: true,
-                    rebase_merges: false,
-                },
-                ("Onto", "main"),
-                ("Upstream", ""),
-                ("", ""),
-                w,
-                cx,
-            );
+            this.shortcut_open_rebase(w, cx);
+        }))
+        .on_action(cx.listener(|this, _: &SquashSelectedCommits, w, cx| {
+            this.shortcut_squash_selected(w, cx);
+        }))
+        .on_action(cx.listener(|this, _: &RenameOrEditSelected, w, cx| {
+            this.shortcut_rename_or_edit_selected(w, cx);
+        }))
+        .on_action(cx.listener(|this, _: &ResetSelectedCommit, _, cx| {
+            this.shortcut_reset_selected(cx);
+        }))
+        .on_action(cx.listener(|this, _: &ResetAdvancedSelectedCommit, w, cx| {
+            this.shortcut_reset_advanced_selected(w, cx);
+        }))
+        .on_action(cx.listener(|this, _: &UseCommitMessageForCommit, w, cx| {
+            this.shortcut_use_commit_message(w, cx);
         }))
         .on_action(cx.listener(|this, _: &FocusCommit, _, cx| {
             this.open_commit_dialog(cx);

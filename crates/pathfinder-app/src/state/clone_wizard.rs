@@ -1,6 +1,6 @@
 use crate::state::{ActiveModal, CloneStep, CloneWizardState, PathFinderApp, ToastKind};
 use gpui_kit::{App, Context, WeakEntity, Window};
-use pathfinder_git::{GitRepository, derive_repo_dir_name};
+use pathfinder_git::{GitRepository, SshLookupTarget, derive_repo_dir_name};
 
 impl PathFinderApp {
     /// Opens the 3-step Clone Wizard (`Repository -> Selection -> Local Directory`)
@@ -127,13 +127,14 @@ impl PathFinderApp {
         }
         let runner = self.runner.clone();
         self.begin_job(self.t("busy.testing_remote").to_string(), cx);
+        let url_for_bg = url.clone();
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
                 let res = cx
                     .background_executor()
-                    .spawn(
-                        async move { GitRepository::list_remote_branches_for_url(&url, &runner) },
-                    )
+                    .spawn(async move {
+                        GitRepository::list_remote_branches_for_url(&url_for_bg, &runner)
+                    })
                     .await;
                 let _ = this.update(cx, |app, cx| {
                     app.end_job(cx);
@@ -147,7 +148,16 @@ impl PathFinderApp {
                             }
                         }
                         Err(e) => {
-                            if let ActiveModal::CloneRepo(st) = &mut app.modal {
+                            let return_modal = matches!(app.modal, ActiveModal::CloneRepo(_))
+                                .then(|| app.modal.clone());
+                            let handled = app.try_handle_ssh_host_key_error(
+                                &e,
+                                SshLookupTarget::Url(url),
+                                return_modal,
+                                Box::new(PathFinderApp::probe_clone_remote_branches_async),
+                                cx,
+                            );
+                            if !handled && let ActiveModal::CloneRepo(st) = &mut app.modal {
                                 st.probe_status = Some((false, e.to_string()));
                             }
                         }

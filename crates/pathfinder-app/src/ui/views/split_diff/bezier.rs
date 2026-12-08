@@ -28,9 +28,10 @@ pub(crate) fn paint_bezier_gutter_canvas(
             let h = f32::from(bounds.size.height);
             let x1 = x0 + w;
             let mid_x = x0 + w * 0.5;
-            let border = color_to_hsla(p.border);
+            let mut border = color_to_hsla(p.border);
+            border.a = if p.mode.is_dark() { 0.75 } else { 0.65 };
 
-            window.paint_quad(gpui_kit::fill(bounds, color_to_hsla(p.sidebar_bg)));
+            window.paint_quad(gpui_kit::fill(bounds, color_to_hsla(p.editor_bg)));
             let left_sep = Bounds {
                 origin: point(px(x0), px(y0)),
                 size: gpui_kit::size(px(1.0), px(h)),

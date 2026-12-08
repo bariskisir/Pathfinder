@@ -36,7 +36,9 @@ pub(crate) fn render_side_line_cell(
     let base_bg = color_to_hsla(p.editor_bg);
     let fg = color_to_hsla(p.editor_fg);
     let muted = color_to_hsla(p.muted_fg);
-    let word_bg = color_to_hsla(if is_left {
+    let word_bg = color_to_hsla(if item.block_kind == Some(SplitBlockKind::Modified) {
+        p.diff_modified_word_bg
+    } else if is_left {
         p.diff_removed_word_bg
     } else {
         p.diff_inserted_word_bg

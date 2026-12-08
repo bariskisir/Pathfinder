@@ -1,4 +1,4 @@
-use crate::state::{PathFinderApp, ToastKind};
+use crate::state::{PathFinderApp, SshRemoteHint, ToastKind};
 use gpui_kit::Context;
 use pathfinder_git::MergeMode;
 
@@ -36,7 +36,13 @@ impl PathFinderApp {
         self.open_menu = None;
         let busy = self.t("busy.resetting_submodules").to_string();
         let ok = self.t("toast.submodules_reset").to_string();
-        self.run_async_git_op(busy, ok, |repo| repo.reset_submodules(), cx);
+        self.run_async_remote_git_op(
+            busy,
+            ok,
+            SshRemoteHint::fetch(None),
+            |repo| repo.reset_submodules(),
+            cx,
+        );
     }
 
     pub fn fetch_set_depth_async(
@@ -48,9 +54,11 @@ impl PathFinderApp {
         self.open_menu = None;
         let busy = self.t("busy.fetching_depth").to_string();
         let ok = self.t("toast.depth_updated").to_string();
-        self.run_async_git_op(
+        let ssh_remote = remote.clone();
+        self.run_async_remote_git_op(
             busy,
             ok,
+            SshRemoteHint::fetch(ssh_remote),
             move |repo| repo.fetch_set_depth(remote.as_deref(), depth),
             cx,
         );

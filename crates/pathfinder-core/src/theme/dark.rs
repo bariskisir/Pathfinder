@@ -64,6 +64,9 @@ pub(super) fn dark_palette() -> PathFinderPalette {
         diff_inserted_word_bg: ColorRgba::from_hex_rgba_u32(0x5CB86855),
         diff_removed_line_bg: ColorRgba::from_hex_rgba_u32(0xC8464638),
         diff_removed_word_bg: ColorRgba::from_hex_rgba_u32(0xE0555558),
+        diff_modified_line_bg: ColorRgba::from_hex_rgba_u32(0xE8BF7C22),
+        diff_modified_word_bg: ColorRgba::from_hex_rgba_u32(0xE8BF7C48),
+        diff_modified_border: ColorRgba::from_hex_u32(0xD9A94E),
         diff_hunk_bg: ColorRgba::from_hex_u32(0x232F42),
         diff_hunk_fg: ColorRgba::from_hex_u32(0x8BC0FF),
 

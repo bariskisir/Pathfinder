@@ -10,21 +10,21 @@ pub(crate) fn syntax_token_color(kind: SyntaxTokenKind, fg: Hsla, p: &PathFinder
             if dark {
                 gpui_kit::rgb(0xC586C0).into()
             } else {
-                gpui_kit::rgb(0x7C2D8C).into()
+                gpui_kit::rgb(0x0033B3).into()
             }
         }
         SyntaxTokenKind::TypeName => {
             if dark {
                 gpui_kit::rgb(0x4EC9B0).into()
             } else {
-                gpui_kit::rgb(0x16736E).into()
+                gpui_kit::rgb(0x166866).into()
             }
         }
         SyntaxTokenKind::StringLit => {
             if dark {
                 gpui_kit::rgb(0xCE9178).into()
             } else {
-                gpui_kit::rgb(0xA31515).into()
+                gpui_kit::rgb(0x067D17).into()
             }
         }
         SyntaxTokenKind::Comment => color_to_hsla(p.muted_fg),
@@ -32,7 +32,7 @@ pub(crate) fn syntax_token_color(kind: SyntaxTokenKind, fg: Hsla, p: &PathFinder
             if dark {
                 gpui_kit::rgb(0xB5CEA8).into()
             } else {
-                gpui_kit::rgb(0x098658).into()
+                gpui_kit::rgb(0x1750EB).into()
             }
         }
         SyntaxTokenKind::Attribute => {

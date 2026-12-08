@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, AsyncSuccessCallback, PathFinderApp, ToastKind};
+use crate::state::{ActiveModal, AsyncSuccessCallback, PathFinderApp, SshRemoteHint, ToastKind};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
 use gpui_kit::{
@@ -107,9 +107,10 @@ pub(super) fn render_submodules_manager(
                                     let wh = w.window_handle();
                                     let busy = a.t("busy.updating_submodules").to_string();
                                     let ok = a.t("toast.updated_submodules").to_string();
-                                    a.run_async_git_op_with_callback(
+                                    a.run_async_remote_git_op_with_callback(
                                         busy,
                                         ok,
+                                        SshRemoteHint::fetch(None),
                                         |repo| repo.update_submodules(true, true),
                                         reload_submodules_cb(wh),
                                         cx,
@@ -165,9 +166,11 @@ pub(super) fn render_submodules_manager(
                                     let wh = w.window_handle();
                                     let busy = a.t("busy.adding_submodule").to_string();
                                     let ok = a.t("toast.added_submodule").to_string();
-                                    a.run_async_git_op_with_callback(
+                                    let ssh_url = Some(url.clone());
+                                    a.run_async_remote_git_op_with_callback(
                                         busy,
                                         ok,
+                                        SshRemoteHint::fetch(ssh_url),
                                         move |repo| repo.add_submodule(&url, &path),
                                         reload_submodules_cb(wh),
                                         cx,

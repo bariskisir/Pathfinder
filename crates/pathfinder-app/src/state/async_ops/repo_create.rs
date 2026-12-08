@@ -1,6 +1,6 @@
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
-use pathfinder_git::{CloneOptions, GitRepository};
+use pathfinder_git::{CloneOptions, GitRepository, SshLookupTarget};
 use std::path::PathBuf;
 
 impl PathFinderApp {
@@ -23,11 +23,17 @@ impl PathFinderApp {
         let busy = self.tf("busy.cloning_repo", &[("url", &url)]);
         self.begin_job(busy, cx);
 
+        let url_for_bg = url.clone();
+        let dest_for_bg = dest.clone();
+        let opts_for_bg = opts.clone();
+
         cx.spawn(
             async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
                 let res = cx
                     .background_executor()
-                    .spawn(async move { GitRepository::clone_repo(&url, &dest, &opts, runner) })
+                    .spawn(async move {
+                        GitRepository::clone_repo(&url_for_bg, &dest_for_bg, &opts_for_bg, runner)
+                    })
                     .await;
 
                 let _ = this.update(cx, |app, cx| {
@@ -46,7 +52,27 @@ impl PathFinderApp {
                             let ok = app.t("toast.cloned_repo").to_string();
                             app.notify_toast(ToastKind::Success, ok, cx);
                         }
-                        Err(e) => app.notify_toast(ToastKind::Error, e.to_string(), cx),
+                        Err(e) => {
+                            let retry_url = url.clone();
+                            let handled = app.try_handle_ssh_host_key_error(
+                                &e,
+                                SshLookupTarget::Url(url),
+                                None,
+                                Box::new(move |app, cx| {
+                                    app.clone_repository_into_group_async(
+                                        retry_url,
+                                        dest,
+                                        opts,
+                                        target_group,
+                                        cx,
+                                    );
+                                }),
+                                cx,
+                            );
+                            if !handled {
+                                app.notify_toast(ToastKind::Error, e.to_string(), cx);
+                            }
+                        }
                     }
                 });
             },
