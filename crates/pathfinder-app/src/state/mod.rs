@@ -21,6 +21,7 @@ mod selection_extend;
 mod settings_i18n;
 mod special_views;
 mod tabs_repos;
+mod telemetry;
 mod toast_theme;
 pub mod types;
 mod updater;

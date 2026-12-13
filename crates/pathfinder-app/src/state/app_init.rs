@@ -279,6 +279,9 @@ impl PathFinderApp {
         if auto_check_updates && !cfg!(any(test, feature = "test-support")) {
             app.check_for_updates_async(false, cx);
         }
+        if app.settings.telemetry_enabled && !cfg!(any(test, feature = "test-support")) {
+            app.track_startup_telemetry(cx);
+        }
         if !cfg!(any(test, feature = "test-support")) {
             app.start_watcher_poll_loop(cx);
         }

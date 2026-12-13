@@ -5292,7 +5292,7 @@ checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
 
 [[package]]
 name = "pathfinder-app"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -5304,15 +5304,18 @@ dependencies = [
  "pretty_assertions",
  "regex",
  "rfd",
+ "serde_json",
  "tempfile",
  "tracing",
  "tracing-subscriber",
+ "ureq",
+ "uuid",
  "winresource",
 ]
 
 [[package]]
 name = "pathfinder-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "dark-light",
  "directories",
@@ -5329,7 +5332,7 @@ dependencies = [
 
 [[package]]
 name = "pathfinder-git"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "chrono",
  "insta",
@@ -5347,7 +5350,7 @@ dependencies = [
 
 [[package]]
 name = "pathfinder-updater"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "flate2",
  "insta",

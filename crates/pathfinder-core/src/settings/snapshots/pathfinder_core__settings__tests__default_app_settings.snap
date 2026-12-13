@@ -175,6 +175,7 @@ expression: settings
     "repo_owner": "bariskisir",
     "repo_name": "pathfinder"
   },
+  "telemetry_enabled": true,
   "external_tools": [],
   "window_bounds": null,
   "inspector_window_bounds": null,

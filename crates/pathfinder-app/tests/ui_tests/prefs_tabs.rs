@@ -46,6 +46,7 @@ fn test_detailed_preferences_all_seven_tabs_and_live_i18n_placeholders(cx: &mut 
         PrefsTab::DiffTools,
         PrefsTab::ConflictSolvers,
         PrefsTab::Proxy,
+        PrefsTab::Telemetry,
         PrefsTab::Updates,
         PrefsTab::LowLevel,
     ] {

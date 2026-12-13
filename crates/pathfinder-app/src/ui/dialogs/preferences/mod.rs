@@ -15,6 +15,7 @@ mod main_window;
 mod main_window_filters;
 mod proxy;
 mod shortcuts;
+mod telemetry;
 mod tree;
 mod updates;
 
@@ -59,6 +60,7 @@ pub fn render(
         PrefsTab::DiffTools => diff_conflict_tools::render_diff_tools(app, p, cx),
         PrefsTab::ConflictSolvers => diff_conflict_tools::render_conflict_solvers(app, p, cx),
         PrefsTab::Proxy => proxy::render(app, p, cx),
+        PrefsTab::Telemetry => telemetry::render(app, p, cx),
         PrefsTab::Updates => updates::render(app, p, cx),
         PrefsTab::LowLevel => low_level::render(app, p, cx),
     };

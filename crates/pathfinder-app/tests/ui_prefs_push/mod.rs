@@ -26,6 +26,7 @@ fn test_preferences_scrollbar_layout_does_not_overlap_any_tab(cx: &mut TestAppCo
         PrefsTab::Diff,
         PrefsTab::Workspace,
         PrefsTab::Updates,
+        PrefsTab::Telemetry,
         PrefsTab::ExternalTools,
         PrefsTab::Shortcuts,
         PrefsTab::LowLevel,
@@ -87,6 +88,22 @@ fn test_allow_force_push_preference_default_off_toggle_and_persistence(cx: &mut 
     app.read_with(vcx, |a, _| assert!(!a.settings.allow_force_push));
     let persisted_off = AppSettings::load_from_path(&settings_path);
     assert!(!persisted_off.allow_force_push);
+}
+
+#[gpui_kit::test]
+fn test_telemetry_preference_defaults_on_and_persists(cx: &mut TestAppContext) {
+    let (_dir, settings_path, app, vcx) = init_app(cx, None, false);
+
+    app.read_with(vcx, |a, _| assert!(a.settings.telemetry_enabled));
+    app.update_in(vcx, |a, w, cx| {
+        a.open_preferences_modal(PrefsTab::Telemetry, w, cx)
+    });
+    draw(vcx);
+    click_selector(vcx, "pr-telemetry-enabled");
+
+    app.read_with(vcx, |a, _| assert!(!a.settings.telemetry_enabled));
+    let persisted = AppSettings::load_from_path(&settings_path);
+    assert!(!persisted.telemetry_enabled);
 }
 
 #[gpui_kit::test]

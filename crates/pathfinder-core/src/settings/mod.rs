@@ -187,6 +187,9 @@ pub struct AppSettings {
     pub active_repo_dirs_expanded: bool,
     pub file_filters: FileFilterSettings,
     pub updates: UpdateSettings,
+    /// Share anonymous startup telemetry with Microsoft Application Insights.
+    #[serde(default = "default_true")]
+    pub telemetry_enabled: bool,
     pub external_tools: Vec<ExternalTool>,
     pub window_bounds: Option<WindowBoundsState>,
     #[serde(default)]
@@ -274,6 +277,7 @@ impl Default for AppSettings {
             active_repo_dirs_expanded: false,
             file_filters: FileFilterSettings::default(),
             updates: UpdateSettings::default(),
+            telemetry_enabled: true,
             external_tools: ExternalTool::defaults(),
             window_bounds: None,
             inspector_window_bounds: None,

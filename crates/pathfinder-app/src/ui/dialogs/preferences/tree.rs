@@ -132,6 +132,13 @@ const PREFS_TREE: &[TreeNode] = &[
         parent_groups: &[],
     },
     TreeNode {
+        tab: PrefsTab::Telemetry,
+        label_key: "prefs.tree_telemetry",
+        depth: 0,
+        group_id: None,
+        parent_groups: &[],
+    },
+    TreeNode {
         tab: PrefsTab::Updates,
         label_key: "prefs.tree_updates",
         depth: 0,

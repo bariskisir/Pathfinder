@@ -104,6 +104,8 @@ pub enum PrefsTab {
     ConflictSolvers,
     /// Proxy settings
     Proxy,
+    /// Anonymous startup telemetry preference
+    Telemetry,
     /// Pathfinder Updates
     Updates,
     /// Low-level Properties

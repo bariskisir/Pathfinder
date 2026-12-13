@@ -8,5 +8,6 @@
 
 pub mod actions;
 pub mod state;
+mod telemetry;
 pub mod theme_bridge;
 pub mod ui;

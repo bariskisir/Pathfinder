@@ -2,7 +2,7 @@
 
 Engineering ruleset and architecture contract for contributors and coding agents working in the **Pathfinder** repository.
 
-Treat this document as the default repository contract. Nested crate `AGENTS.md` files define local invariants; the nearest `AGENTS.md` to the code wins. Rules enforced by the compiler, formatter, linter, tests, or CI are hard gates; rules marked **MUST** are merge blockers, and **SHOULD** rules require a written justification when deviated from.
+Treat this document as the single repository contract for every crate. Crate-specific invariants are consolidated in §10; do not add nested `AGENTS.md` files. Rules enforced by the compiler, formatter, linter, tests, or CI are hard gates; rules marked **MUST** are merge blockers, and **SHOULD** rules require a written justification when deviated from.
 
 ## 1. Project Overview & Workspace Structure
 
@@ -106,8 +106,10 @@ Workspace boundary discipline:
 
 - **Runner**: Use `cargo nextest` (`just test`, `just test-ui`), not `cargo test`, for routine runs (`RUST_MIN_STACK=8388608`). Run narrow crate tests per change and the full workspace suite when shared crates (`pathfinder-core`, `pathfinder-git`) change.
 - **Organization**:
+  - Every crate keeps a `tests/` directory next to `src/`; no crate ships without integration coverage.
   - New unit test modules live in sibling `*_tests.rs` files via `#[cfg(test)] #[path = "..."] mod tests;`.
-  - Integration tests live under `tests/` and aggregate into a single `tests/all.rs` binary per crate to minimize link time.
+  - Integration tests aggregate into a single `tests/all.rs` binary per crate to minimize link time, but scenarios are split by public feature area: one directory per subsystem (`tests/settings/`, `tests/github/`, `tests/ui_prefs_push/`) with a `mod.rs` and one focused file per behavior. Never accumulate unrelated scenarios in a single file.
+  - Shared fixtures live in `tests/common/mod.rs`; keep them minimal, deterministic, and crate-local. Do not reuse process environment variables to parameterize tests.
 - **Assertions & Snapshots**:
   - Use `pretty_assertions::assert_eq` with whole-object comparisons where practical.
   - Use `insta` snapshots for config schemas, formatted outputs, and UI/model state. Review every `.snap.new` diff deliberately before accepting.
@@ -144,3 +146,35 @@ A change is complete when:
 
 - [.github/workflows/release.yml](.github/workflows/release.yml) triggers **only on `v*` tag pushes** (plus `workflow_dispatch`) using the pinned `rust-toolchain.toml` and `--locked` builds to publish native packages for Windows, macOS, and Linux along with `SHA256SUMS.txt`.
 - [.github/workflows/ci.yml](.github/workflows/ci.yml) is manual-only (`workflow_dispatch`) and enforces `fmt-check`, `clippy`, `clippy-ui`, `cargo deny check`, `cargo shear`, schema drift, and `cargo nextest`.
+
+## 10. Crate-Specific Invariants
+
+The rules above apply workspace-wide. The following crate-local invariants are additionally binding; when a crate rule is stricter than the general rule, the crate rule wins.
+
+### `pathfinder-core`
+- `src/lib.rs` stays exports-only (`mod` + curated `pub use`) with `#![deny(clippy::print_stdout, clippy::print_stderr)]`.
+- All public fallible APIs return `crate::Result<T>` backed by `crate::Error` (`thiserror`).
+- `AppSettings` carries `schema_version`, reports unknown keys via `serde_ignored` without crashing, derives `schemars::JsonSchema`, and stays synchronized with `docs/schemas/settings.schema.json` (`just write-config-schema`).
+- Every i18n key referenced from `pathfinder-app/src` exists in `locales/en.json` with exact `{placeholder}` parity across all 7 languages and zero third-party client names.
+- Never invoke `cmd.exe /C start` with untrusted file paths or URLs; use the ShellExecute-based launcher helpers.
+- Integration suites aggregate through `tests/all.rs`, split by subsystem (`settings/`, `i18n/`, `theme/`, `keymap/`, `syntax/`, `external_tools/`, `platform/`).
+
+### `pathfinder-git`
+- `src/lib.rs` stays exports-only with `#![deny(clippy::print_stdout, clippy::print_stderr)]`.
+- Expose `Error` (alias `GitError`) and `Result<T>` (alias `GitResult<T>`); wrap external errors (`std::io::Error`, `notify::Error`) instead of leaking third-party error types.
+- Always pass `--no-optional-locks` on read-only Git invocations and redact credentials/tokens in URLs and `-c http.extraHeader` before recording to `OutputLog`, `Error::CommandFailed`, or `tracing`.
+- Bound concurrent subprocess execution through `SystemGitRunner`'s permit semaphore and enforce timeouts at process boundaries.
+- Never synchronize tests with `thread::sleep`; integration suites aggregate through `tests/all.rs` and split scenarios by engine feature (`git_engine_tests/`, `advanced_git_tests/`, `live_remote_tests/`, `force_push/`).
+
+### `pathfinder-updater`
+- `src/lib.rs` stays exports-only with private modules and `#![deny(clippy::print_stdout, clippy::print_stderr)]`.
+- Expose `Error` (alias `UpdateError`) and `Result<T>` (alias `UpdateResult<T>`) preserving underlying `#[source]` chains.
+- Enforce strict 256 MiB bounded reads on every download and archive extraction, reject `.`/`..` path traversal, verify `SHA256SUMS.txt` before installation, and write temporary installers only into private `tempfile` directories.
+- Integration suites aggregate through `tests/all.rs`, split by subsystem (`checksum/`, `archive/`, `github/`, `install/`, `platform/`), using deterministic mock HTTP servers rather than sleeps or network access.
+
+### `pathfinder-app`
+- `src/main.rs` is a thin binary entrypoint that initializes `tracing-subscriber`, loads settings, and launches the GPUI application.
+- `src/lib.rs` enforces `#![deny(clippy::print_stdout, clippy::print_stderr)]`; use `tracing` for diagnostics and `anyhow::Result` for internal orchestration errors.
+- Never run blocking Git or filesystem I/O on the GPUI foreground thread; keep every background task cancellable, owned, and bounded.
+- Preserve semantic `PathFinderPalette` tokens; never hardcode theme colors outside documented semantic diff/status accents.
+- Integration suites aggregate through `tests/all.rs`, split by interaction area (`ui_tests/`, `ui_compare_blame/`, `ui_interaction/`, `ui_prefs_push/`), and run via `just test-ui`.
