@@ -13,6 +13,7 @@
   <a href="https://github.com/bariskisir/pathfinder/releases/latest"><img src="https://img.shields.io/github/v/release/bariskisir/pathfinder" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/status-beta-orange.svg" alt="Status: Beta">
   <a href="https://github.com/bariskisir/pathfinder/releases"><img src="https://img.shields.io/github/downloads/bariskisir/pathfinder/total" alt="Total downloads"></a>
+  <a href="https://rustyard.store/apps/pathfinder/"><img src="https://rustyard.store/badge.svg" alt="Listed on Rustyard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
