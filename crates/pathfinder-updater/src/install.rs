@@ -101,6 +101,12 @@ pub fn cleanup_old_binary() {
 /// or self-binary atomic replacement (`.zip` / `.tar.gz`).
 #[tracing::instrument(name = "updater.install", level = "info", skip_all, fields(version = %release.version))]
 pub fn install_update(release: &ReleaseInfo, config: &UpdateConfig) -> UpdateResult<PathBuf> {
+    if !config.target_platform.supports_auto_update() {
+        return Err(UpdateError::UnsupportedAutoUpdate(
+            config.target_platform.display_name(),
+        ));
+    }
+
     if release.asset_name.to_ascii_lowercase().ends_with(".exe") {
         let setup_bytes = download_verified_asset_bytes(release, config)?;
         let safe_name = Path::new(&release.asset_name)

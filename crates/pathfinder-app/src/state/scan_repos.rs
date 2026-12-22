@@ -28,8 +28,10 @@ impl PathFinderApp {
                         app.end_job(cx);
                         match res {
                             Ok(content) => {
-                                app.code_editor_input
-                                    .update(cx, |s, cx| s.set_value(content, window, cx));
+                                app.code_editor_input.update(cx, |s, cx| {
+                                    s.set_highlighter("", cx);
+                                    s.set_value(content, window, cx);
+                                });
                                 app.modal = ActiveModal::EditIgnoreFile { local_exclude };
                                 cx.notify();
                             }
@@ -131,6 +133,7 @@ impl PathFinderApp {
             }
         }
         self.persist_settings();
+        self.refresh_closed_repo_remote_urls_async(cx);
         self.modal = ActiveModal::None;
         let msg = self.tf("toast.added_repos", &[("count", &count_s)]);
         self.notify_toast(ToastKind::Success, msg, cx);

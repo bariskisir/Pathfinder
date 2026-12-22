@@ -118,4 +118,14 @@ impl PathFinderApp {
             }
         }
     }
+
+    /// Opens a repository-relative file in Visual Studio Code.
+    pub fn open_repo_file_in_vscode(&mut self, rel_path: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = self.active_tab() {
+            let full = tab.repo.root().join(rel_path);
+            if let Err(e) = pathfinder_core::open_in_vscode(&full) {
+                self.notify_toast(ToastKind::Error, e.to_string(), cx);
+            }
+        }
+    }
 }

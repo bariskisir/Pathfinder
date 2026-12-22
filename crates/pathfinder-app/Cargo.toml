@@ -27,6 +27,7 @@ chrono = { workspace = true, features = ["clock", "std"] }
 gpui-kit = { workspace = true, features = ["component", "assets", "syntect"] }
 pathfinder-core = { workspace = true }
 pathfinder-git = { workspace = true }
+pathfinder-review = { workspace = true }
 pathfinder-updater = { workspace = true }
 regex = { workspace = true, features = ["std", "unicode-perl"] }
 rfd = { workspace = true }

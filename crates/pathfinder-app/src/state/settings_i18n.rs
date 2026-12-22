@@ -1,7 +1,7 @@
 use crate::state::{
     ActiveModal, LOG_PAGE_INITIAL, LogRefScope, PathFinderApp, RepoTabState, ToastKind,
 };
-use crate::theme_bridge::apply_appearance_preferences;
+use crate::theme_bridge::apply_font_and_appearance_preferences;
 use gpui_kit::{App, Context, Window};
 use pathfinder_core::{Catalog, DefaultPullMode};
 use pathfinder_git::{DiffOptions, LogQuery, PullMode, SystemGitRunner};
@@ -56,7 +56,8 @@ impl PathFinderApp {
     /// Applies updated font size / UI scale / scrollbar preferences live and persists settings.
     pub fn apply_appearance_prefs(&mut self, cx: &mut Context<Self>) {
         let scale = self.settings.ui_scale_factor();
-        apply_appearance_preferences(
+        apply_font_and_appearance_preferences(
+            self.settings.ui_font_family,
             self.settings.ui_font_size * scale,
             self.settings.mono_font_size * scale,
             self.settings.scrollbar_always_visible,

@@ -61,8 +61,10 @@ impl PathFinderApp {
                         app.end_job(cx);
                         match msg {
                             Ok(full_msg) => {
-                                app.code_editor_input
-                                    .update(cx, |s, cx| s.set_value(full_msg, window, cx));
+                                app.code_editor_input.update(cx, |s, cx| {
+                                    s.set_highlighter("", cx);
+                                    s.set_value(full_msg, window, cx);
+                                });
                                 app.modal = ActiveModal::EditCommitMessage { hash, short_hash };
                                 cx.notify();
                             }

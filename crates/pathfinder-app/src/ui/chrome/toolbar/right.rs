@@ -1,11 +1,13 @@
 //! Right-aligned vertical icon-above-label perspective switcher and Preferences shortcut.
 
 use super::buttons::ToolbarColors;
+use crate::assets::AnyIcon;
+use crate::assets::PathfinderIcon;
 use crate::state::ActiveSpecialView;
 use crate::state::PathFinderApp;
 use crate::state::PrefsTab;
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::widgets::icon_sm;
+use crate::ui::widgets::pf_icon;
 use gpui_kit::Context;
 use gpui_kit::FontWeight;
 use gpui_kit::InteractiveElement;
@@ -14,7 +16,6 @@ use gpui_kit::ParentElement;
 use gpui_kit::SharedString;
 use gpui_kit::StatefulInteractiveElement;
 use gpui_kit::Styled;
-use gpui_kit::assets::IconName;
 use gpui_kit::component::Icon;
 use gpui_kit::div;
 use gpui_kit::px;
@@ -39,7 +40,8 @@ pub(super) fn render_right_controls(
     let groups = &app.settings.toolbar_groups;
     let buttons = &app.settings.toolbar_buttons;
 
-    let persp_btn = |persp: Perspective, icon: IconName| {
+    let control_radius = px(f32::from(p.control_radius_px));
+    let persp_btn = |persp: Perspective, icon: AnyIcon| {
         let active = app.perspective == persp
             && (app.detail_windows.enabled
                 || app
@@ -53,7 +55,7 @@ pub(super) fn render_right_controls(
             .h(rems(2.625))
             .px(rems(0.3125))
             .py(rems(0.125))
-            .rounded(px(4.0))
+            .rounded(control_radius)
             .flex()
             .flex_col()
             .items_center()
@@ -104,21 +106,33 @@ pub(super) fn render_right_controls(
             .items_center()
             .gap(px(1.0))
             .p(px(2.0))
-            .rounded(px(5.0))
+            .rounded(control_radius)
             .bg(color_to_hsla(p.editor_bg))
             .border_1()
             .border_color(c.border);
         if buttons.working_tree {
-            strip = strip.child(persp_btn(Perspective::WorkingTree, IconName::FolderOpen));
+            strip = strip.child(persp_btn(
+                Perspective::WorkingTree,
+                AnyIcon::Pf(PathfinderIcon::Folder),
+            ));
         }
         if buttons.review {
-            strip = strip.child(persp_btn(Perspective::Review, IconName::GitCompareArrows));
+            strip = strip.child(persp_btn(
+                Perspective::Review,
+                AnyIcon::Pf(PathfinderIcon::GitPullRequest),
+            ));
         }
         if buttons.workflow {
-            strip = strip.child(persp_btn(Perspective::Workflow, IconName::GitBranch));
+            strip = strip.child(persp_btn(
+                Perspective::Workflow,
+                AnyIcon::Pf(PathfinderIcon::GitFork),
+            ));
         }
         if buttons.log_graph {
-            strip = strip.child(persp_btn(Perspective::LogGraph, IconName::GitGraph));
+            strip = strip.child(persp_btn(
+                Perspective::LogGraph,
+                AnyIcon::Pf(PathfinderIcon::Branch),
+            ));
         }
         container = container.child(strip);
     }
@@ -128,7 +142,7 @@ pub(super) fn render_right_controls(
             .id("tb-prefs")
             .h(rems(2.625))
             .px(rems(0.375))
-            .rounded(px(4.0))
+            .rounded(control_radius)
             .flex()
             .items_center()
             .justify_center()
@@ -137,6 +151,6 @@ pub(super) fn render_right_controls(
             .on_click(cx.listener(|this, _, w, cx| {
                 this.open_preferences_modal(PrefsTab::Appearance, w, cx);
             }))
-            .child(icon_sm(IconName::Settings, fg)),
+            .child(pf_icon(PathfinderIcon::Settings, 15.0, fg)),
     )
 }

@@ -80,7 +80,7 @@ fn load_or_create_installation_id(path: &Path) -> anyhow::Result<String> {
         .tempfile_in(parent)?;
     let identity = serde_json::json!({
         "revision": 1,
-        "installationId": installation_id.clone(),
+        "installationId": &installation_id,
     });
     temporary.write_all(serde_json::to_string_pretty(&identity)?.as_bytes())?;
     temporary.write_all(b"\n")?;
@@ -156,5 +156,5 @@ pub fn track_startup(enabled: bool, locale: &str) -> anyhow::Result<()> {
 }
 
 #[cfg(test)]
-#[path = "telemetry_tests.rs"]
+#[path = "../tests/unit/telemetry.rs"]
 mod tests;

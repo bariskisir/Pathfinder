@@ -47,6 +47,12 @@ pub(super) fn build_query_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             Box::new(|a, _, cx| a.open_blame(None, None, cx)),
         ),
         item(
+            "q-investigate",
+            t("menu.query.investigate"),
+            format!("{mod_key}+Alt+I"),
+            Box::new(|a, w, cx| a.open_investigate_view(None, w, cx)),
+        ),
+        item(
             "q-grep",
             t("menu.query.grep"),
             format!("{mod_key}+Shift+G"),
@@ -140,11 +146,77 @@ pub(super) fn build_tools_menu(app: &PathFinderApp) -> Vec<MenuEntry> {
     }
 
     out.push(MenuEntry::Separator);
+    out.push(item(
+        "t-git-ver",
+        t("menu.tools.git_version"),
+        "",
+        Box::new(|a, _, cx| {
+            let title = a.t("menu.tools.git_version").to_string();
+            let busy = title.clone();
+            a.run_tool_output_query(
+                title,
+                busy,
+                pathfinder_git::GitRepository::git_version_output,
+                cx,
+            );
+        }),
+    ));
+    out.push(item(
+        "t-lfs-ver",
+        t("menu.tools.git_lfs_version"),
+        "",
+        Box::new(|a, _, cx| {
+            let title = a.t("menu.tools.git_lfs_version").to_string();
+            let busy = title.clone();
+            a.run_tool_output_query(
+                title,
+                busy,
+                pathfinder_git::GitRepository::git_lfs_version_output,
+                cx,
+            );
+        }),
+    ));
+    out.push(item(
+        "t-cfg-origin",
+        t("menu.tools.git_config_origin"),
+        "",
+        Box::new(|a, _, cx| {
+            let title = a.t("menu.tools.git_config_origin").to_string();
+            let busy = title.clone();
+            a.run_tool_output_query(
+                title,
+                busy,
+                |repo| {
+                    let entries = repo.git_config_list_with_origin()?;
+                    Ok(entries
+                        .into_iter()
+                        .map(|e| format!("{:<36}  {} = {}", e.scope_origin, e.key, e.value))
+                        .collect::<Vec<_>>()
+                        .join("\n"))
+                },
+                cx,
+            );
+        }),
+    ));
+    out.push(MenuEntry::Separator);
     out.push(patch_archive_submenu(app));
     out.push(submenu(
         "sub-maint",
         t("menu.tools.maintenance"),
         vec![
+            item(
+                "t-gc-dlg",
+                t("menu.tools.gc_options"),
+                "",
+                Box::new(|a, _, cx| {
+                    a.open_menu = None;
+                    a.modal = ActiveModal::GarbageCollection {
+                        aggressive: false,
+                        prune_now: false,
+                    };
+                    cx.notify();
+                }),
+            ),
             item(
                 "t-gc",
                 t("menu.tools.gc"),

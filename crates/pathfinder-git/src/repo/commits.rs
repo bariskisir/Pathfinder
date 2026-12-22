@@ -100,7 +100,7 @@ impl GitRepository {
         Ok((name.to_string(), email.to_string()))
     }
 
-    pub(super) fn resolve_full_sha(&self, rev: &str) -> GitResult<String> {
+    pub(crate) fn resolve_full_sha(&self, rev: &str) -> GitResult<String> {
         let out = self
             .runner
             .run(&GitCommandSpec::new(&self.root, ["rev-parse", "--verify", rev]).silent())?;

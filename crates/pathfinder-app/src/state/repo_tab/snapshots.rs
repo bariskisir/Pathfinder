@@ -1,6 +1,6 @@
-use crate::state::types::FileSortColumn;
+use crate::state::types::{FileSortColumn, FilesStatusFilter};
 use gpui_kit::{Pixels, Size};
-use pathfinder_core::{FileFilterSettings, FilenameMatchMode};
+use pathfinder_core::{ChangesScope, FileFilterSettings, FilenameMatchMode};
 use pathfinder_git::{
     BranchInfo, CommitEntry, CommitFileChange, CommitSignatureInfo, DiffOptions, DiffScope,
     DirectoryNode, FileDiff, FileStatusEntry, GitFlowConfig, GitRepository, GraphRow, RemoteInfo,
@@ -67,6 +67,9 @@ pub(super) struct FilteredFilesCacheKey {
     pub status_revision: u64,
     pub selected_dir: Option<String>,
     pub filters: FileFilterSettings,
+    pub changes_scope: ChangesScope,
+    pub group_directories: bool,
+    pub status_filter: FilesStatusFilter,
     pub search: String,
     pub use_regex: bool,
     pub match_mode: FilenameMatchMode,
@@ -86,8 +89,8 @@ pub(super) struct FilteredBranchesCacheKey {
     pub include_head: bool,
     pub local_expanded: bool,
     pub tags_expanded: bool,
-    pub collapsed_remotes: Vec<String>,
-    pub collapsed_folders: Vec<String>,
+    pub expanded_remotes: Vec<String>,
+    pub expanded_folders: Vec<String>,
     pub filter: String,
     pub locale_code: String,
 }

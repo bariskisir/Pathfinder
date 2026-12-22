@@ -16,6 +16,10 @@ pub enum Error {
     /// Invalid user-supplied input or unsupported URI scheme.
     #[error("invalid input: {0}")]
     InvalidInput(String),
+
+    /// OS credential / secret store operation failure.
+    #[error("secret store error: {0}")]
+    SecretStore(String),
 }
 
 /// Crate-wide result alias backed by [`Error`].

@@ -1,18 +1,35 @@
 use super::handle_file_row_click;
+use crate::assets::PathfinderIcon;
 use crate::state::{ContextMenuTarget, FILE_ROW_HEIGHT, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::format::{file_state_icon_name, format_file_state_label};
+use crate::ui::format::format_file_state_label;
+use crate::ui::widgets::pf_icon;
 use crate::ui::working_tree::change_color;
-use gpui_kit::component::Icon;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::{VirtualListScrollHandle, v_virtual_list};
 use gpui_kit::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, Pixels, SharedString, Size, StatefulInteractiveElement, Styled, div, px,
+    ParentElement, Pixels, SharedString, Size, StatefulInteractiveElement, Styled, div, px, rems,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
-use pathfinder_git::FileStatusEntry;
+use pathfinder_git::{FileChangeKind, FileStatusEntry};
 use std::rc::Rc;
+
+fn short_status_code(kind: FileChangeKind) -> &'static str {
+    match kind {
+        FileChangeKind::Added => "A",
+        FileChangeKind::Modified | FileChangeKind::TypeChanged => "M",
+        FileChangeKind::Deleted => "D",
+        FileChangeKind::Renamed => "R",
+        FileChangeKind::Copied => "C",
+        FileChangeKind::Untracked => "U",
+        FileChangeKind::Conflict => "!",
+        FileChangeKind::Ignored => "I",
+        FileChangeKind::Unmodified
+        | FileChangeKind::AssumeUnchanged
+        | FileChangeKind::SkipWorktree => "·",
+    }
+}
 
 pub(super) fn render_files_body(
     files_rc: Rc<Vec<FileStatusEntry>>,
@@ -46,6 +63,10 @@ pub(super) fn render_files_body(
             let bg = color_to_hsla(p.editor_bg);
             let fg = color_to_hsla(p.editor_fg);
             let muted = color_to_hsla(p.muted_fg);
+            let border = color_to_hsla(p.input_border);
+            let accent = color_to_hsla(p.accent_blue);
+            let accent_fg = color_to_hsla(p.accent_blue_fg);
+            let warn = color_to_hsla(p.warning_fg);
             let sel_bg = color_to_hsla(p.list_active_selection_bg);
             let sel_fg = color_to_hsla(p.list_active_selection_fg);
             let hover = color_to_hsla(p.list_hover_bg);
@@ -66,6 +87,7 @@ pub(super) fn render_files_body(
                 let kind = f.primary_change_kind();
                 let color = change_color(kind, &p);
                 let p_sel = f.path.clone();
+                let p_chk = f.path.clone();
                 let p_ctx = f.path.clone();
                 let (is_unstaged, is_untracked, is_conflict, is_staged) = (
                     f.is_unstaged(),
@@ -78,6 +100,23 @@ pub(super) fn render_files_body(
                     _ => f.file_name().to_string(),
                 };
                 let state_lbl = format_file_state_label(f, &cat_v);
+                let code = short_status_code(kind);
+                let should_unstage = is_staged && !is_unstaged;
+                let partial_staged = is_staged && is_unstaged;
+                let chk_fill = if should_unstage {
+                    accent
+                } else if partial_staged {
+                    warn
+                } else {
+                    gpui_kit::transparent_black()
+                };
+                let chk_glyph = if should_unstage {
+                    "✓"
+                } else if partial_staged {
+                    "–"
+                } else {
+                    ""
+                };
 
                 out.push(
                     div()
@@ -89,7 +128,7 @@ pub(super) fn render_files_body(
                         .pr(px(14.0))
                         .flex()
                         .items_center()
-                        .gap(px(7.0))
+                        .gap(px(4.0))
                         .cursor_pointer()
                         .text_xs()
                         .bg(if is_sel { sel_bg } else { bg })
@@ -131,7 +170,47 @@ pub(super) fn render_files_body(
                                 );
                             }),
                         )
-                        // Column 1: Name (semantic file-state icon + filename)
+                        // Column 0: Left-edge Index stage/unstage checkbox
+                        .child(
+                            div()
+                                .id(("file-chk", idx))
+                                .debug_selector(move || format!("file-chk-{idx}"))
+                                .w(px(18.0))
+                                .h_full()
+                                .flex_shrink_0()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    cx.stop_propagation();
+                                    if should_unstage {
+                                        this.unstage_single_file(p_chk.clone(), cx);
+                                    } else {
+                                        this.stage_single_file(p_chk.clone(), cx);
+                                    }
+                                }))
+                                .child(
+                                    div()
+                                        .w(px(13.0))
+                                        .h(px(13.0))
+                                        .rounded(px(2.5))
+                                        .border_1()
+                                        .border_color(if should_unstage || partial_staged {
+                                            chk_fill
+                                        } else {
+                                            border
+                                        })
+                                        .bg(chk_fill)
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .text_size(rems(0.625))
+                                        .text_color(accent_fg)
+                                        .child(chk_glyph),
+                                ),
+                        )
+                        // Column 1: Name (file-type SVG icon + filename)
                         .child(
                             div()
                                 .w(px(name_w))
@@ -140,11 +219,11 @@ pub(super) fn render_files_body(
                                 .items_center()
                                 .gap(px(5.0))
                                 .overflow_hidden()
-                                .child(
-                                    Icon::new(file_state_icon_name(kind))
-                                        .size(px(13.0))
-                                        .text_color(if is_sel { sel_fg } else { color }),
-                                )
+                                .child(pf_icon(
+                                    PathfinderIcon::for_file(&f.path),
+                                    13.5,
+                                    if is_sel { sel_fg } else { color },
+                                ))
                                 .child(
                                     div()
                                         .flex_1()
@@ -155,15 +234,32 @@ pub(super) fn render_files_body(
                                         .child(name_lbl),
                                 ),
                         )
-                        // Column 2: State
+                        // Column 2: State (compact colored code pill + label)
                         .child(
                             div()
                                 .w(px(state_w))
                                 .flex_shrink_0()
+                                .flex()
+                                .items_center()
+                                .gap(px(4.0))
                                 .overflow_hidden()
-                                .whitespace_nowrap()
-                                .text_color(if is_sel { sel_fg } else { color })
-                                .child(state_lbl),
+                                .child(
+                                    div()
+                                        .w(px(14.0))
+                                        .text_size(rems(0.625))
+                                        .font_weight(gpui_kit::FontWeight::BOLD)
+                                        .text_color(if is_sel { sel_fg } else { color })
+                                        .child(code),
+                                )
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w(px(0.0))
+                                        .overflow_hidden()
+                                        .whitespace_nowrap()
+                                        .text_color(if is_sel { sel_fg } else { color })
+                                        .child(state_lbl),
+                                ),
                         )
                         // Column 3: Relative Directory
                         .child(

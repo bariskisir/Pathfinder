@@ -67,6 +67,56 @@ impl PathFinderApp {
         cx.notify();
     }
 
+    /// Pushes a specific local branch (defaulting to its upstream remote or `origin`).
+    pub fn push_branch(&mut self, branch: String, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        self.open_toolbar_dropdown = None;
+        let is_current = self
+            .active_tab()
+            .is_some_and(|tab| tab.status.branch.head_name.as_deref() == Some(branch.as_str()));
+        if is_current {
+            self.request_push_default(cx);
+            return;
+        }
+        let Some((remote, has_upstream)) = self.active_tab().map(|tab| {
+            let upstream_remote = tab
+                .branches
+                .iter()
+                .find(|b| !b.is_remote && b.name == branch)
+                .and_then(|b| b.upstream.as_deref())
+                .and_then(|u| u.split_once('/').map(|(r, _)| r.to_string()));
+            let has_up = upstream_remote.is_some();
+            let remote = upstream_remote
+                .or_else(|| {
+                    tab.remotes
+                        .iter()
+                        .find(|r| r.name == "origin")
+                        .or_else(|| tab.remotes.first())
+                        .map(|r| r.name.clone())
+                })
+                .unwrap_or_else(|| "origin".to_string());
+            (remote, has_up)
+        }) else {
+            return;
+        };
+        let opts = PushOptions {
+            remote: Some(remote),
+            refspec: Some(branch),
+            set_upstream: !has_upstream,
+            force_with_lease: false,
+            force: false,
+            push_tags: false,
+        };
+        let ssh_remote = opts.remote.clone();
+        self.run_async_remote_git_op(
+            self.t("busy.pushing").to_string(),
+            self.t("toast.pushed").to_string(),
+            SshRemoteHint::push(ssh_remote),
+            move |r| r.push(&opts),
+            cx,
+        );
+    }
+
     pub fn push_default(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {

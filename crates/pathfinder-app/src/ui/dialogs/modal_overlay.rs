@@ -2,7 +2,7 @@ use crate::state::{ActiveModal, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseMoveEvent,
-    MouseUpEvent, ParentElement, StatefulInteractiveElement, Styled, deferred, div,
+    MouseUpEvent, ParentElement, StatefulInteractiveElement, Styled, Window, deferred, div,
     prelude::FluentBuilder as _, px,
 };
 use pathfinder_core::PathFinderPalette;
@@ -14,6 +14,7 @@ pub(super) fn wrap_modal(
     title: String,
     width: f32,
     body: AnyElement,
+    window: &Window,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
@@ -120,22 +121,36 @@ pub(super) fn wrap_modal(
                     .child(body),
             )
     } else {
+        let vp = window.viewport_size();
+        let eff_w = width.min((f32::from(vp.width) - 32.0).max(340.0));
+        let max_h = (f32::from(vp.height) - 32.0).clamp(300.0, 680.0);
         div()
             .id("modal-card")
             .debug_selector(|| "modal-card".to_string())
-            .w(px(width))
-            .max_h(px(640.0))
-            .rounded(px(6.0))
+            .w(px(eff_w))
+            .max_w_full()
+            .max_h(px(max_h))
+            .rounded(px(f32::from(p.panel_radius_px)))
             .bg(card_bg)
             .border_1()
             .border_color(border)
             .shadow_lg()
             .flex()
             .flex_col()
+            .overflow_hidden()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(|_, _, cx| cx.stop_propagation())
             .child(header)
-            .child(div().p(px(14.0)).child(body))
+            .child(
+                div()
+                    .w_full()
+                    .min_w(px(0.0))
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .overflow_hidden()
+                    .p(px(14.0))
+                    .child(body),
+            )
     };
 
     deferred(

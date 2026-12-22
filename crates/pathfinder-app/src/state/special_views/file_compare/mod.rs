@@ -2,8 +2,8 @@ mod actions;
 mod block_actions;
 mod commit;
 mod edit;
-mod inline;
-mod inline_keys;
+pub(super) mod inline;
+pub(super) mod inline_keys;
 mod nav;
 mod reload;
 

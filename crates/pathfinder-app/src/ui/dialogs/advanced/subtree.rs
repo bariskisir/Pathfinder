@@ -150,6 +150,30 @@ pub(super) fn render_subtree_manager(
                             );
                         }),
                     ))
+                    .child(secondary_btn(
+                        "subt-reset",
+                        t("subtree.reset_btn"),
+                        p,
+                        cx,
+                        Box::new(|a, _, cx| {
+                            let pfx = a.modal_input_1.read(cx).value().trim().to_string();
+                            let target_ref = a.modal_input_3.read(cx).value().trim().to_string();
+                            if pfx.is_empty() || target_ref.is_empty() {
+                                let msg = a.t("toast.fields_required").to_string();
+                                a.notify_toast(ToastKind::Warning, msg, cx);
+                                return;
+                            }
+                            let busy = a.t("busy.subtree_reset").to_string();
+                            let ok = a.t("toast.subtree_reset").to_string();
+                            a.modal = ActiveModal::None;
+                            a.run_async_git_op(
+                                busy,
+                                ok,
+                                move |repo| repo.subtree_reset(&pfx, &target_ref),
+                                cx,
+                            );
+                        }),
+                    ))
                     .child(primary_btn(
                         "subt-add",
                         t("subtree.add_btn"),

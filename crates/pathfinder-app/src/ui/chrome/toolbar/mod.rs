@@ -90,7 +90,7 @@ pub fn render_toolbar(
         .items_center()
         .justify_between()
         .px(px(6.0))
-        .bg(color_to_hsla(p.sidebar_bg))
+        .bg(color_to_hsla(p.title_bar_bg))
         .border_b_1()
         .border_color(colors.border)
         .child(left)

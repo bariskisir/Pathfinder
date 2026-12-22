@@ -24,6 +24,7 @@ mod tags;
 pub mod types;
 mod working_tree;
 
+pub use config_maint::ConfigOriginEntry;
 pub use discovery::{derive_repo_dir_name, scan_git_repositories, validate_clone_destination};
 pub use types::*;
 

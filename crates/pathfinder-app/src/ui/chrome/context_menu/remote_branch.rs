@@ -1,27 +1,32 @@
-use super::{CtxEntry, citem};
+use super::local_branch::{build_branch_web_link, ctx_mod_key};
+use super::{CtxEntry, citem_ext};
 use crate::state::{ActiveModal, LogRefScope, PathFinderApp, ToastKind};
-use pathfinder_git::MergeMode;
+use pathfinder_git::{MergeMode, ResetMode};
 
 pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> Vec<CtxEntry> {
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
+    let mk = ctx_mod_key();
 
-    let (r_co, r_mg, r_rb, r_new) = (name.clone(), name.clone(), name.clone(), name.clone());
-    let (r_cmp, r_flt, r_cpy, r_del) = (name.clone(), name.clone(), name.clone(), name.clone());
-    let (r_rst, r_push) = (name.clone(), name.clone());
+    let (r_co, r_mg, r_rb, r_pto) = (name.clone(), name.clone(), name.clone(), name.clone());
+    let (r_log, r_rst, r_rsta, r_del) = (name.clone(), name.clone(), name.clone(), name.clone());
+    let (r_lnk, r_cpy) = (name.clone(), name);
 
     vec![
-        CtxEntry::Header(name),
-        CtxEntry::Separator,
-        citem(
+        citem_ext(
             "rbr-co",
-            t("ctx.branch.checkout_tracking"),
+            t("ctx.common.checkout"),
+            format!("{mk}+G"),
+            true,
             false,
             Box::new(move |a, _, cx| a.checkout_remote_branch(&r_co, cx)),
         ),
-        citem(
+        CtxEntry::Separator,
+        citem_ext(
             "rbr-mg",
-            t("ctx.branch.merge_into_current"),
+            t("ctx.common.merge"),
+            format!("{mk}+M"),
+            true,
             false,
             Box::new(move |a, w, cx| {
                 a.open_modal_with_defaults(
@@ -37,9 +42,11 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
                 );
             }),
         ),
-        citem(
+        citem_ext(
             "rbr-rb",
-            t("ctx.branch.rebase_onto"),
+            t("ctx.common.rebase"),
+            format!("{mk}+D"),
+            true,
             false,
             Box::new(move |a, w, cx| {
                 a.open_modal_with_defaults(
@@ -55,42 +62,23 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
                 );
             }),
         ),
-        citem(
-            "rbr-new",
-            t("ctx.branch.create_from"),
+        CtxEntry::Separator,
+        citem_ext(
+            "rbr-push",
+            t("menu.remote.push"),
+            "Alt+Page Up",
             false,
-            Box::new(move |a, w, cx| {
-                a.open_modal_with_defaults(
-                    ActiveModal::CreateBranch,
-                    ("Branch", ""),
-                    ("Start", &r_new),
-                    ("", ""),
-                    w,
-                    cx,
-                );
-            }),
-        ),
-        citem(
-            "rbr-cmp",
-            t("ctx.branch.compare_head"),
             false,
-            Box::new(move |a, _, cx| a.run_compare_refs(r_cmp.clone(), "HEAD".into(), cx)),
+            Box::new(|_, _, _| {}),
         ),
-        citem(
-            "rbr-filter-log",
-            t("ctx.branch.filter_log"),
-            false,
-            Box::new(move |a, _, cx| {
-                a.set_perspective(pathfinder_core::Perspective::LogGraph, cx);
-                a.set_log_ref_scope(LogRefScope::SelectedRef(r_flt.clone()), cx);
-            }),
-        ),
-        citem(
+        citem_ext(
             "rbr-push-to",
-            t("menu.remote.push_to"),
+            t("ctx.remote.push_to"),
+            "Alt+Shift+Page Up",
+            true,
             false,
             Box::new(move |a, w, cx| {
-                let (rem, br) = r_push.split_once('/').unwrap_or(("origin", &r_push));
+                let (rem, br) = r_pto.split_once('/').unwrap_or(("origin", &r_pto));
                 a.open_modal_with_defaults(
                     ActiveModal::PushTo {
                         force_with_lease: false,
@@ -105,15 +93,30 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
                 );
             }),
         ),
-        citem(
+        CtxEntry::Separator,
+        citem_ext(
+            "rbr-filter-log",
+            t("ctx.common.log"),
+            format!("{mk}+L"),
+            true,
+            false,
+            Box::new(move |a, _, cx| {
+                a.set_perspective(pathfinder_core::Perspective::LogGraph, cx);
+                a.set_log_ref_scope(LogRefScope::SelectedRef(r_log.clone()), cx);
+            }),
+        ),
+        CtxEntry::Separator,
+        citem_ext(
             "rbr-rst",
             t("menu.local.reset"),
+            format!("{mk}+R"),
             true,
+            false,
             Box::new(move |a, w, cx| {
                 a.open_modal_with_defaults(
                     ActiveModal::ResetToRef {
                         target: r_rst.clone(),
-                        mode: pathfinder_git::ResetMode::Mixed,
+                        mode: ResetMode::Mixed,
                     },
                     ("Ref", &r_rst),
                     ("", ""),
@@ -123,21 +126,33 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
                 );
             }),
         ),
-        citem(
-            "rbr-copy-name",
-            t("ctx.branch.copy_name"),
+        citem_ext(
+            "rbr-rst-adv",
+            t("menu.local.reset_advanced"),
+            format!("{mk}+Shift+R"),
+            true,
             false,
-            Box::new(move |a, _, cx| {
-                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(r_cpy.clone()));
-                let msg = a.tf("toast.copied", &[("value", &r_cpy)]);
-                a.notify_toast(ToastKind::Info, msg, cx);
+            Box::new(move |a, w, cx| {
+                a.open_modal_with_defaults(
+                    ActiveModal::ResetToRef {
+                        target: r_rsta.clone(),
+                        mode: ResetMode::Hard,
+                    },
+                    ("Ref", &r_rsta),
+                    ("", ""),
+                    ("", ""),
+                    w,
+                    cx,
+                );
             }),
         ),
         CtxEntry::Separator,
-        citem(
+        citem_ext(
             "rbr-del",
-            t("ctx.branch.delete_remote"),
+            t("menu.branch.delete"),
+            "",
             true,
+            false,
             Box::new(move |a, _, cx| {
                 a.modal = ActiveModal::DeleteBranchConfirm {
                     name: r_del.clone(),
@@ -147,79 +162,40 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
                 cx.notify();
             }),
         ),
-    ]
-}
-
-pub(super) fn append_local_branch_tail(
-    out: &mut Vec<CtxEntry>,
-    app: &PathFinderApp,
-    name: String,
-    is_current: bool,
-) {
-    let cat = &app.catalog;
-    let t = |k: &str| cat.t(k).to_string();
-    let (b_push, b_tag, b_cmp, b_del) = (name.clone(), name.clone(), name.clone(), name);
-
-    out.extend([
-        citem(
-            "br-push",
-            t("menu.remote.push_to"),
-            false,
-            Box::new(move |a, w, cx| {
-                a.open_modal_with_defaults(
-                    ActiveModal::PushTo {
-                        force_with_lease: false,
-                        force: false,
-                        push_tags: false,
-                    },
-                    ("Remote", "origin"),
-                    ("Branch", &b_push),
-                    ("", ""),
-                    w,
-                    cx,
-                );
-            }),
-        ),
-        citem(
-            "br-tag",
-            t("menu.branch.tag"),
-            false,
-            Box::new(move |a, w, cx| {
-                a.open_modal_with_defaults(
-                    ActiveModal::CreateTag {
-                        target: Some(b_tag.clone()),
-                        annotated: true,
-                        gpg_sign: false,
-                    },
-                    ("Tag", ""),
-                    ("Message", ""),
-                    ("Target", &b_tag),
-                    w,
-                    cx,
-                );
-            }),
-        ),
-        citem(
-            "br-cmp",
-            t("ctx.branch.compare_head"),
-            false,
-            Box::new(move |a, _, cx| a.run_compare_refs(b_cmp.clone(), "HEAD".into(), cx)),
-        ),
-    ]);
-    if !is_current {
-        out.push(CtxEntry::Separator);
-        out.push(citem(
-            "br-del",
-            t("ctx.branch.delete"),
+        CtxEntry::Separator,
+        citem_ext(
+            "rbr-copy-link",
+            t("ctx.branch.copy_link"),
+            "",
             true,
+            false,
             Box::new(move |a, _, cx| {
-                a.modal = ActiveModal::DeleteBranchConfirm {
-                    name: b_del.clone(),
-                    is_remote: false,
-                    force: true,
-                };
-                cx.notify();
+                let link = build_branch_web_link(a, &r_lnk, true);
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(link.clone()));
+                let msg = a.tf("toast.copied", &[("value", &link)]);
+                a.notify_toast(ToastKind::Info, msg, cx);
             }),
-        ));
-    }
+        ),
+        citem_ext(
+            "rbr-copy-name",
+            t("ctx.common.copy"),
+            format!("{mk}+C"),
+            true,
+            false,
+            Box::new(move |a, _, cx| {
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(r_cpy.clone()));
+                let msg = a.tf("toast.copied", &[("value", &r_cpy)]);
+                a.notify_toast(ToastKind::Info, msg, cx);
+            }),
+        ),
+        CtxEntry::Separator,
+        citem_ext(
+            "rbr-tag-details",
+            t("ctx.branch.show_tag_details"),
+            "",
+            false,
+            false,
+            Box::new(|_, _, _| {}),
+        ),
+    ]
 }

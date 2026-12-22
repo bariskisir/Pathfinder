@@ -4,14 +4,17 @@ mod common;
 mod compare;
 pub(crate) mod conflict_solver;
 pub(crate) mod diff_gutter;
+pub(crate) mod editor_highlighter;
 pub(crate) mod file_compare;
 mod file_history;
 mod grep_search;
-mod index_editor;
+pub mod index_editor;
 mod interactive_rebase;
+mod investigate;
 mod log_graph;
 pub mod overview_ruler;
 mod reflog;
+mod review_board;
 pub(crate) mod split_diff;
 mod styled_code;
 mod workflow;
@@ -36,33 +39,38 @@ pub fn render_special_view(
     cx: &mut Context<PathFinderApp>,
 ) -> Option<gpui_kit::AnyElement> {
     let sync_conflict = app.conflict_manual_edit && !app.conflict_editor_synced;
-    let mut synced_editor_text: Option<(String, bool)> = None;
+    let mut synced_editor_text: Option<(String, String, bool)> = None;
     if let Some(tab) = app.active_tab_mut() {
         match &mut tab.special_view {
             ActiveSpecialView::FileCompare {
+                path,
                 right_content,
                 editing_right,
                 editor_synced,
                 ..
             } if *editing_right && !*editor_synced => {
                 *editor_synced = true;
-                synced_editor_text = Some((right_content.clone(), false));
+                synced_editor_text = Some((path.clone(), right_content.clone(), false));
             }
             ActiveSpecialView::ConflictSolver(doc) if sync_conflict => {
-                synced_editor_text = Some((doc.render_merged_result(), true));
+                synced_editor_text = Some((doc.path.clone(), doc.render_merged_result(), true));
             }
             _ => {}
         }
     }
-    if let Some((text, is_conflict)) = synced_editor_text {
+    if let Some((path, text, is_conflict)) = synced_editor_text {
         if is_conflict {
             app.conflict_editor_synced = true;
-            app.code_editor_input
-                .update(cx, |s, cx| s.set_value(text, window, cx));
+            app.code_editor_input.update(cx, |s, cx| {
+                s.set_highlighter(path, cx);
+                s.set_value(text, window, cx);
+            });
         } else {
             app.syncing_fc_editor = true;
-            app.code_editor_input
-                .update(cx, |s, cx| s.set_value(text, window, cx));
+            app.code_editor_input.update(cx, |s, cx| {
+                s.set_highlighter(path, cx);
+                s.set_value(text, window, cx);
+            });
             app.syncing_fc_editor = false;
             app.load_inline_line_at_x(0, None, 0.0, true, window, cx);
         }
@@ -111,10 +119,27 @@ pub fn render_special_view(
         ActiveSpecialView::IndexEditor {
             path,
             head,
-            index: _,
+            index,
             worktree,
+            doc,
+            current_change_idx,
+            overview_ruler,
         } => Some(
-            index_editor::render_index_editor(app, path, head, worktree, cx).into_any_element(),
+            index_editor::render_index_editor(
+                app,
+                index_editor::IndexEditorViewData {
+                    path,
+                    initial_index: index,
+                    head_raw: head.unwrap_or_default(),
+                    wt_raw: worktree.unwrap_or_default(),
+                    doc,
+                    current_change_idx,
+                    overview_ruler,
+                },
+                window,
+                cx,
+            )
+            .into_any_element(),
         ),
         ActiveSpecialView::Blame {
             path,
@@ -194,6 +219,41 @@ pub fn render_special_view(
         } => Some(
             compare::render_compare_view(app, base_ref, target_ref, diffs, selected_file_idx, cx)
                 .into_any_element(),
+        ),
+        ActiveSpecialView::Investigate {
+            query,
+            entries,
+            selected_idx,
+            error,
+        } => Some(
+            investigate::render_investigate_view(app, query, entries, selected_idx, error, cx)
+                .into_any_element(),
+        ),
+        ActiveSpecialView::ReviewBoard {
+            target,
+            state_filter,
+            pull_requests,
+            selected_number,
+            detail,
+            loading,
+            error,
+            creating_pr,
+        } => Some(
+            review_board::render_review_board_view(
+                app,
+                review_board::ReviewBoardViewArgs {
+                    target,
+                    state_filter,
+                    pull_requests,
+                    selected_number,
+                    detail: detail.map(|d| *d),
+                    loading,
+                    error,
+                    creating_pr,
+                },
+                cx,
+            )
+            .into_any_element(),
         ),
     }
 }

@@ -80,9 +80,11 @@ pub enum CloneStep {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CloneWizardState {
     pub step: CloneStep,
-    pub is_local_source: bool,
     pub url: String,
     pub branch: String,
+    pub branch_picker_open: bool,
+    pub probed_url: String,
+    pub probing_branches: bool,
     pub discovered_branches: Vec<String>,
     pub probe_status: Option<(bool, String)>,
     pub fetch_all_heads_and_tags: bool,
@@ -101,9 +103,11 @@ impl Default for CloneWizardState {
     fn default() -> Self {
         Self {
             step: CloneStep::Repository,
-            is_local_source: false,
             url: String::new(),
             branch: String::new(),
+            branch_picker_open: false,
+            probed_url: String::new(),
+            probing_branches: false,
             discovered_branches: Vec::new(),
             probe_status: None,
             fetch_all_heads_and_tags: true,

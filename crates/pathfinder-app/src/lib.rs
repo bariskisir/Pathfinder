@@ -7,6 +7,7 @@
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
 pub mod actions;
+pub mod assets;
 pub mod state;
 mod telemetry;
 pub mod theme_bridge;

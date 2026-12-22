@@ -274,6 +274,12 @@ pub(super) fn primary_shortcuts() -> Vec<KeyShortcut> {
         ),
         ks("local.fix_case", Local, "Fix Case-Change...", ""),
         ks(
+            "local.toggle_executable",
+            Local,
+            "Toggle Executable Bit",
+            "",
+        ),
+        ks(
             "local.resolve_ours",
             Local,
             "Resolve Take Ours",

@@ -136,5 +136,43 @@ pub(super) fn render(
                 cx.notify();
             }),
         ))
+        .child(pref_chk_row(
+            "pr-allow-modify-pushed",
+            t("prefs.allow_modify_pushed"),
+            app.settings.allow_modifying_pushed_commits,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.allow_modifying_pushed_commits =
+                    !a.settings.allow_modifying_pushed_commits;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
+        .child(pref_chk_row(
+            "pr-confirm-pick-revert",
+            t("prefs.confirm_pick_or_revert"),
+            app.settings.confirm_pick_or_revert,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.confirm_pick_or_revert = !a.settings.confirm_pick_or_revert;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
+        .child(pref_chk_row(
+            "pr-autofetch-inactive",
+            t("prefs.autofetch_inactive"),
+            app.settings.auto_fetch_inactive_repositories,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.auto_fetch_inactive_repositories =
+                    !a.settings.auto_fetch_inactive_repositories;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
         .into_any_element()
 }

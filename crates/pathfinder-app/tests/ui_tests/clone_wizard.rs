@@ -53,33 +53,23 @@ fn test_clone_wizard_three_steps_browse_validation_and_real_clone(cx: &mut TestA
     });
     cx.run_until_parked();
 
-    // 1. Open 3-step Clone Wizard -> verify Step 1 (Repository) and Local/Remote source toggle
+    // 1. Open 3-step Clone Wizard -> verify URL-only Step 1 (no provider picker, Browse always available)
     app_entity.update_in(cx, |app, window, cx| {
         app.open_clone_wizard(window, cx);
     });
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
     });
-    assert!(cx.debug_bounds("clone-src-remote").is_some());
-    assert!(cx.debug_bounds("clone-src-local").is_some());
-    assert!(cx.debug_bounds("clone-next-btn").is_some());
-
-    // Toggle Local repository -> Browse source button must render clickable bounds!
-    let local_btn = cx.debug_bounds("clone-src-local").unwrap();
-    cx.simulate_mouse_move(local_btn.center(), None, Default::default());
-    cx.simulate_click(local_btn.center(), Default::default());
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
     assert!(
         cx.debug_bounds("clone-browse-src").is_some(),
-        "Local repo source must show Browse button"
+        "Step 1 must always show inline folder Browse button"
     );
+    assert!(cx.debug_bounds("clone-src-remote").is_none());
+    assert!(cx.debug_bounds("clone-src-local").is_none());
+    assert!(cx.debug_bounds("clone-prov-0").is_none());
+    assert!(cx.debug_bounds("clone-next-btn").is_some());
 
-    // Switch back to Remote, enter bare repo URL, and probe remote branches live
-    let remote_btn = cx.debug_bounds("clone-src-remote").unwrap();
-    cx.simulate_mouse_move(remote_btn.center(), None, Default::default());
-    cx.simulate_click(remote_btn.center(), Default::default());
+    // Enter bare repo URL and probe remote branches live
     app_entity.update_in(cx, |app, window, cx| {
         app.modal_input_1
             .update(cx, |s, cx| s.set_value(bare_url.clone(), window, cx));
@@ -96,7 +86,7 @@ fn test_clone_wizard_three_steps_browse_validation_and_real_clone(cx: &mut TestA
         }
     });
 
-    // 2. Click REAL Next > button -> Step 2 (Selection) -> toggle options
+    // 2. Click REAL Next > button -> Step 2 (Selection) -> toggle options & pick branch from dropdown
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
     });
@@ -110,6 +100,47 @@ fn test_clone_wizard_three_steps_browse_validation_and_real_clone(cx: &mut TestA
     assert!(cx.debug_bounds("clone-opt-submodules").is_some());
     assert!(cx.debug_bounds("clone-opt-shallow").is_some());
     assert!(cx.debug_bounds("clone-opt-partial").is_some());
+    assert!(cx.debug_bounds("clone-branch-picker-btn").is_some());
+    assert!(cx.debug_bounds("clone-branch-refresh-btn").is_some());
+
+    let picker_btn = cx.debug_bounds("clone-branch-picker-btn").unwrap();
+    cx.simulate_mouse_move(picker_btn.center(), None, Default::default());
+    cx.simulate_click(picker_btn.center(), Default::default());
+    cx.update(|window, cx| {
+        window.draw(cx).clear(cx);
+    });
+    assert!(cx.debug_bounds("clone-branch-dropdown-list").is_some());
+    assert!(cx.debug_bounds("clone-branch-opt-default").is_some());
+
+    let release_opt_idx = app_entity.read_with(cx, |app, _| {
+        let ActiveModal::CloneRepo(st) = &app.modal else {
+            panic!("expected CloneRepo wizard");
+        };
+        st.discovered_branches
+            .iter()
+            .position(|b| b == "release-1")
+            .expect("release-1 must be listed in discovered_branches")
+    });
+    let release_opt_id = match release_opt_idx {
+        0 => "clone-branch-opt-0",
+        1 => "clone-branch-opt-1",
+        other => panic!("unexpected branch index `{other}`"),
+    };
+    let release_bounds = cx
+        .debug_bounds(release_opt_id)
+        .unwrap_or_else(|| panic!("expected `{release_opt_id}` in dropdown"));
+    cx.simulate_mouse_move(release_bounds.center(), None, Default::default());
+    cx.simulate_click(release_bounds.center(), Default::default());
+    cx.update(|window, cx| {
+        window.draw(cx).clear(cx);
+    });
+    app_entity.read_with(cx, |app, _| {
+        let ActiveModal::CloneRepo(st) = &app.modal else {
+            panic!("expected CloneRepo wizard");
+        };
+        assert_eq!(st.branch, "release-1");
+        assert!(!st.branch_picker_open);
+    });
 
     // 3. Click REAL Next > button -> Step 3 (Local Directory)
     let next2 = cx.debug_bounds("clone-next-btn").unwrap();

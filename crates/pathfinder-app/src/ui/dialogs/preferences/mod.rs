@@ -25,13 +25,14 @@ use crate::ui::widgets::{primary_btn, secondary_btn};
 use gpui_kit::component::scroll::Scrollbar;
 use gpui_kit::{
     Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use pathfinder_core::PathFinderPalette;
 
 pub fn render(
     app: &mut PathFinderApp,
     active_tab: PrefsTab,
+    window: &Window,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
@@ -66,10 +67,12 @@ pub fn render(
     };
 
     let scroll_handle = app.prefs_scroll_handle.clone();
+    let prefs_h = (f32::from(window.viewport_size().height) - 120.0).clamp(280.0, 540.0);
 
     div()
         .w_full()
-        .h(px(520.0))
+        .min_w_0()
+        .h(px(prefs_h))
         .flex()
         .flex_col()
         .gap(px(10.0))
@@ -86,6 +89,7 @@ pub fn render(
                         .flex_1()
                         .min_w_0()
                         .h_full()
+                        .overflow_hidden()
                         .flex()
                         .flex_col()
                         .gap(px(8.0))

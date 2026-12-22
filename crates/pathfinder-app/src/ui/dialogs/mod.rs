@@ -12,8 +12,10 @@ mod modal_overlay;
 mod preferences;
 mod quick_find;
 mod repository;
+mod review_configure;
 mod ssh_host_dialog;
 mod toolbar_config;
+mod tools_dialogs;
 mod updater;
 pub(crate) mod user_git_config;
 mod workflow;
@@ -37,7 +39,7 @@ pub(crate) fn render_detached_inspector_body(
 /// Renders the active modal dialog by dispatching to its dedicated domain module.
 pub fn render_active_modal(
     app: &mut PathFinderApp,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) -> Option<impl IntoElement + use<>> {
     if app.modal == ActiveModal::None
@@ -55,7 +57,7 @@ pub fn render_active_modal(
         ActiveModal::Preferences(tab) => (
             app.t("prefs.title").to_string(),
             880.0,
-            preferences::render(app, tab, &p, cx).into_any_element(),
+            preferences::render(app, tab, window, &p, cx).into_any_element(),
         ),
         ActiveModal::UpdaterDialog => {
             let repo_slug = format!(
@@ -92,10 +94,12 @@ pub fn render_active_modal(
         | ActiveModal::RenameRepo { .. }
         | ActiveModal::RepoGroupsManager
         | ActiveModal::ManageRemotes { .. }
+        | ActiveModal::RenameRemote { .. }
         | ActiveModal::PushTo { .. }
         | ActiveModal::RepoSettings { .. }
         | ActiveModal::CommitMessageHistory
         | ActiveModal::SetShallowDepth
+        | ActiveModal::FetchMore { .. }
         | ActiveModal::FixCaseChange { .. } => repository::render(app, modal_kind, &p, cx),
 
         ActiveModal::CreateBranch
@@ -104,6 +108,7 @@ pub fn render_active_modal(
         | ActiveModal::SetUpstream { .. }
         | ActiveModal::MergeBranch { .. }
         | ActiveModal::RebaseBranch { .. }
+        | ActiveModal::RebaseToHead { .. }
         | ActiveModal::ResetToRef { .. }
         | ActiveModal::CreateTag { .. }
         | ActiveModal::GitFlowConfig
@@ -130,6 +135,7 @@ pub fn render_active_modal(
 
         ActiveModal::EditCommitMessage { .. }
         | ActiveModal::EditCommitAuthor { .. }
+        | ActiveModal::ModifyOrSplitCommit { .. }
         | ActiveModal::SquashCommits { .. }
         | ActiveModal::PushUpToCommit { .. }
         | ActiveModal::RenameFile { .. }
@@ -175,7 +181,23 @@ pub fn render_active_modal(
         ActiveModal::DiagnosticsDialog | ActiveModal::AboutDialog => {
             info::render(app, modal_kind, &p, cx)
         }
+        ActiveModal::ToolOutput { title, content } => {
+            tools_dialogs::render_tool_output(app, title, content, &p, cx)
+        }
+        ActiveModal::GarbageCollection {
+            aggressive,
+            prune_now,
+        } => tools_dialogs::render_garbage_collection(app, aggressive, prune_now, &p, cx),
+        ActiveModal::ReviewConfigure {
+            provider,
+            host,
+            has_saved_token,
+        } => {
+            review_configure::render_review_configure(app, provider, host, has_saved_token, &p, cx)
+        }
     };
 
-    Some(modal_overlay::wrap_modal(app, title, width, body, &p, cx))
+    Some(modal_overlay::wrap_modal(
+        app, title, width, body, window, &p, cx,
+    ))
 }

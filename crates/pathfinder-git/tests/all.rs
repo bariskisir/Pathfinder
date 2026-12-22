@@ -13,8 +13,12 @@ mod advanced_git_tests;
 mod force_push;
 #[path = "git_engine_tests/mod.rs"]
 mod git_engine_tests;
+#[path = "hosting/mod.rs"]
+mod hosting;
 #[path = "live_remote_tests/mod.rs"]
 mod live_remote_tests;
+#[path = "runner/mod.rs"]
+mod runner;
 
 pub(crate) use live_remote_tests::live_remote_url;
 pub(crate) use live_remote_tests::unique_suffix;

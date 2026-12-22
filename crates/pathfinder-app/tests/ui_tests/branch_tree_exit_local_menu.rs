@@ -70,13 +70,21 @@ fn test_branch_tree_exit_confirm_local_menu_and_inspector_cleanup(cx: &mut TestA
         vcx.debug_bounds("br-folder-local-hotfix").is_none(),
         "hotfix/ must NOT become a folder when only 1 branch starts with `hotfix/`"
     );
-    // Collapse `feature/` folder on click -> children hide cleanly; click again to re-expand.
+    // Nested `feature/` folder starts collapsed; first click expands it, second collapses it.
+    app.read_with(vcx, |a, _| {
+        assert!(
+            !a.active_tab()
+                .unwrap()
+                .branches_expanded_folders
+                .contains("local:feature")
+        );
+    });
     click_sel(vcx, "br-folder-local-feature");
     app.read_with(vcx, |a, _| {
         assert!(
             a.active_tab()
                 .unwrap()
-                .branches_collapsed_folders
+                .branches_expanded_folders
                 .contains("local:feature")
         );
     });
@@ -85,7 +93,7 @@ fn test_branch_tree_exit_confirm_local_menu_and_inspector_cleanup(cx: &mut TestA
         assert!(
             !a.active_tab()
                 .unwrap()
-                .branches_collapsed_folders
+                .branches_expanded_folders
                 .contains("local:feature")
         );
     });

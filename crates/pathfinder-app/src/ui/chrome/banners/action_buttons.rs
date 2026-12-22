@@ -18,6 +18,7 @@ pub(super) fn render_operation_actions(
     let good_lbl = app.t("banner.bisect_good").to_string();
     let bad_lbl = app.t("banner.bisect_bad").to_string();
     let continue_lbl = app.t("banner.continue").to_string();
+    let step_lbl = app.t("banner.step").to_string();
     let skip_lbl = app.t("banner.skip").to_string();
     let abort_lbl = if is_bisect {
         app.t("banner.reset_bisect").to_string()
@@ -99,6 +100,18 @@ pub(super) fn render_operation_actions(
             )
             .when(is_rebase, |el| {
                 el.child(
+                    div()
+                        .id("banner-step")
+                        .px(px(8.0))
+                        .py(px(2.0))
+                        .rounded(px(3.0))
+                        .bg(color_to_hsla(p.editor_bg))
+                        .text_color(color_to_hsla(p.editor_fg))
+                        .cursor_pointer()
+                        .on_click(cx.listener(|this, _, _, cx| this.rebase_step_async(cx)))
+                        .child(step_lbl),
+                )
+                .child(
                     div()
                         .id("banner-skip")
                         .px(px(8.0))

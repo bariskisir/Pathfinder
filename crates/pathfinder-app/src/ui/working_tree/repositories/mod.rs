@@ -39,15 +39,24 @@ pub fn render_repositories_pane(
         .iter()
         .map(|t| t.repo.root().to_path_buf())
         .collect();
-    let active_branch_map: Vec<(PathBuf, String, usize)> = app
+    let active_branch_map: Vec<(PathBuf, String, usize, usize, usize, Option<String>)> = app
         .tabs
         .iter()
         .map(|t| {
             let (s, u, un, c) = t.status_counts;
+            let remote_url = t
+                .remotes
+                .iter()
+                .find(|r| r.name == "origin")
+                .or_else(|| t.remotes.first())
+                .map(|r| r.fetch_url.clone());
             (
                 t.repo.root().to_path_buf(),
                 t.status.branch.display_name(),
                 s + u + un + c,
+                t.status.branch.ahead,
+                t.status.branch.behind,
+                remote_url,
             )
         })
         .collect();
@@ -85,6 +94,9 @@ pub fn render_repositories_pane(
     let mut rows: Vec<gpui_kit::AnyElement> = Vec::new();
     let mut dir_row_id = 0usize;
 
+    let closed_remote_urls = &app.repo_remote_urls;
+    let show_repo_path = app.settings.show_repository_path;
+
     let push_repo_and_dirs = |rows: &mut Vec<gpui_kit::AnyElement>,
                               idx: usize,
                               indent_px: f32,
@@ -98,10 +110,18 @@ pub fn render_repositories_pane(
         } else {
             selected_repo.as_deref() == Some(repo.path.as_path())
         };
-        let branch_badge = active_branch_map
+        let meta_entry = active_branch_map
             .iter()
-            .find(|(r, _, _)| r == &repo.path)
-            .map(|(_, br, dirty)| (br.clone(), *dirty));
+            .find(|(r, _, _, _, _, _)| r == &repo.path);
+        let remote_url = meta_entry
+            .and_then(|(_, _, _, _, _, url)| url.clone())
+            .or_else(|| closed_remote_urls.get(&repo.path).and_then(Clone::clone));
+        let meta = meta_entry.map(|(_, br, dirty, ahead, behind, _)| repo_row::RepoRowMeta {
+            branch: br.clone(),
+            dirty: *dirty,
+            ahead: *ahead,
+            behind: *behind,
+        });
 
         rows.push(
             render_repo_row(
@@ -112,7 +132,9 @@ pub fn render_repositories_pane(
                 is_open,
                 is_selected,
                 active_dirs_expanded,
-                branch_badge,
+                show_repo_path,
+                remote_url,
+                meta,
                 &p,
                 cx,
             )

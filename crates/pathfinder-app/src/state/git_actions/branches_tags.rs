@@ -1,4 +1,4 @@
-use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint};
+use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint, ToastKind};
 use gpui_kit::Context;
 
 impl PathFinderApp {
@@ -126,6 +126,113 @@ impl PathFinderApp {
         let busy = self.tf("busy.reverting", &[("hash", &short)]);
         let ok = self.tf("toast.reverted", &[("hash", &short)]);
         self.run_async_git_op(busy, ok, move |repo| repo.revert_commit(&h, no_commit), cx);
+    }
+
+    /// Opens `RevertOptions` and populates parent SHAs async when reverting a merge commit.
+    pub fn open_revert_commit_modal(
+        &mut self,
+        hash: String,
+        subject: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_menu = None;
+        self.context_menu = None;
+        let hash_match = hash.clone();
+        self.modal = crate::state::ActiveModal::RevertOptions {
+            hash: hash.clone(),
+            subject,
+            no_commit: false,
+            mainline: 1,
+            parent_hashes: Vec::new(),
+        };
+        cx.notify();
+
+        let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
+            return;
+        };
+        cx.spawn(
+            async move |this: gpui_kit::WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
+                let parents = cx
+                    .background_executor()
+                    .spawn(async move { repo.commit_parent_hashes(&hash).unwrap_or_default() })
+                    .await;
+                if parents.len() >= 2 {
+                    let _ = this.update(cx, |app, cx| {
+                        if let crate::state::ActiveModal::RevertOptions {
+                            hash: cur,
+                            parent_hashes,
+                            ..
+                        } = &mut app.modal
+                            && *cur == hash_match
+                        {
+                            *parent_hashes = parents;
+                            cx.notify();
+                        }
+                    });
+                }
+            },
+        )
+        .detach();
+    }
+
+    /// Reverts a merge commit with explicit 1-based `-m` mainline parent selection.
+    pub fn revert_commit_with_mainline_async(
+        &mut self,
+        hash: &str,
+        mainline: u32,
+        no_commit: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let h = hash.to_string();
+        let short = pathfinder_core::truncate_chars(&h, 7).to_string();
+        let busy = self.tf("busy.reverting", &[("hash", &short)]);
+        let ok = self.tf("toast.reverted", &[("hash", &short)]);
+        self.run_async_git_op(
+            busy,
+            ok,
+            move |repo| repo.revert_commit_with_mainline(&h, mainline, no_commit),
+            cx,
+        );
+    }
+
+    /// Rebases `branch` onto current `HEAD` (`git rebase HEAD <branch>`).
+    pub fn rebase_branch_onto_head_async(
+        &mut self,
+        branch: String,
+        autostash: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if branch.trim().is_empty() {
+            let msg = self.t("toast.select_branch_first").to_string();
+            self.notify_toast(ToastKind::Warning, msg, cx);
+            return;
+        }
+        self.modal = crate::state::ActiveModal::None;
+        let busy = self.tf("busy.rebasing_to_head", &[("branch", &branch)]);
+        let ok = self.tf("toast.rebased_to_head", &[("branch", &branch)]);
+        self.run_async_git_op(
+            busy,
+            ok,
+            move |repo| repo.rebase_branch_onto_head(&branch, autostash),
+            cx,
+        );
+    }
+
+    /// Resumes an active merge-backend rebase and pauses after the next queued commit.
+    pub fn rebase_step_async(&mut self, cx: &mut Context<Self>) {
+        self.open_menu = None;
+        let busy = self.t("busy.rebase_step").to_string();
+        let paused_msg = self.t("toast.rebase_step_paused").to_string();
+        let finished_msg = self.t("toast.rebase_continued").to_string();
+        self.run_async_git_op_message(
+            busy,
+            ToastKind::Info,
+            move |repo| {
+                let paused = repo.rebase_step()?;
+                Ok(if paused { paused_msg } else { finished_msg })
+            },
+            cx,
+        );
     }
 
     /// Cherry-picks multiple selected commits in chronological (oldest-first) order.

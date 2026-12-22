@@ -6,10 +6,10 @@ use super::{
     BRANCH_ROW_HEIGHT, BranchListRow, BranchSectionKind, FILE_ROW_HEIGHT, FilteredBranchesResult,
     RepoTabState,
 };
-use crate::state::types::FileSortColumn;
+use crate::state::types::{FileSortColumn, FilesStatusFilter};
 use gpui_kit::{Pixels, Size, px, size};
-use pathfinder_core::{Catalog, FileFilterSettings, FilenameMatchMode};
-use pathfinder_git::{FileStatusEntry, filter_files};
+use pathfinder_core::{Catalog, ChangesScope, FileFilterSettings, FilenameMatchMode};
+use pathfinder_git::{FileChangeKind, FileStatusEntry, filter_files};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -70,10 +70,36 @@ impl RepoTabState {
         use_regex: bool,
         match_mode: FilenameMatchMode,
     ) -> (Rc<Vec<FileStatusEntry>>, Rc<Vec<Size<Pixels>>>) {
+        self.get_filtered_files_scoped(
+            filters,
+            ChangesScope::AllChanges,
+            false,
+            FilesStatusFilter::All,
+            search,
+            use_regex,
+            match_mode,
+        )
+    }
+
+    /// Scoped + status-filtered variant used by the upgraded Working Tree Files pane.
+    #[allow(clippy::too_many_arguments)]
+    pub fn get_filtered_files_scoped(
+        &mut self,
+        filters: &FileFilterSettings,
+        changes_scope: ChangesScope,
+        group_directories: bool,
+        status_filter: FilesStatusFilter,
+        search: &str,
+        use_regex: bool,
+        match_mode: FilenameMatchMode,
+    ) -> (Rc<Vec<FileStatusEntry>>, Rc<Vec<Size<Pixels>>>) {
         let key = FilteredFilesCacheKey {
             status_revision: self.status_revision,
             selected_dir: self.selected_dir.clone(),
             filters: filters.clone(),
+            changes_scope,
+            group_directories,
+            status_filter,
             search: search.to_string(),
             use_regex,
             match_mode,
@@ -88,7 +114,7 @@ impl RepoTabState {
         }
 
         // Apply structural status/directory filters via pathfinder-git, then apply
-        // regex / case-mode query matching locally.
+        // scope, status-pill, and regex / case-mode query matching locally.
         let trimmed = search.trim();
         let compiled_re = if use_regex && !trimmed.is_empty() {
             let case_insensitive = match match_mode {
@@ -111,6 +137,26 @@ impl RepoTabState {
             "",
         )
         .into_iter()
+        .filter(|e| match changes_scope {
+            ChangesScope::AllChanges => true,
+            ChangesScope::WorkingTreeOnly => e.is_unstaged() || e.is_untracked() || e.is_conflict,
+            ChangesScope::StagedOnly => e.is_staged() || e.is_conflict,
+        })
+        .filter(|e| match status_filter {
+            FilesStatusFilter::All => true,
+            FilesStatusFilter::Modified => matches!(
+                e.primary_change_kind(),
+                FileChangeKind::Modified | FileChangeKind::TypeChanged | FileChangeKind::Renamed
+            ),
+            FilesStatusFilter::Added => matches!(
+                e.primary_change_kind(),
+                FileChangeKind::Added | FileChangeKind::Untracked | FileChangeKind::Copied
+            ),
+            FilesStatusFilter::Deleted => {
+                matches!(e.primary_change_kind(), FileChangeKind::Deleted)
+            }
+            FilesStatusFilter::Conflicted => e.is_conflict,
+        })
         .filter(|e| matches_file_query(e, trimmed, use_regex, match_mode, compiled_re.as_ref()))
         .cloned()
         .collect();
@@ -135,7 +181,14 @@ impl RepoTabState {
             } else {
                 std::cmp::Ordering::Equal
             };
-            group_ord.then_with(|| {
+            let dir_ord = if group_directories {
+                a.relative_dir()
+                    .to_lowercase()
+                    .cmp(&b.relative_dir().to_lowercase())
+            } else {
+                std::cmp::Ordering::Equal
+            };
+            group_ord.then(dir_ord).then_with(|| {
                 let ord = match sort_col {
                     FileSortColumn::Name => a
                         .file_name()
@@ -178,8 +231,8 @@ impl RepoTabState {
                 self.branches_local_expanded = !self.branches_local_expanded;
             }
             BranchSectionKind::Remote(name) => {
-                if !self.branches_collapsed_remotes.remove(name) {
-                    self.branches_collapsed_remotes.insert(name.clone());
+                if !self.branches_expanded_remotes.remove(name) {
+                    self.branches_expanded_remotes.insert(name.clone());
                 }
             }
             BranchSectionKind::Tags => {
@@ -191,8 +244,8 @@ impl RepoTabState {
 
     /// Toggles expand/collapse state for a slash-grouped branch/tag folder node.
     pub fn toggle_branch_folder(&mut self, key: &str) {
-        if !self.branches_collapsed_folders.remove(key) {
-            self.branches_collapsed_folders.insert(key.to_string());
+        if !self.branches_expanded_folders.remove(key) {
+            self.branches_expanded_folders.insert(key.to_string());
         }
         self.filtered_branches_cache = None;
     }
@@ -206,20 +259,20 @@ impl RepoTabState {
         include_head: bool,
         cat: &Catalog,
     ) -> FilteredBranchesResult {
-        let mut collapsed_remotes: Vec<String> =
-            self.branches_collapsed_remotes.iter().cloned().collect();
-        collapsed_remotes.sort();
-        let mut collapsed_folders: Vec<String> =
-            self.branches_collapsed_folders.iter().cloned().collect();
-        collapsed_folders.sort();
+        let mut expanded_remotes: Vec<String> =
+            self.branches_expanded_remotes.iter().cloned().collect();
+        expanded_remotes.sort();
+        let mut expanded_folders: Vec<String> =
+            self.branches_expanded_folders.iter().cloned().collect();
+        expanded_folders.sort();
 
         let key = FilteredBranchesCacheKey {
             branches_revision: self.branches_revision,
             include_head,
             local_expanded: self.branches_local_expanded,
             tags_expanded: self.branches_tags_expanded,
-            collapsed_remotes,
-            collapsed_folders,
+            expanded_remotes,
+            expanded_folders,
             filter: filter_lower.to_string(),
             locale_code: cat.active_code().to_string(),
         };
@@ -308,7 +361,7 @@ impl RepoTabState {
             append_slash_tree_rows(
                 "local",
                 local_items,
-                &self.branches_collapsed_folders,
+                &self.branches_expanded_folders,
                 force_expand,
                 &mut rows,
                 &|leaves| {
@@ -338,7 +391,7 @@ impl RepoTabState {
             if rbranches.is_empty() && !filter_lower.is_empty() {
                 continue;
             }
-            let r_expanded = !self.branches_collapsed_remotes.contains(&rname) || force_expand;
+            let r_expanded = self.branches_expanded_remotes.contains(&rname) || force_expand;
             let url = self
                 .remotes
                 .iter()
@@ -358,7 +411,7 @@ impl RepoTabState {
                 append_slash_tree_rows(
                     &section_key,
                     rbranches,
-                    &self.branches_collapsed_folders,
+                    &self.branches_expanded_folders,
                     force_expand,
                     &mut rows,
                     &|leaves| {
@@ -389,7 +442,7 @@ impl RepoTabState {
             append_slash_tree_rows(
                 "tags",
                 tag_items,
-                &self.branches_collapsed_folders,
+                &self.branches_expanded_folders,
                 force_expand,
                 &mut rows,
                 &|leaves| {

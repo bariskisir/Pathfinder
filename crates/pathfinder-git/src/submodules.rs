@@ -139,4 +139,149 @@ impl GitRepository {
         ))?;
         Ok(())
     }
+
+    fn resolve_submodule_config_name(&self, path: &str) -> GitResult<String> {
+        let trimmed = path.trim().trim_end_matches('/');
+        if trimmed.is_empty() {
+            return Err(crate::error::GitError::InvalidInput(
+                "submodule path cannot be empty".to_string(),
+            ));
+        }
+        let gitmodules = self.root().join(".gitmodules");
+        if gitmodules.exists()
+            && let Ok(out) = self.runner().run_raw(
+                &GitCommandSpec::new(
+                    self.root(),
+                    [
+                        "--no-optional-locks",
+                        "config",
+                        "-f",
+                        ".gitmodules",
+                        "--get-regexp",
+                        r"^submodule\..*\.path$",
+                    ],
+                )
+                .silent(),
+            )
+            && out.success
+        {
+            for line in out.stdout_lossy().lines() {
+                if let Some((key, val)) = line.split_once(char::is_whitespace)
+                    && val.trim() == trimmed
+                    && let Some(inner) = key.strip_prefix("submodule.")
+                    && let Some(name) = inner.strip_suffix(".path")
+                {
+                    return Ok(name.to_string());
+                }
+            }
+        }
+        Ok(trimmed.to_string())
+    }
+
+    /// Marks a submodule as active or inactive in local `.git/config`.
+    pub fn set_submodule_active(&self, path: &str, active: bool) -> GitResult<()> {
+        let name = self.resolve_submodule_config_name(path)?;
+        let key = format!("submodule.{name}.active");
+        let val = if active { "true" } else { "false" };
+        self.runner().run(&GitCommandSpec::new(
+            self.root(),
+            ["config", "--local", "--bool", &key, val],
+        ))?;
+        Ok(())
+    }
+
+    /// Deinitializes a submodule and unregisters its local `.git/config` entry.
+    pub fn unregister_submodule(&self, path: &str) -> GitResult<()> {
+        let trimmed = path.trim().trim_end_matches('/');
+        if trimmed.is_empty() {
+            return Err(crate::error::GitError::InvalidInput(
+                "submodule path cannot be empty".to_string(),
+            ));
+        }
+        let name = self.resolve_submodule_config_name(trimmed)?;
+        self.runner().run(&GitCommandSpec::new(
+            self.root(),
+            ["submodule", "deinit", "-f", "--", trimmed],
+        ))?;
+        let section = format!("submodule.{name}");
+        let _ = self.runner().run_raw(&GitCommandSpec::new(
+            self.root(),
+            ["config", "--local", "--remove-section", &section],
+        ));
+        Ok(())
+    }
+
+    /// Summarizes gitlink / submodule pointer changes in the working tree (`git diff --submodule=short`).
+    pub fn list_submodule_changes(
+        &self,
+        path: Option<&str>,
+    ) -> GitResult<Vec<SubmoduleChangeEntry>> {
+        let mut args = vec![
+            "--no-optional-locks".to_string(),
+            "diff".to_string(),
+            "--submodule=short".to_string(),
+        ];
+        if let Some(p) = path
+            && !p.trim().is_empty()
+        {
+            args.push("--".to_string());
+            args.push(p.trim().to_string());
+        }
+        let out = self
+            .runner()
+            .run(&GitCommandSpec::new(self.root(), args).silent())?;
+        Ok(parse_submodule_changes(&out.stdout_lossy()))
+    }
+}
+
+/// Summary of an uncommitted or modified submodule pointer update.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SubmoduleChangeEntry {
+    pub path: String,
+    pub old_oid: Option<String>,
+    pub new_oid: Option<String>,
+    pub commits_summary: String,
+}
+
+fn parse_submodule_changes(raw: &str) -> Vec<SubmoduleChangeEntry> {
+    let mut entries = Vec::new();
+    let mut current: Option<SubmoduleChangeEntry> = None;
+    for line in raw.lines() {
+        if let Some(rest) = line.strip_prefix("Submodule ") {
+            if let Some(prev) = current.take() {
+                entries.push(prev);
+            }
+            let (head, summary) = rest.split_once(':').unwrap_or((rest, ""));
+            let mut tokens = head.split_whitespace();
+            let path = tokens.next().unwrap_or_default().to_string();
+            let range = tokens.next().unwrap_or_default();
+            let (old_oid, new_oid) = if let Some((old_part, new_part)) = range.split_once("..") {
+                (
+                    (!old_part.is_empty()).then(|| old_part.to_string()),
+                    (!new_part.is_empty()).then(|| new_part.to_string()),
+                )
+            } else {
+                (None, None)
+            };
+            if !path.is_empty() {
+                current = Some(SubmoduleChangeEntry {
+                    path,
+                    old_oid,
+                    new_oid,
+                    commits_summary: summary.trim().to_string(),
+                });
+            }
+        } else if let Some(entry) = current.as_mut()
+            && (line.starts_with("  >") || line.starts_with("  <"))
+        {
+            if !entry.commits_summary.is_empty() {
+                entry.commits_summary.push('\n');
+            }
+            entry.commits_summary.push_str(line.trim());
+        }
+    }
+    if let Some(prev) = current.take() {
+        entries.push(prev);
+    }
+    entries
 }

@@ -1,9 +1,9 @@
 use crate::state::{ActiveModal, FocusedPane, PathFinderApp, ToastKind, ToastMessage, TopMenu};
 use crate::theme_bridge::{
-    apply_appearance_preferences, apply_theme_preference, apply_theme_with_system_hint,
+    apply_font_and_appearance_preferences, apply_theme_preference, apply_theme_with_system_hint,
 };
 use gpui_kit::{Context, Window};
-use pathfinder_core::{Perspective, ThemePreference};
+use pathfinder_core::{Perspective, ThemePreference, UiFontFamily};
 
 impl PathFinderApp {
     /// Returns `true` when `text` contains multiple lines or is wider than the
@@ -81,6 +81,8 @@ impl PathFinderApp {
         self.open_menu = menu;
         if menu.is_some() {
             self.open_toolbar_dropdown = None;
+            self.files_view_menu_open = false;
+            self.journal_view_menu_open = false;
             self.changes_menu_open = false;
             self.changes_lang_picker_open = false;
             self.context_menu = None;
@@ -98,6 +100,8 @@ impl PathFinderApp {
         if dd.is_some() {
             self.open_menu = None;
             self.open_submenu = None;
+            self.files_view_menu_open = false;
+            self.journal_view_menu_open = false;
             self.changes_menu_open = false;
             self.changes_lang_picker_open = false;
             self.context_menu = None;
@@ -112,6 +116,8 @@ impl PathFinderApp {
             self.open_menu = None;
             self.open_submenu = None;
             self.open_toolbar_dropdown = None;
+            self.files_view_menu_open = false;
+            self.journal_view_menu_open = false;
             self.changes_lang_picker_open = false;
             self.context_menu = None;
             self.context_menu_scroll_offset = 0;
@@ -128,12 +134,19 @@ impl PathFinderApp {
         self.settings.theme = pref;
         self.palette = apply_theme_preference(pref, window, cx);
         let scale = self.settings.ui_scale_factor();
-        apply_appearance_preferences(
+        apply_font_and_appearance_preferences(
+            self.settings.ui_font_family,
             self.settings.ui_font_size * scale,
             self.settings.mono_font_size * scale,
             self.settings.scrollbar_always_visible,
             cx,
         );
+        self.code_editor_input.update(cx, |s, cx| {
+            let lang = s.language_name();
+            if !lang.is_empty() {
+                s.set_highlighter(lang, cx);
+            }
+        });
         self.persist_settings();
         cx.notify();
     }
@@ -148,14 +161,27 @@ impl PathFinderApp {
         self.settings.theme = pref;
         self.palette = apply_theme_with_system_hint(pref, system_is_dark, window, cx);
         let scale = self.settings.ui_scale_factor();
-        apply_appearance_preferences(
+        apply_font_and_appearance_preferences(
+            self.settings.ui_font_family,
             self.settings.ui_font_size * scale,
             self.settings.mono_font_size * scale,
             self.settings.scrollbar_always_visible,
             cx,
         );
+        self.code_editor_input.update(cx, |s, cx| {
+            let lang = s.language_name();
+            if !lang.is_empty() {
+                s.set_highlighter(lang, cx);
+            }
+        });
         self.persist_settings();
         cx.notify();
+    }
+
+    /// Switches the bundled UI font family live and saves.
+    pub fn set_ui_font_family(&mut self, family: UiFontFamily, cx: &mut Context<Self>) {
+        self.settings.ui_font_family = family;
+        self.apply_appearance_prefs(cx);
     }
 
     /// Sets UI zoom (`75%..=300%`, 5% steps), syncs the slider & window rem size live, and saves.

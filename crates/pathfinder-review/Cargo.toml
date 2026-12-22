@@ -1,0 +1,27 @@
+[package]
+name = "pathfinder-review"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "GitHub and GitLab pull/merge request review client for Pathfinder"
+
+[lib]
+name = "pathfinder_review"
+path = "src/lib.rs"
+doctest = false
+
+[dependencies]
+pathfinder-core = { workspace = true }
+pathfinder-git = { workspace = true }
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+ureq = { workspace = true, features = ["json", "rustls"] }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }
+
+[lints]
+workspace = true

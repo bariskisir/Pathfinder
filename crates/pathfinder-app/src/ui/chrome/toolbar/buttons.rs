@@ -2,6 +2,7 @@
 //! and semantic color tokens.
 
 use super::dropdowns::render_toolbar_dropdown;
+use crate::assets::AnyIcon;
 use crate::state::PathFinderApp;
 use crate::state::ToolbarDropdown;
 use crate::theme_bridge::color_to_hsla;
@@ -15,7 +16,6 @@ use gpui_kit::ParentElement;
 use gpui_kit::SharedString;
 use gpui_kit::StatefulInteractiveElement;
 use gpui_kit::Styled;
-use gpui_kit::assets::IconName;
 use gpui_kit::component::Icon;
 use gpui_kit::div;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -36,6 +36,8 @@ pub(super) struct ToolbarColors {
     pub conflict_fg: Hsla,
     pub added_fg: Hsla,
     pub warn_fg: Hsla,
+    pub incoming_fg: Hsla,
+    pub outgoing_fg: Hsla,
 }
 
 impl ToolbarColors {
@@ -52,6 +54,8 @@ impl ToolbarColors {
             conflict_fg: color_to_hsla(p.git_conflict),
             added_fg: color_to_hsla(p.git_added),
             warn_fg: color_to_hsla(p.warning_fg),
+            incoming_fg: color_to_hsla(p.incoming_fg),
+            outgoing_fg: color_to_hsla(p.outgoing_fg),
         }
     }
 }
@@ -66,7 +70,7 @@ pub(super) fn cluster_gap() -> impl IntoElement {
 
 pub(super) struct ToolbarButtonSpec {
     pub id: &'static str,
-    pub icon: IconName,
+    pub icon: AnyIcon,
     pub label: String,
     pub tint: Hsla,
     pub enabled: bool,
@@ -158,7 +162,7 @@ pub(super) fn render_toolbar_btn(
         .h(rems(2.875))
         .px(rems(0.375))
         .py(rems(0.1875))
-        .rounded(px(4.0))
+        .rounded(px(f32::from(p.control_radius_px)))
         .border_1()
         .border_color(if is_dd_open {
             c.accent

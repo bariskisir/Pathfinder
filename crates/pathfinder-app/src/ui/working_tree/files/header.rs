@@ -321,11 +321,22 @@ pub(super) fn render_col_header(
         .pr(px(14.0))
         .flex()
         .items_center()
+        .gap(px(4.0))
         .bg(color_to_hsla(p.sidebar_bg))
         .border_b_1()
         .border_color(border)
         .text_xs()
         .text_color(muted)
+        .child(
+            div()
+                .w(px(18.0))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(rems(0.625))
+                .child("✓"),
+        )
         .child(
             div()
                 .id("sort-name")

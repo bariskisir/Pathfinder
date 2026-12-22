@@ -6,6 +6,8 @@ use super::buttons::ToolbarColors;
 use super::buttons::cluster_gap;
 use super::buttons::render_toolbar_btn;
 use super::buttons::vsep;
+use crate::assets::AnyIcon;
+use crate::assets::PathfinderIcon;
 use crate::state::ActiveModal;
 use crate::state::PathFinderApp;
 use crate::state::ToolbarDropdown;
@@ -55,7 +57,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "stash",
-                    icon: IconName::Archive,
+                    icon: AnyIcon::Pf(PathfinderIcon::Stash),
                     label: t("toolbar.stash"),
                     tint: c.accent,
                     enabled: has_repo,
@@ -87,7 +89,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "apply-stash",
-                    icon: IconName::ArchiveRestore,
+                    icon: AnyIcon::Kit(IconName::ArchiveRestore),
                     label: t("toolbar.apply_stash"),
                     tint: c.warn_fg,
                     enabled: has_repo,
@@ -114,7 +116,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "log",
-                    icon: IconName::GitGraph,
+                    icon: AnyIcon::Pf(PathfinderIcon::Branch),
                     label: t("toolbar.log"),
                     tint: c.fg,
                     enabled: has_repo,
@@ -133,7 +135,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "blame",
-                    icon: IconName::Eye,
+                    icon: AnyIcon::Kit(IconName::Eye),
                     label: t("toolbar.blame"),
                     tint: c.fg,
                     enabled: has_repo,
@@ -152,7 +154,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "investigate",
-                    icon: IconName::Search,
+                    icon: AnyIcon::Pf(PathfinderIcon::Search),
                     label: t("toolbar.grep"),
                     tint: c.fg,
                     enabled: has_repo,
@@ -171,7 +173,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "conflicts",
-                    icon: IconName::GitMergeConflict,
+                    icon: AnyIcon::Pf(PathfinderIcon::Warning),
                     label: if state.conflicts > 0 {
                         t("toolbar.resolve")
                     } else {
@@ -208,7 +210,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "git-flow",
-                    icon: IconName::GitBranch,
+                    icon: AnyIcon::Pf(PathfinderIcon::GitFork),
                     label: t("menu.branch.git_flow"),
                     tint: if gf_configured { c.added_fg } else { c.fg },
                     enabled: has_repo,
@@ -230,7 +232,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "branch",
-                    icon: IconName::GitBranchPlus,
+                    icon: AnyIcon::Pf(PathfinderIcon::Branch),
                     label: t("toolbar.branch"),
                     tint: c.accent,
                     enabled: has_repo,
@@ -258,7 +260,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "merge",
-                    icon: IconName::GitMerge,
+                    icon: AnyIcon::Pf(PathfinderIcon::Merge),
                     label: t("toolbar.merge"),
                     tint: c.info_fg,
                     enabled: has_repo,
@@ -289,7 +291,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "rebase",
-                    icon: IconName::GitCompareArrows,
+                    icon: AnyIcon::Pf(PathfinderIcon::Rebase),
                     label: t("toolbar.rebase"),
                     tint: c.info_fg,
                     enabled: has_repo,
@@ -323,7 +325,7 @@ pub(super) fn render_secondary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "refresh",
-                    icon: IconName::RefreshCw,
+                    icon: AnyIcon::Kit(IconName::RefreshCw),
                     label: t("toolbar.refresh"),
                     tint: c.fg,
                     enabled: has_repo,

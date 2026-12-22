@@ -26,6 +26,29 @@ pub(super) fn rebase_submenu(app: &PathFinderApp, mod_key: &str) -> MenuEntry {
                 }),
             ),
             item(
+                "rebase-to-head",
+                t("menu.branch.rebase_to_head"),
+                "",
+                Box::new(|a, w, cx| {
+                    let br = a
+                        .active_tab()
+                        .and_then(|t| {
+                            t.selected_branch
+                                .clone()
+                                .or_else(|| t.status.branch.head_name.clone())
+                        })
+                        .unwrap_or_default();
+                    a.open_modal_with_defaults(
+                        ActiveModal::RebaseToHead { autostash: true },
+                        ("Branch", &br),
+                        ("", ""),
+                        ("", ""),
+                        w,
+                        cx,
+                    );
+                }),
+            ),
+            item(
                 "rebase-interactive",
                 t("menu.branch.irebase"),
                 "",
@@ -35,6 +58,12 @@ pub(super) fn rebase_submenu(app: &PathFinderApp, mod_key: &str) -> MenuEntry {
                 }),
             ),
             MenuEntry::Separator,
+            item(
+                "rebase-step",
+                t("menu.branch.rebase_step"),
+                "",
+                Box::new(|a, _, cx| a.rebase_step_async(cx)),
+            ),
             item(
                 "rebase-cont",
                 t("banner.continue"),

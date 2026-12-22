@@ -11,7 +11,17 @@ impl PathFinderApp {
             return;
         };
         match view {
-            ActiveSpecialView::None | ActiveSpecialView::IndexEditor { .. } => {}
+            ActiveSpecialView::None => {}
+            ActiveSpecialView::IndexEditor { .. } => {
+                if self.index_editor_editing_line.is_none() {
+                    scroll_handle_by_delta(
+                        self.index_editor_scroll_handle.base_handle(),
+                        delta,
+                        DIFF_LINE_HEIGHT,
+                    );
+                    cx.notify();
+                }
+            }
             ActiveSpecialView::FileCompare {
                 editing_right: false,
                 ..
@@ -132,6 +142,37 @@ impl PathFinderApp {
                 cx.notify();
             }
             ActiveSpecialView::GrepSearch { .. } => {}
+            ActiveSpecialView::Investigate {
+                entries,
+                selected_idx,
+                ..
+            } => {
+                if entries.is_empty() {
+                    return;
+                }
+                let next = resolve_next_index(selected_idx, entries.len(), delta);
+                self.fh_list_scroll.scroll_to_item(next);
+                self.select_investigate_entry(next, cx);
+            }
+            ActiveSpecialView::ReviewBoard {
+                pull_requests,
+                selected_number,
+                creating_pr: false,
+                ..
+            } => {
+                if pull_requests.is_empty() {
+                    return;
+                }
+                let cur_idx = selected_number
+                    .and_then(|num| pull_requests.iter().position(|pr| pr.number == num));
+                let next = resolve_next_index(cur_idx, pull_requests.len(), delta);
+                if let Some(pr) = pull_requests.get(next) {
+                    let num = pr.number;
+                    self.fh_list_scroll.scroll_to_item(next);
+                    self.select_review_pr(num, cx);
+                }
+            }
+            ActiveSpecialView::ReviewBoard { .. } => {}
         }
     }
 

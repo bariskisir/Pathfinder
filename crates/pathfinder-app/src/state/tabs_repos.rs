@@ -39,6 +39,44 @@ impl PathFinderApp {
         cx.notify();
     }
 
+    /// Reads primary remote URLs from `.git/config` off-thread for bookmarked repositories that
+    /// are not currently open so platform icons render immediately in the Repositories pane.
+    pub fn refresh_closed_repo_remote_urls_async(&mut self, cx: &mut Context<Self>) {
+        let missing: Vec<PathBuf> = self
+            .settings
+            .recent_repos
+            .iter()
+            .map(|r| r.path.clone())
+            .filter(|p| !self.repo_remote_urls.contains_key(p))
+            .collect();
+        if missing.is_empty() {
+            return;
+        }
+        cx.spawn(
+            async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+                let resolved = cx
+                    .background_executor()
+                    .spawn(async move {
+                        missing
+                            .into_iter()
+                            .map(|p| {
+                                let url = pathfinder_git::read_primary_remote_url(&p);
+                                (p, url)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .await;
+                let _ = this.update(cx, |app, cx| {
+                    for (path, url) in resolved {
+                        app.repo_remote_urls.insert(path, url);
+                    }
+                    cx.notify();
+                });
+            },
+        )
+        .detach();
+    }
+
     pub fn toggle_active_repo_dirs(&mut self, cx: &mut Context<Self>) {
         self.active_repo_dirs_expanded = !self.active_repo_dirs_expanded;
         self.settings.active_repo_dirs_expanded = self.active_repo_dirs_expanded;
@@ -175,5 +213,56 @@ impl PathFinderApp {
             self.last_watcher_refresh = Some(Instant::now());
             self.refresh_active_repo_with_recount(false, cx);
         }
+    }
+
+    /// Periodically fetches inactive open repositories off the UI thread when enabled in
+    /// settings; dropping `PathFinderApp` cancels the owned task cleanly.
+    pub fn start_inactive_auto_fetch_loop(&mut self, cx: &mut Context<Self>) {
+        self.auto_fetch_task = Some(cx.spawn(
+            async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+                loop {
+                    cx.background_executor()
+                        .timer(Duration::from_secs(120))
+                        .await;
+                    let batch = this.update(cx, |app, _| {
+                        if !app.settings.auto_fetch_inactive_repositories || app.active_jobs > 0 {
+                            return None;
+                        }
+                        let repos: Vec<_> = app
+                            .tabs
+                            .iter()
+                            .enumerate()
+                            .filter(|(idx, tab)| {
+                                *idx != app.active_tab_idx && !tab.remotes.is_empty()
+                            })
+                            .map(|(_, tab)| tab.repo.clone())
+                            .collect();
+                        if repos.is_empty() {
+                            None
+                        } else {
+                            Some((repos, app.settings.fetch_prune, app.settings.fetch_tags))
+                        }
+                    });
+                    let Ok(maybe_work) = batch else {
+                        break;
+                    };
+                    if let Some((repos, prune, tags)) = maybe_work {
+                        cx.background_executor()
+                            .spawn(async move {
+                                let opts = pathfinder_git::FetchOptions {
+                                    all: true,
+                                    prune,
+                                    tags,
+                                    remote: None,
+                                };
+                                for repo in repos {
+                                    let _ = repo.fetch(&opts);
+                                }
+                            })
+                            .await;
+                    }
+                }
+            },
+        ));
     }
 }

@@ -4,6 +4,7 @@ mod git_flow;
 mod git_flow_action;
 mod merge;
 mod rebase;
+mod rebase_to_head;
 mod reset;
 mod tag;
 
@@ -33,6 +34,9 @@ pub fn render(
             autostash,
             rebase_merges,
         } => rebase::render_rebase_branch(app, autostash, rebase_merges, p, cx),
+        ActiveModal::RebaseToHead { autostash } => {
+            rebase_to_head::render_rebase_to_head(app, autostash, p, cx)
+        }
         ActiveModal::ResetToRef { target: _, mode } => reset::render_reset_to_ref(app, mode, p, cx),
         ActiveModal::CreateTag {
             target,

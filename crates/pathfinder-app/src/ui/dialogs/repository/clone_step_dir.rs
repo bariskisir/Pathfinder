@@ -64,28 +64,10 @@ pub(super) fn render_step_local_dir(
 
     div()
         .flex_1()
+        .min_w(px(0.0))
         .flex()
         .flex_col()
         .gap(px(9.0))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(2.0))
-                .child(
-                    div()
-                        .text_sm()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                        .text_color(fg)
-                        .child(t("clone.step_local_dir")),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(muted)
-                        .child(t("clone.step_local_dir_desc")),
-                ),
-        )
         .child(modal_path_field(
             t("clone.parent_dir"),
             &app.modal_input_2,
@@ -101,8 +83,9 @@ pub(super) fn render_step_local_dir(
         .child(modal_field(t("clone.dir_name"), &app.modal_input_3, muted))
         .child(
             div()
+                .w_full()
                 .p(px(7.0))
-                .rounded(px(4.0))
+                .rounded(px(f32::from(p.control_radius_px)))
                 .bg(btn_bg)
                 .border_1()
                 .border_color(border)
@@ -117,14 +100,23 @@ pub(super) fn render_step_local_dir(
                 )
                 .child(
                     div()
+                        .w_full()
                         .text_xs()
                         .font_family("Consolas")
                         .text_color(fg)
+                        .whitespace_normal()
                         .child(resolved_dest.display().to_string()),
                 ),
         )
         .when_some(validation_banner, |el, (col, msg)| {
-            el.child(div().text_xs().text_color(col).child(msg))
+            el.child(
+                div()
+                    .w_full()
+                    .whitespace_normal()
+                    .text_xs()
+                    .text_color(col)
+                    .child(msg),
+            )
         })
         .child(
             div()

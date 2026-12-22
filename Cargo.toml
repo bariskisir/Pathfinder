@@ -4,11 +4,12 @@ members = [
     "crates/pathfinder-core",
     "crates/pathfinder-git",
     "crates/pathfinder-updater",
+    "crates/pathfinder-review",
     "crates/pathfinder-app",
 ]
 
 [workspace.package]
-version = "0.9.0"
+version = "0.10.0"
 edition = "2024"
 license = "MIT"
 authors = ["Barış Kısır <bariskisir@gmail.com>"]
@@ -18,11 +19,13 @@ repository = "https://github.com/bariskisir/pathfinder"
 pathfinder-core = { path = "crates/pathfinder-core" }
 pathfinder-git = { path = "crates/pathfinder-git" }
 pathfinder-updater = { path = "crates/pathfinder-updater" }
+pathfinder-review = { path = "crates/pathfinder-review" }
 
 anyhow = "1.0"
 chrono = { version = "0.4.45", default-features = false }
 dark-light = "3.0.0"
 directories = "6.0.0"
+keyring = { version = "3", default-features = false }
 flate2 = "1.1.11"
 gpui-kit = { version = "0.11.0", default-features = false }
 insta = { version = "1.43", default-features = false }

@@ -138,12 +138,7 @@ pub(super) fn render_footer(
                     p,
                     cx,
                     Box::new(move |a, _, cx| {
-                        a.modal = ActiveModal::RevertOptions {
-                            hash: h_rv.clone(),
-                            subject: s_rv.clone(),
-                            no_commit: false,
-                        };
-                        cx.notify();
+                        a.open_revert_commit_modal(h_rv.clone(), s_rv.clone(), cx);
                     }),
                 ))
                 .child(secondary_btn(

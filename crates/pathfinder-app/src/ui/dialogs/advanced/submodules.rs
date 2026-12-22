@@ -29,10 +29,16 @@ pub(super) fn render_submodules_manager(
         .active_tab()
         .map(|t| t.submodules.clone())
         .unwrap_or_default();
+    let act_lbl = t("submodules.activate");
+    let deact_lbl = t("submodules.deactivate");
     let deinit_lbl = t("submodules.deinit");
+    let unreg_lbl = t("submodules.unregister");
     let mut slist = div().flex().flex_col().gap(px(4.0));
     for (i, s) in subs.into_iter().enumerate() {
-        let sp = s.path.clone();
+        let sp_act = s.path.clone();
+        let sp_deact = s.path.clone();
+        let sp_deinit = s.path.clone();
+        let sp_unreg = s.path.clone();
         slist = slist.child(
             div()
                 .p(px(6.0))
@@ -43,6 +49,7 @@ pub(super) fn render_submodules_manager(
                 .flex()
                 .items_center()
                 .justify_between()
+                .gap(px(6.0))
                 .text_xs()
                 .child(format!(
                     "{} ({}) [{:?}]",
@@ -52,23 +59,89 @@ pub(super) fn render_submodules_manager(
                 ))
                 .child(
                     div()
-                        .id(SharedString::from(format!("sub-deinit-{i}")))
-                        .cursor_pointer()
-                        .text_color(err_fg)
-                        .on_click(cx.listener(move |this, _, w, cx| {
-                            let p = sp.clone();
-                            let wh = w.window_handle();
-                            let busy = this.t("busy.deinit_submodule").to_string();
-                            let ok = this.t("toast.deinit_submodule").to_string();
-                            this.run_async_git_op_with_callback(
-                                busy,
-                                ok,
-                                move |repo| repo.deinit_submodule(&p, true),
-                                reload_submodules_cb(wh),
-                                cx,
-                            );
-                        }))
-                        .child(deinit_lbl.clone()),
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("sub-act-{i}")))
+                                .cursor_pointer()
+                                .text_color(muted)
+                                .on_click(cx.listener(move |this, _, w, cx| {
+                                    let p = sp_act.clone();
+                                    let wh = w.window_handle();
+                                    let busy = this.t("busy.updating_submodules").to_string();
+                                    let ok = this.t("toast.submodule_activated").to_string();
+                                    this.run_async_git_op_with_callback(
+                                        busy,
+                                        ok,
+                                        move |repo| repo.set_submodule_active(&p, true),
+                                        reload_submodules_cb(wh),
+                                        cx,
+                                    );
+                                }))
+                                .child(act_lbl.clone()),
+                        )
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("sub-deact-{i}")))
+                                .cursor_pointer()
+                                .text_color(muted)
+                                .on_click(cx.listener(move |this, _, w, cx| {
+                                    let p = sp_deact.clone();
+                                    let wh = w.window_handle();
+                                    let busy = this.t("busy.updating_submodules").to_string();
+                                    let ok = this.t("toast.submodule_deactivated").to_string();
+                                    this.run_async_git_op_with_callback(
+                                        busy,
+                                        ok,
+                                        move |repo| repo.set_submodule_active(&p, false),
+                                        reload_submodules_cb(wh),
+                                        cx,
+                                    );
+                                }))
+                                .child(deact_lbl.clone()),
+                        )
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("sub-deinit-{i}")))
+                                .cursor_pointer()
+                                .text_color(err_fg)
+                                .on_click(cx.listener(move |this, _, w, cx| {
+                                    let p = sp_deinit.clone();
+                                    let wh = w.window_handle();
+                                    let busy = this.t("busy.deinit_submodule").to_string();
+                                    let ok = this.t("toast.deinit_submodule").to_string();
+                                    this.run_async_git_op_with_callback(
+                                        busy,
+                                        ok,
+                                        move |repo| repo.deinit_submodule(&p, true),
+                                        reload_submodules_cb(wh),
+                                        cx,
+                                    );
+                                }))
+                                .child(deinit_lbl.clone()),
+                        )
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("sub-unreg-{i}")))
+                                .cursor_pointer()
+                                .text_color(err_fg)
+                                .on_click(cx.listener(move |this, _, w, cx| {
+                                    let p = sp_unreg.clone();
+                                    let wh = w.window_handle();
+                                    let busy = this.t("busy.deinit_submodule").to_string();
+                                    let ok = this.t("toast.submodule_unregistered").to_string();
+                                    this.run_async_git_op_with_callback(
+                                        busy,
+                                        ok,
+                                        move |repo| repo.unregister_submodule(&p),
+                                        reload_submodules_cb(wh),
+                                        cx,
+                                    );
+                                }))
+                                .child(unreg_lbl.clone()),
+                        ),
                 ),
         );
     }
@@ -131,6 +204,42 @@ pub(super) fn render_submodules_manager(
                                         ok,
                                         |repo| repo.sync_submodules(true),
                                         reload_submodules_cb(wh),
+                                        cx,
+                                    );
+                                }),
+                            ))
+                            .child(secondary_btn(
+                                "sub-changes",
+                                t("menu.remote.submod_changes"),
+                                p,
+                                cx,
+                                Box::new(|a, _, cx| {
+                                    let title = a.t("menu.remote.submod_changes").to_string();
+                                    let busy = a.t("busy.loading_submodules").to_string();
+                                    a.run_tool_output_query(
+                                        title,
+                                        busy,
+                                        |repo| {
+                                            let changes = repo.list_submodule_changes(None)?;
+                                            if changes.is_empty() {
+                                                Ok("No submodule changes in the working tree."
+                                                    .to_string())
+                                            } else {
+                                                Ok(changes
+                                                    .into_iter()
+                                                    .map(|c| {
+                                                        format!(
+                                                            "{} ({} -> {})\n{}",
+                                                            c.path,
+                                                            c.old_oid.unwrap_or_default(),
+                                                            c.new_oid.unwrap_or_default(),
+                                                            c.commits_summary
+                                                        )
+                                                    })
+                                                    .collect::<Vec<_>>()
+                                                    .join("\n\n"))
+                                            }
+                                        },
                                         cx,
                                     );
                                 }),

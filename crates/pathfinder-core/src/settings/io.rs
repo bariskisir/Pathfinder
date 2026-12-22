@@ -185,6 +185,35 @@ impl AppSettings {
         }
     }
 
+    /// Moves a repository bookmark into `group` (creating the group if needed).
+    pub fn set_repo_group(&mut self, path: &Path, group: &str) {
+        self.assign_repo_group(path, group);
+    }
+
+    /// Reorders `from_path` to appear at `to_path`'s position in `recent_repos`
+    /// and adopts `to_path`'s group if they differ.
+    pub fn reorder_repo(&mut self, from_path: &Path, to_path: &Path) -> bool {
+        if from_path == to_path {
+            return false;
+        }
+        let Some(from_idx) = self.recent_repos.iter().position(|r| r.path == from_path) else {
+            return false;
+        };
+        let Some(to_idx) = self.recent_repos.iter().position(|r| r.path == to_path) else {
+            return false;
+        };
+        let target_group = self.recent_repos[to_idx].group.clone();
+        let mut entry = self.recent_repos.remove(from_idx);
+        entry.group = target_group;
+        let insert_idx = if from_idx < to_idx {
+            to_idx
+        } else {
+            to_idx.min(self.recent_repos.len())
+        };
+        self.recent_repos.insert(insert_idx, entry);
+        true
+    }
+
     /// Prepends a commit message to bounded recent history (max 25 entries).
     pub fn record_commit_message(&mut self, message: &str) {
         let trimmed = message.trim();

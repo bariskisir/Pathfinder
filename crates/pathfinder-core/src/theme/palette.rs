@@ -9,8 +9,11 @@ use super::light::light_palette;
 pub struct PathFinderPalette {
     pub mode: ResolvedThemeMode,
     pub name: &'static str,
+    pub panel_radius_px: u8,
+    pub control_radius_px: u8,
 
     // Workbench & Chrome
+    pub brand_accent: ColorRgba,
     pub title_bar_bg: ColorRgba,
     pub title_bar_fg: ColorRgba,
     pub sidebar_bg: ColorRgba,
@@ -21,6 +24,8 @@ pub struct PathFinderPalette {
     pub widget_bg: ColorRgba,
     pub quick_input_bg: ColorRgba,
     pub menu_bg: ColorRgba,
+    pub dialog_header_bg: ColorRgba,
+    pub dialog_footer_bg: ColorRgba,
     pub tab_active_bg: ColorRgba,
     pub tab_active_fg: ColorRgba,
     pub tab_inactive_bg: ColorRgba,
@@ -57,7 +62,10 @@ pub struct PathFinderPalette {
     // Semantic Status
     pub error_fg: ColorRgba,
     pub warning_fg: ColorRgba,
+    pub warning_bg: ColorRgba,
     pub info_fg: ColorRgba,
+    pub outgoing_fg: ColorRgba,
+    pub incoming_fg: ColorRgba,
 
     // Git Decorations
     pub git_added: ColorRgba,
@@ -96,17 +104,17 @@ pub struct PathFinderPalette {
 impl PathFinderPalette {
     pub fn for_mode(mode: ResolvedThemeMode) -> Self {
         match mode {
-            ResolvedThemeMode::Dark => Self::dark(),
-            ResolvedThemeMode::Light => Self::light(),
+            ResolvedThemeMode::Dark => dark_palette(),
+            ResolvedThemeMode::Light => light_palette(),
         }
     }
 
-    /// Slate-neutral Dark theme designed for crisp, low-fatigue Git desktop workflows.
+    /// Crisp neutral Dark theme with classic desktop styling.
     pub fn dark() -> Self {
         dark_palette()
     }
 
-    /// Clean neutral Light theme tuned for sharp readability across dense tables and diffs.
+    /// Crisp neutral Light theme with classic desktop styling.
     pub fn light() -> Self {
         light_palette()
     }

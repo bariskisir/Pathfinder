@@ -1,11 +1,6 @@
 mod loader;
 mod locale;
 
-#[cfg(test)]
-mod audit_tests;
-#[cfg(test)]
-mod catalog_tests;
-
 pub use loader::{FilesystemLocaleSource, LocaleSource};
 pub use locale::{DEFAULT_LOCALE, LocaleInfo};
 

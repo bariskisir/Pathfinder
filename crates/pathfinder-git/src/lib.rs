@@ -15,7 +15,9 @@ pub mod git_flow;
 pub mod graph;
 pub mod grep;
 pub mod hooks;
+pub mod hosting;
 pub mod interactive_rebase;
+pub mod investigate;
 pub mod lfs;
 pub mod notes;
 pub mod patch;
@@ -45,10 +47,16 @@ pub use git_flow::{GitFlowConfig, GitFlowMode};
 pub use graph::{CommitEntry, GraphEdge, GraphRow, RefDecoration, RefKind, compute_commit_graph};
 pub use grep::GrepMatch;
 pub use hooks::GitHookInfo;
+pub use hosting::{
+    HostingProvider, ParsedRemoteUrl, extract_clone_url_from_text, parse_remote_url,
+    read_primary_remote_url, resolve_clone_source,
+};
 pub use interactive_rebase::{RebaseAction, RebaseTodoItem, format_rebase_todo};
+pub use investigate::{InvestigateEntry, InvestigateMode, InvestigateQuery, InvestigateResult};
 pub use lfs::{LfsLockInfo, LfsStatusInfo};
 pub use notes::GitNoteEntry;
 pub use patch::{PartialPatchAction, build_hunk_patch, build_lines_patch};
+pub use repo::ConfigOriginEntry;
 pub use repo::{
     BlameLine, BranchInfo, CloneDestStatus, CloneOptions, CommitFileChange, CommitOptions,
     CommitSignatureInfo, ConfigEntry, FetchOptions, GitRepository, LogQuery, MergeMode, PullMode,
@@ -72,6 +80,7 @@ pub use status::{
     RepoStatusSnapshot, SubmoduleDirtyInfo, build_directory_tree, detect_operation_state,
     filter_files, parse_porcelain_v2_z,
 };
-pub use submodules::{SubmoduleInfo, SubmoduleStatusKind};
+pub use submodules::{SubmoduleChangeEntry, SubmoduleInfo, SubmoduleStatusKind};
+pub use subtree::SubtreeEntry;
 pub use watcher::{RepoWatcher, WatchSignal, is_relevant_repo_path};
 pub use worktrees::WorktreeInfo;

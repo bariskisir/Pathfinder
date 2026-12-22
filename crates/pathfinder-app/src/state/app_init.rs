@@ -1,11 +1,11 @@
 use crate::state::app_init_subs::{open_startup_repositories, register_app_subscriptions};
 use crate::state::{
-    ActiveModal, BlameHighlightMode, FocusedPane, PathFinderApp, RepoSettingsDraft,
-    RepoSettingsTab, SplitFocusArea, UpdateUiState,
+    ActiveModal, BlameHighlightMode, FilesStatusFilter, FocusedPane, PathFinderApp,
+    RepoSettingsDraft, RepoSettingsTab, SplitFocusArea, UpdateUiState,
 };
-use crate::theme_bridge::{apply_appearance_preferences, apply_theme_preference};
+use crate::theme_bridge::{apply_font_and_appearance_preferences, apply_theme_preference};
 use gpui_kit::component::VirtualListScrollHandle;
-use gpui_kit::component::input::{InputState, TextareaState};
+use gpui_kit::component::input::{EditorState, InputState, TextareaState};
 use gpui_kit::{AppContext, Context, Window, px};
 use pathfinder_core::{AppSettings, Catalog};
 use pathfinder_git::{OutputLog, SystemGitRunner};
@@ -23,7 +23,8 @@ impl PathFinderApp {
         let palette = apply_theme_preference(settings.theme, Some(window), cx);
         let scale = settings.ui_scale_factor();
         window.set_rem_size(px(16.0 * scale));
-        apply_appearance_preferences(
+        apply_font_and_appearance_preferences(
+            settings.ui_font_family,
             settings.ui_font_size * scale,
             settings.mono_font_size * scale,
             settings.scrollbar_always_visible,
@@ -82,8 +83,19 @@ impl PathFinderApp {
             cx.new(|cx| InputState::new(window, cx)),
             cx.new(|cx| InputState::new(window, cx)),
         );
-        let code_editor_input = cx.new(|cx| TextareaState::new(window, cx));
+        let code_editor_input = cx.new(|cx| {
+            let mut st = EditorState::new(window, cx)
+                .line_number(false)
+                .folding(false)
+                .soft_wrap(true);
+            st.set_highlighter_factory(
+                crate::ui::views::editor_highlighter::pathfinder_syntax_highlighter_factory(),
+                cx,
+            );
+            st
+        });
         let file_compare_line_input = cx.new(|cx| InputState::new(window, cx));
+        let index_editor_line_input = cx.new(|cx| InputState::new(window, cx));
         let ui_scale_slider = crate::state::app_init_subs::new_ui_scale_slider(&settings, cx);
 
         let mut subscriptions = register_app_subscriptions(
@@ -97,6 +109,7 @@ impl PathFinderApp {
             &modal_input_3,
             &code_editor_input,
             &file_compare_line_input,
+            &index_editor_line_input,
             &ui_scale_slider,
             window,
             cx,
@@ -157,6 +170,7 @@ impl PathFinderApp {
             tabs: Vec::new(),
             active_tab_idx: 0,
             selected_repo_path: None,
+            repo_remote_urls: std::collections::HashMap::new(),
             active_repo_dirs_expanded,
             perspective: default_perspective,
             focused_pane: FocusedPane::Files,
@@ -164,6 +178,9 @@ impl PathFinderApp {
             special_view_focus: SplitFocusArea::List,
             open_menu: None,
             open_toolbar_dropdown: None,
+            files_status_filter: FilesStatusFilter::All,
+            files_view_menu_open: false,
+            journal_view_menu_open: false,
             changes_menu_open: false,
             changes_find_open: false,
             changes_find_match_idx: 0,
@@ -218,6 +235,12 @@ impl PathFinderApp {
             blame_highlight_commit: None,
             file_compare_scroll_handle: VirtualListScrollHandle::new(),
             pending_file_compare_scroll: std::rc::Rc::new(std::cell::Cell::new(None)),
+            index_editor_scroll_handle: VirtualListScrollHandle::new(),
+            pending_index_editor_scroll: None,
+            index_editor_scroll_x: 0.0,
+            index_editor_line_input,
+            index_editor_editing_line: None,
+            syncing_ie_editor: false,
             conflict_solver_scroll_handle: VirtualListScrollHandle::new(),
             hovered_gutter_block: None,
             prefs_scroll_handle: gpui_kit::ScrollHandle::new(),
@@ -271,11 +294,13 @@ impl PathFinderApp {
             return_commit_inspector: None,
             detail_windows: crate::ui::DetailWindowsState::new(window, cx),
             watcher_task: None,
+            auto_fetch_task: None,
             _subscriptions: subscriptions,
         };
         if git_available {
             open_startup_repositories(&mut app, initial_repo, cx);
         }
+        app.refresh_closed_repo_remote_urls_async(cx);
         if auto_check_updates && !cfg!(any(test, feature = "test-support")) {
             app.check_for_updates_async(false, cx);
         }
@@ -284,6 +309,7 @@ impl PathFinderApp {
         }
         if !cfg!(any(test, feature = "test-support")) {
             app.start_watcher_poll_loop(cx);
+            app.start_inactive_auto_fetch_loop(cx);
         }
         crate::state::window_bounds::register_main_window(
             window.window_handle(),

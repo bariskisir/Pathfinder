@@ -141,7 +141,7 @@ impl PathFinderApp {
         self.stage_selected_files(cx);
     }
 
-    fn selected_files_or_warn(&mut self, cx: &mut Context<Self>) -> Vec<String> {
+    pub(crate) fn selected_files_or_warn(&mut self, cx: &mut Context<Self>) -> Vec<String> {
         let paths = self
             .active_tab()
             .map(|t| t.selected_files.clone())

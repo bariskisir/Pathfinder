@@ -10,7 +10,7 @@ mod parse;
 mod probe;
 
 #[cfg(test)]
-#[path = "ssh_host_tests.rs"]
+#[path = "../../tests/unit/ssh_host.rs"]
 mod tests;
 
 pub use parse::is_ssh_host_key_changed_stderr;

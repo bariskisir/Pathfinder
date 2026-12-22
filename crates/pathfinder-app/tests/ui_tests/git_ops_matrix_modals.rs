@@ -85,6 +85,8 @@ pub fn verify_context_menus_and_modals(
             hash: side_sha.to_string(),
             subject: "side commit".into(),
             no_commit: false,
+            mainline: 1,
+            parent_hashes: Vec::new(),
         },
         ActiveModal::SetUpstream {
             branch: "main".into(),

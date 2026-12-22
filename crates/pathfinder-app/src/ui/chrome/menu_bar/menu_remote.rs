@@ -60,6 +60,12 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
                 );
             }),
         ),
+        item(
+            "fetch-more",
+            t("menu.remote.fetch_more"),
+            "",
+            Box::new(|a, w, cx| a.open_fetch_more_modal(None, w, cx)),
+        ),
         MenuEntry::Separator,
         item(
             "sync",

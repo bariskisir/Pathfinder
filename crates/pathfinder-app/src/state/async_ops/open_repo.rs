@@ -94,7 +94,15 @@ impl PathFinderApp {
                             app.file_selection_anchor = None;
                             app.file_selection_cursor = None;
 
+                            let primary_remote_url = fast
+                                .remotes
+                                .iter()
+                                .find(|r| r.name == "origin")
+                                .or_else(|| fast.remotes.first())
+                                .map(|r| r.fetch_url.clone());
                             let tab = RepoTabState::from_fast_snapshot(fast);
+                            app.repo_remote_urls
+                                .insert(canonical_root.clone(), primary_remote_url);
                             app.tabs.push(tab);
                             app.active_tab_idx = 0;
                             app.selected_repo_path = Some(canonical_root.clone());
@@ -153,9 +161,6 @@ impl PathFinderApp {
                             .iter_mut()
                             .find(|t| t.repo.root() == canonical_root.as_path())
                         {
-                            for child in &tree.children {
-                                tab.expanded_dirs.insert(child.rel_path.clone());
-                            }
                             tab.dir_tree = Rc::new(tree);
                             tab.dir_tree_full_loaded = true;
                             cx.notify();

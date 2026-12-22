@@ -9,6 +9,7 @@ mod model;
 mod palette;
 mod scroll_sync;
 #[cfg(test)]
+#[path = "../../../../tests/unit/split_diff.rs"]
 mod tests;
 mod viewport_render;
 

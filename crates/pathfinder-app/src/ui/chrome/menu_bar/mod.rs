@@ -13,6 +13,7 @@ mod menu_query_tools;
 mod menu_remote;
 mod menu_remote_sub;
 mod menu_repo;
+mod menu_review;
 mod menu_view;
 mod menu_view_panes;
 mod menu_window_help;

@@ -1,12 +1,58 @@
 //! Context menu entries for Branches tree section headers (`Local Branches`, `Tags`,
 //! individual `Remote` nodes) and Log Graph / Commit Inspector file rows (`CommitFile`).
 
-use super::CtxEntry;
-use super::citem;
-use crate::state::ActiveModal;
-use crate::state::BranchSectionKind;
-use crate::state::PathFinderApp;
-use crate::state::ToastKind;
+use super::{CtxEntry, citem, citem_ext, csubmenu};
+use crate::state::{ActiveModal, BranchSectionKind, PathFinderApp, ToastKind};
+use pathfinder_git::parse_remote_url;
+
+fn remote_providers_submenu(t: &dyn Fn(&str) -> String, web_url: Option<String>) -> CtxEntry {
+    let has_web = web_url.is_some();
+    csubmenu(
+        "rem-providers",
+        t("ctx.remote.providers"),
+        vec![
+            citem_ext(
+                "rem-prov-open",
+                t("ctx.remote.open_browser"),
+                "",
+                has_web,
+                false,
+                Box::new(move |a, _, cx| {
+                    if let Some(url) = &web_url
+                        && let Err(e) = pathfinder_core::open_url(url)
+                    {
+                        a.notify_toast(ToastKind::Error, e.to_string(), cx);
+                    }
+                }),
+            ),
+            citem_ext(
+                "rem-prov-prs",
+                t("menu.review.pull_requests"),
+                "",
+                true,
+                false,
+                Box::new(|a, w, cx| a.open_review_board(false, w, cx)),
+            ),
+            citem_ext(
+                "rem-prov-cfg",
+                t("menu.review.configure"),
+                "",
+                true,
+                false,
+                Box::new(PathFinderApp::open_review_configure_modal),
+            ),
+            CtxEntry::Separator,
+            citem_ext(
+                "rem-prov-manage",
+                t("menu.remote.manage"),
+                "",
+                true,
+                false,
+                Box::new(PathFinderApp::open_manage_remotes_modal),
+            ),
+        ],
+    )
+}
 
 pub(super) fn build_branch_section_entries(
     app: &PathFinderApp,
@@ -17,21 +63,34 @@ pub(super) fn build_branch_section_entries(
     let t = |k: &str| cat.t(k).to_string();
 
     match kind {
-        BranchSectionKind::Local => vec![citem(
-            "sec-add-branch",
-            t("menu.branch.add"),
-            false,
-            Box::new(|a, w, cx| {
-                a.open_modal_with_defaults(
-                    ActiveModal::CreateBranch,
-                    ("Branch", ""),
-                    ("Start", "HEAD"),
-                    ("", ""),
-                    w,
-                    cx,
-                );
-            }),
-        )],
+        BranchSectionKind::Local => vec![
+            citem_ext(
+                "sec-add-branch",
+                t("menu.branch.add"),
+                "F7",
+                true,
+                false,
+                Box::new(|a, w, cx| {
+                    a.open_modal_with_defaults(
+                        ActiveModal::CreateBranch,
+                        ("Branch", ""),
+                        ("Start", "HEAD"),
+                        ("", ""),
+                        w,
+                        cx,
+                    );
+                }),
+            ),
+            CtxEntry::Separator,
+            citem_ext(
+                "sec-tag-details",
+                t("ctx.branch.show_tag_details"),
+                "",
+                false,
+                false,
+                Box::new(|_, _, _| {}),
+            ),
+        ],
         BranchSectionKind::Tags => vec![citem(
             "sec-add-tag",
             t("menu.branch.tag"),
@@ -52,19 +111,35 @@ pub(super) fn build_branch_section_entries(
             }),
         )],
         BranchSectionKind::Remote(remote_name) => {
-            let r_push = remote_name.clone();
-            let r_pull = remote_name.clone();
-            let r_fetch = remote_name.clone();
-            let r_more = remote_name.clone();
-            let r_depth = remote_name.clone();
-            let url_copy = url.unwrap_or_default();
+            let remote_url = app
+                .active_tab()
+                .and_then(|tab| tab.remotes.iter().find(|r| r.name == remote_name))
+                .map(|r| r.fetch_url.clone())
+                .or(url)
+                .unwrap_or_default();
+            let web_url = parse_remote_url(&remote_url).and_then(|p| p.web_url);
 
-            let mut out = vec![
-                CtxEntry::Header(remote_name),
-                CtxEntry::Separator,
-                citem(
+            let (r_push, r_pull, r_fetch, r_more) = (
+                remote_name.clone(),
+                remote_name.clone(),
+                remote_name.clone(),
+                remote_name.clone(),
+            );
+            let (r_ren, r_del, r_depth, r_props) = (
+                remote_name.clone(),
+                remote_name.clone(),
+                remote_name.clone(),
+                remote_name,
+            );
+            let url_copy = remote_url;
+            let has_url = !url_copy.is_empty();
+
+            vec![
+                citem_ext(
                     "rem-push-to",
-                    t("menu.remote.push_to"),
+                    t("ctx.remote.push_to"),
+                    "Alt+Shift+Page Up",
+                    true,
                     false,
                     Box::new(move |a, w, cx| {
                         let br = a
@@ -86,9 +161,11 @@ pub(super) fn build_branch_section_entries(
                     }),
                 ),
                 CtxEntry::Separator,
-                citem(
+                citem_ext(
                     "rem-pull",
                     t("menu.remote.pull_options"),
+                    "Alt+Page Down",
+                    true,
                     false,
                     Box::new(move |a, w, cx| {
                         let mode = a.default_pull_mode();
@@ -112,9 +189,11 @@ pub(super) fn build_branch_section_entries(
                         );
                     }),
                 ),
-                citem(
+                citem_ext(
                     "rem-fetch",
-                    t("menu.remote.fetch_options"),
+                    t("menu.remote.fetch_single"),
+                    "Alt+Shift+Page Down",
+                    true,
                     false,
                     Box::new(move |a, _, cx| {
                         let prune = a.settings.fetch_prune;
@@ -122,20 +201,29 @@ pub(super) fn build_branch_section_entries(
                         a.fetch_with_options(Some(r_fetch.clone()), false, prune, tags, cx);
                     }),
                 ),
-                citem(
+                citem_ext(
                     "rem-fetch-more",
                     t("menu.remote.fetch_more"),
+                    "",
+                    true,
                     false,
                     Box::new(move |a, w, cx| {
-                        let prune = a.settings.fetch_prune;
-                        let tags = a.settings.fetch_tags;
+                        a.open_fetch_more_modal(Some(r_more.clone()), w, cx);
+                    }),
+                ),
+                CtxEntry::Separator,
+                citem_ext(
+                    "rem-rename",
+                    t("menu.branch.rename"),
+                    "F2",
+                    true,
+                    false,
+                    Box::new(move |a, w, cx| {
                         a.open_modal_with_defaults(
-                            ActiveModal::FetchOptions {
-                                all_remotes: false,
-                                prune,
-                                tags,
+                            ActiveModal::RenameRemote {
+                                old_name: r_ren.clone(),
                             },
-                            ("Remote", &r_more),
+                            ("Name", &r_ren),
                             ("", ""),
                             ("", ""),
                             w,
@@ -144,17 +232,25 @@ pub(super) fn build_branch_section_entries(
                     }),
                 ),
                 CtxEntry::Separator,
-                citem(
-                    "rem-manage",
-                    t("menu.remote.manage"),
+                citem_ext(
+                    "rem-remove",
+                    t("menu.branch.delete"),
+                    "",
+                    true,
                     false,
-                    Box::new(PathFinderApp::open_manage_remotes_modal),
+                    Box::new(move |a, _, cx| {
+                        let rn = r_del.clone();
+                        let busy = a.tf("busy.removing_remote", &[("name", &rn)]);
+                        let ok = a.tf("toast.removed_remote", &[("name", &rn)]);
+                        a.run_async_git_op(busy, ok, move |repo| repo.remove_remote(&rn), cx);
+                    }),
                 ),
-            ];
-            if !url_copy.is_empty() {
-                out.push(citem(
+                CtxEntry::Separator,
+                citem_ext(
                     "rem-copy-url",
                     t("menu.remote.copy_url"),
+                    "",
+                    has_url,
                     false,
                     Box::new(move |a, _, cx| {
                         cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
@@ -163,13 +259,13 @@ pub(super) fn build_branch_section_entries(
                         let msg = a.tf("toast.copied", &[("value", &url_copy)]);
                         a.notify_toast(ToastKind::Info, msg, cx);
                     }),
-                ));
-            }
-            out.extend([
+                ),
                 CtxEntry::Separator,
-                citem(
+                citem_ext(
                     "rem-set-depth",
                     t("menu.remote.set_depth"),
+                    "",
+                    true,
                     false,
                     Box::new(move |a, w, cx| {
                         a.open_modal_with_defaults(
@@ -182,14 +278,51 @@ pub(super) fn build_branch_section_entries(
                         );
                     }),
                 ),
-                citem(
+                CtxEntry::Separator,
+                remote_providers_submenu(&t, web_url),
+                CtxEntry::Separator,
+                citem_ext(
                     "rem-props",
                     t("menu.remote.properties"),
+                    "",
+                    true,
                     false,
-                    Box::new(PathFinderApp::open_repo_settings_modal),
+                    Box::new(move |a, w, cx| {
+                        let (cur_fetch, cur_push) = a
+                            .active_tab()
+                            .and_then(|tab| tab.remotes.iter().find(|r| r.name == r_props))
+                            .map(|r| {
+                                let push = if r.push_url == r.fetch_url {
+                                    String::new()
+                                } else {
+                                    r.push_url.clone()
+                                };
+                                (r.fetch_url.clone(), push)
+                            })
+                            .unwrap_or_default();
+                        a.open_modal_with_defaults(
+                            ActiveModal::ManageRemotes {
+                                editing_remote: Some(r_props.clone()),
+                                fetch_after_add: false,
+                                test_status: None,
+                            },
+                            ("Remote", &r_props),
+                            ("Fetch URL", &cur_fetch),
+                            ("Push URL", &cur_push),
+                            w,
+                            cx,
+                        );
+                    }),
                 ),
-            ]);
-            out
+                citem_ext(
+                    "rem-tag-details",
+                    t("ctx.branch.show_tag_details"),
+                    "",
+                    false,
+                    false,
+                    Box::new(|_, _, _| {}),
+                ),
+            ]
         }
     }
 }
@@ -200,139 +333,5 @@ pub(super) fn build_commit_file_entries(
     path: String,
     file_idx: usize,
 ) -> Vec<CtxEntry> {
-    let cat = &app.catalog;
-    let t = |k: &str| cat.t(k).to_string();
-
-    let (h_chg, p_chg) = (commit_hash.clone(), path.clone());
-    let p_wt_cmp = path.clone();
-    let p_open = path.clone();
-    let p_exp = path.clone();
-    let p_edit = path.clone();
-    let p_log = path.clone();
-    let (h_blm, p_blm) = (commit_hash.clone(), path.clone());
-    let (h_cp, h_rv) = (commit_hash.clone(), commit_hash);
-    let p_full = path.clone();
-    let p_rel = path.clone();
-    let p_name = path
-        .rsplit_once('/')
-        .map_or_else(|| path.clone(), |(_, name)| name.to_string());
-
-    vec![
-        citem(
-            "cf-show-changes",
-            t("menu.query.show_changes"),
-            false,
-            Box::new(move |a, _, cx| {
-                a.open_commit_file_compare(h_chg.clone(), p_chg.clone(), file_idx, cx);
-            }),
-        ),
-        citem(
-            "cf-cmp-wt",
-            t("menu.query.compare_wt"),
-            false,
-            Box::new(move |a, _, cx| {
-                a.open_file_compare(Some(p_wt_cmp.clone()), cx);
-            }),
-        ),
-        CtxEntry::Separator,
-        citem(
-            "cf-open",
-            t("ctx.file.open_default"),
-            false,
-            Box::new(move |a, _, cx| a.open_repo_file_default(&p_open, cx)),
-        ),
-        citem(
-            "cf-reveal",
-            t("menu.repo.explorer"),
-            false,
-            Box::new(move |a, _, cx| a.reveal_repo_file_in_explorer(&p_exp, cx)),
-        ),
-        citem(
-            "cf-edit",
-            t("menu.local.edit_file"),
-            false,
-            Box::new(move |a, _, cx| a.open_repo_file_in_editor(&p_edit, cx)),
-        ),
-        CtxEntry::Separator,
-        citem(
-            "cf-log",
-            t("menu.query.file_history"),
-            false,
-            Box::new(move |a, _, cx| a.open_file_history(Some(p_log.clone()), cx)),
-        ),
-        citem(
-            "cf-blame",
-            t("menu.query.blame"),
-            false,
-            Box::new(move |a, _, cx| a.open_blame(Some(p_blm.clone()), Some(h_blm.clone()), cx)),
-        ),
-        citem(
-            "cf-grep",
-            t("menu.query.grep"),
-            false,
-            Box::new(PathFinderApp::open_grep_search),
-        ),
-        CtxEntry::Separator,
-        citem(
-            "cf-cp",
-            t("ctx.commit.cherry_pick"),
-            false,
-            Box::new(move |a, _, cx| {
-                a.modal = ActiveModal::CherryPickOptions {
-                    hash: h_cp.clone(),
-                    subject: String::new(),
-                    no_commit: false,
-                    append_sha: false,
-                };
-                cx.notify();
-            }),
-        ),
-        citem(
-            "cf-rv",
-            t("ctx.commit.revert"),
-            false,
-            Box::new(move |a, _, cx| {
-                a.modal = ActiveModal::RevertOptions {
-                    hash: h_rv.clone(),
-                    subject: String::new(),
-                    no_commit: false,
-                };
-                cx.notify();
-            }),
-        ),
-        CtxEntry::Separator,
-        citem(
-            "cf-copy-full",
-            t("menu.edit.copy_full"),
-            false,
-            Box::new(move |a, _, cx| {
-                if let Some(tab) = a.active_tab() {
-                    let full = tab.repo.root().join(&p_full).to_string_lossy().into_owned();
-                    cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(full.clone()));
-                    let msg = a.tf("toast.copied", &[("value", &full)]);
-                    a.notify_toast(ToastKind::Info, msg, cx);
-                }
-            }),
-        ),
-        citem(
-            "cf-copy-rel",
-            t("menu.edit.copy_rel"),
-            false,
-            Box::new(move |a, _, cx| {
-                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(p_rel.clone()));
-                let msg = a.tf("toast.copied", &[("value", &p_rel)]);
-                a.notify_toast(ToastKind::Info, msg, cx);
-            }),
-        ),
-        citem(
-            "cf-copy-name",
-            t("menu.edit.copy_name"),
-            false,
-            Box::new(move |a, _, cx| {
-                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(p_name.clone()));
-                let msg = a.tf("toast.copied", &[("value", &p_name)]);
-                a.notify_toast(ToastKind::Info, msg, cx);
-            }),
-        ),
-    ]
+    super::file_entries::build_commit_file_entries(app, commit_hash, path, file_idx)
 }

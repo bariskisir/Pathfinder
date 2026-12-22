@@ -12,6 +12,7 @@ const MIN_SIBLINGS_FOR_FOLDER: usize = 2;
 
 /// Input item for [`append_slash_tree_rows`] carrying its slash-delimited relative path
 /// and a closure-converted payload.
+#[derive(Clone)]
 pub(super) struct TreeInput<T> {
     pub path: String,
     pub payload: T,
@@ -19,11 +20,12 @@ pub(super) struct TreeInput<T> {
 
 /// Flattens `items` into hierarchical [`BranchListRow`] entries under `section_prefix`
 /// (`"local"`, `"remote:<name>"`, or `"tags"`), promoting any `/` prefix shared by at
-/// least two items into a collapsible [`BranchListRow::Folder`].
+/// least two items into a collapsible [`BranchListRow::Folder`] (collapsed by default
+/// unless present in `expanded_folders` or when `force_expand` is active).
 pub(super) fn append_slash_tree_rows<T>(
     section_prefix: &str,
     items: Vec<TreeInput<T>>,
-    collapsed_folders: &HashSet<String>,
+    expanded_folders: &HashSet<String>,
     force_expand: bool,
     out: &mut Vec<BranchListRow>,
     sort_leaves: &impl Fn(&mut Vec<(String, T)>),
@@ -34,7 +36,7 @@ pub(super) fn append_slash_tree_rows<T>(
         "",
         0,
         items,
-        collapsed_folders,
+        expanded_folders,
         force_expand,
         out,
         sort_leaves,
@@ -48,7 +50,7 @@ fn build_level<T>(
     folder_path: &str,
     depth: usize,
     items: Vec<TreeInput<T>>,
-    collapsed_folders: &HashSet<String>,
+    expanded_folders: &HashSet<String>,
     force_expand: bool,
     out: &mut Vec<BranchListRow>,
     sort_leaves: &impl Fn(&mut Vec<(String, T)>),
@@ -93,7 +95,7 @@ fn build_level<T>(
             format!("{folder_path}/{seg}")
         };
         let key = format!("{section_prefix}:{next_folder_path}");
-        let expanded = force_expand || !collapsed_folders.contains(&key);
+        let expanded = force_expand || expanded_folders.contains(&key);
         out.push(BranchListRow::Folder {
             key,
             label: seg,
@@ -106,7 +108,7 @@ fn build_level<T>(
                 &next_folder_path,
                 depth + 1,
                 children,
-                collapsed_folders,
+                expanded_folders,
                 force_expand,
                 out,
                 sort_leaves,
@@ -122,5 +124,5 @@ fn build_level<T>(
 }
 
 #[cfg(test)]
-#[path = "branch_tree_tests.rs"]
+#[path = "../../../tests/unit/branch_tree.rs"]
 mod tests;

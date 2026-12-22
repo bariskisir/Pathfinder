@@ -1,5 +1,7 @@
 use super::appearance_scale::render_ui_scale_control;
-use super::appearance_theme::{render_language_grid, render_theme_cards};
+use super::appearance_theme::{
+    render_font_family_selector, render_language_grid, render_theme_cards,
+};
 use super::controls::{pref_chk_row, pref_pill, pref_radio_row, pref_section_heading};
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
@@ -203,6 +205,7 @@ pub(super) fn render(
             }),
         ))
         .child(pref_section_heading(t("prefs.typography_heading"), p))
+        .child(render_font_family_selector(app, p, cx))
         .child(
             div()
                 .flex()

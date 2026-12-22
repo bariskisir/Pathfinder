@@ -143,4 +143,45 @@ impl GitRepository {
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;
         Ok(())
     }
+
+    /// Returns `true` if `rev` is reachable from at least one remote-tracking branch.
+    pub fn is_commit_published(&self, rev: &str) -> GitResult<bool> {
+        let sha = self.resolve_full_sha(rev)?;
+        let out = self.runner.run_raw(
+            &GitCommandSpec::new(
+                &self.root,
+                ["--no-optional-locks", "branch", "-r", "--contains", &sha],
+            )
+            .silent(),
+        )?;
+        Ok(out.success && !out.stdout_lossy().trim().is_empty())
+    }
+
+    /// Starts an interactive rebase pausing (`edit`) at `rev` so the commit can be modified.
+    pub fn start_modify_commit(&self, rev: &str) -> GitResult<()> {
+        let target_sha = self.resolve_full_sha(rev)?;
+        let base = self.rebase_base_for_commit(&target_sha)?;
+        let mut items = self.prepare_interactive_rebase(&base)?;
+        let Some(entry) = items.iter_mut().find(|i| i.hash == target_sha) else {
+            return Err(GitError::InvalidInput(format!(
+                "commit `{rev}` is not on current branch history"
+            )));
+        };
+        entry.action = RebaseAction::Edit;
+        self.execute_interactive_rebase(&base, &items, false)
+    }
+
+    /// Pauses an interactive rebase at `rev` and resets its changes into the working tree so it
+    /// can be split across multiple new commits.
+    pub fn start_split_commit(&self, rev: &str) -> GitResult<()> {
+        let target_sha = self.resolve_full_sha(rev)?;
+        self.resolve_full_sha(&format!("{target_sha}^"))
+            .map_err(|_| {
+                GitError::InvalidInput("cannot split root commit (no parent commit)".to_string())
+            })?;
+        self.start_modify_commit(&target_sha)?;
+        self.runner
+            .run(&GitCommandSpec::new(&self.root, ["reset", "HEAD^"]))?;
+        Ok(())
+    }
 }

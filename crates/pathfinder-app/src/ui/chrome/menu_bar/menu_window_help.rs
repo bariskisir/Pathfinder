@@ -9,6 +9,45 @@ pub(super) fn build_window_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
 
     let mut out = vec![
         item(
+            "w-new",
+            t("menu.window.new_window"),
+            format!("{mod_key}+N"),
+            Box::new(|a, w, cx| a.open_new_window(w, cx)),
+        ),
+        item(
+            "w-standard",
+            t("menu.window.standard"),
+            "",
+            Box::new(|a, w, cx| {
+                a.set_perspective(Perspective::WorkingTree, cx);
+                if w.is_fullscreen() {
+                    w.toggle_fullscreen();
+                }
+                if w.is_maximized() {
+                    w.zoom_window();
+                }
+            }),
+        ),
+        item(
+            "w-maximize",
+            t("menu.window.maximize"),
+            "",
+            Box::new(|_, w, _| w.zoom_window()),
+        ),
+        item(
+            "w-minimize",
+            t("menu.window.minimize"),
+            "",
+            Box::new(|_, w, _| w.minimize_window()),
+        ),
+        item(
+            "w-fullscreen",
+            t("menu.window.full_screen"),
+            "F11",
+            Box::new(|_, w, _| w.toggle_fullscreen()),
+        ),
+        MenuEntry::Separator,
+        item(
             "persp-wt",
             check(
                 app.perspective == Perspective::WorkingTree,

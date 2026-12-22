@@ -1,10 +1,12 @@
 use crate::state::{ActiveModal, CloneStep, CloneWizardState, PathFinderApp, ToastKind};
 use gpui_kit::{App, Context, WeakEntity, Window};
-use pathfinder_git::{GitRepository, SshLookupTarget, derive_repo_dir_name};
+use pathfinder_git::{
+    GitRepository, SshLookupTarget, derive_repo_dir_name, extract_clone_url_from_text,
+};
 
 impl PathFinderApp {
     /// Opens the 3-step Clone Wizard (`Repository -> Selection -> Local Directory`)
-    /// with a sensible default parent folder so the user can pick/edit destination cleanly.
+    /// with a sensible default parent folder and optional clipboard URL prefill.
     pub fn open_clone_wizard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let default_parent = self
             .active_tab()
@@ -19,13 +21,22 @@ impl PathFinderApp {
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_default();
 
-        let state = CloneWizardState {
+        let clipboard_url = cx
+            .read_from_clipboard()
+            .and_then(|item| item.text())
+            .and_then(|txt| extract_clone_url_from_text(&txt));
+        let mut state = CloneWizardState {
             parent_dir: default_parent,
             ..Default::default()
         };
+        let prefill = clipboard_url.unwrap_or_default();
+        if !prefill.is_empty() {
+            state.url = prefill.clone();
+            state.dir_name = derive_repo_dir_name(&prefill);
+        }
         self.open_modal_with_defaults(
             ActiveModal::CloneRepo(state),
-            ("Repository URL", ""),
+            ("Repository URL", &prefill),
             ("", ""),
             ("", ""),
             window,
@@ -41,13 +52,20 @@ impl PathFinderApp {
         if let ActiveModal::CloneRepo(st) = &mut self.modal {
             match st.step {
                 CloneStep::Repository => {
-                    st.url = m1;
+                    if st.url != m1 {
+                        st.url = m1;
+                        st.discovered_branches.clear();
+                        st.probed_url.clear();
+                        st.probe_status = None;
+                        st.probing_branches = false;
+                        st.branch_picker_open = false;
+                        st.branch.clear();
+                    }
                     if st.dir_name_auto || st.dir_name.is_empty() {
                         st.dir_name = derive_repo_dir_name(&st.url);
                     }
                 }
                 CloneStep::Selection => {
-                    st.branch = m2;
                     if !m3.is_empty() {
                         st.shallow_depth = m3;
                     }
@@ -84,7 +102,9 @@ impl PathFinderApp {
             st.dir_name = derive_repo_dir_name(&st.url);
         }
         st.step = target;
+        st.branch_picker_open = false;
 
+        let mut should_probe = false;
         match target {
             CloneStep::Repository => {
                 let u = st.url.clone();
@@ -92,10 +112,8 @@ impl PathFinderApp {
                     .update(cx, |s, cx| s.set_value(u, window, cx));
             }
             CloneStep::Selection => {
-                let br = st.branch.clone();
+                should_probe = st.probed_url != st.url && !st.probing_branches;
                 let dep = st.shallow_depth.clone();
-                self.modal_input_2
-                    .update(cx, |s, cx| s.set_value(br, window, cx));
                 self.modal_input_3
                     .update(cx, |s, cx| s.set_value(dep, window, cx));
             }
@@ -109,11 +127,15 @@ impl PathFinderApp {
             }
         }
         self.modal = ActiveModal::CloneRepo(st);
-        cx.notify();
+        if should_probe {
+            self.probe_clone_remote_branches_async(cx);
+        } else {
+            cx.notify();
+        }
     }
 
     /// Probes the entered Clone URL off-thread (`git ls-remote --heads`) to verify connectivity
-    /// and populate quick-pick branch pills in Step 2.
+    /// and populate the Step 2 branch dropdown.
     pub fn probe_clone_remote_branches_async(&mut self, cx: &mut Context<Self>) {
         self.sync_clone_inputs_to_state(cx);
         let url = match &self.modal {
@@ -125,6 +147,12 @@ impl PathFinderApp {
             self.notify_toast(ToastKind::Warning, msg, cx);
             return;
         }
+        if let ActiveModal::CloneRepo(st) = &mut self.modal {
+            st.probing_branches = true;
+            st.probed_url = url.clone();
+        }
+        cx.notify();
+
         let runner = self.runner.clone();
         self.begin_job(self.t("busy.testing_remote").to_string(), cx);
         let url_for_bg = url.clone();
@@ -142,22 +170,33 @@ impl PathFinderApp {
                         Ok(branches) => {
                             let cnt = branches.len().to_string();
                             let msg = app.tf("remotes.test_ok", &[("count", &cnt)]);
-                            if let ActiveModal::CloneRepo(st) = &mut app.modal {
+                            if let ActiveModal::CloneRepo(st) = &mut app.modal
+                                && st.url.trim() == url
+                            {
+                                st.probing_branches = false;
                                 st.discovered_branches = branches;
                                 st.probe_status = Some((true, msg));
                             }
                         }
                         Err(e) => {
+                            if let ActiveModal::CloneRepo(st) = &mut app.modal
+                                && st.url.trim() == url
+                            {
+                                st.probing_branches = false;
+                            }
                             let return_modal = matches!(app.modal, ActiveModal::CloneRepo(_))
                                 .then(|| app.modal.clone());
                             let handled = app.try_handle_ssh_host_key_error(
                                 &e,
-                                SshLookupTarget::Url(url),
+                                SshLookupTarget::Url(url.clone()),
                                 return_modal,
                                 Box::new(PathFinderApp::probe_clone_remote_branches_async),
                                 cx,
                             );
-                            if !handled && let ActiveModal::CloneRepo(st) = &mut app.modal {
+                            if !handled
+                                && let ActiveModal::CloneRepo(st) = &mut app.modal
+                                && st.url.trim() == url
+                            {
                                 st.probe_status = Some((false, e.to_string()));
                             }
                         }

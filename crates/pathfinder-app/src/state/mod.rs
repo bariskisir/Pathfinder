@@ -37,14 +37,14 @@ pub use repo_tab::{
 pub use types::{
     ActiveModal, ActiveSpecialView, BlameHighlightMode, CloneStep, CloneWizardState,
     ColumnResizeDrag, ColumnResizeTarget, ContextMenuState, ContextMenuTarget, FileSortColumn,
-    FocusedPane, GitFlowActionKind, GutterHoverActionKind, HoveredGutterBlock, LogRefScope,
-    PrefsTab, RepoSettingsDraft, RepoSettingsTab, RightLowerTab, SplitFocusArea, ToastKind,
-    ToastMessage, ToolbarDropdown, TopMenu, UpdateUiState, WorkflowNavTab,
+    FilesStatusFilter, FocusedPane, GitFlowActionKind, GutterHoverActionKind, HoveredGutterBlock,
+    LogRefScope, PrefsTab, RepoSettingsDraft, RepoSettingsTab, RightLowerTab, SplitFocusArea,
+    ToastKind, ToastMessage, ToolbarDropdown, TopMenu, UpdateUiState, WorkflowNavTab,
 };
 pub use window_bounds::{registered_main_windows, resolve_saved_window_bounds};
 
 use gpui_kit::component::VirtualListScrollHandle;
-use gpui_kit::component::input::{InputState, TextareaState};
+use gpui_kit::component::input::{EditorState, InputState, TextareaState};
 use gpui_kit::component::slider::SliderState;
 use gpui_kit::{Entity, FocusHandle, Subscription};
 use pathfinder_core::{AppSettings, Catalog, PathFinderPalette, Perspective};
@@ -79,6 +79,7 @@ pub struct PathFinderApp {
     pub tabs: Vec<RepoTabState>,
     pub active_tab_idx: usize,
     pub selected_repo_path: Option<PathBuf>,
+    pub repo_remote_urls: std::collections::HashMap<PathBuf, Option<String>>,
     pub active_repo_dirs_expanded: bool,
     pub perspective: Perspective,
     pub focused_pane: FocusedPane,
@@ -86,6 +87,9 @@ pub struct PathFinderApp {
     pub special_view_focus: SplitFocusArea,
     pub open_menu: Option<TopMenu>,
     pub open_toolbar_dropdown: Option<ToolbarDropdown>,
+    pub files_status_filter: FilesStatusFilter,
+    pub files_view_menu_open: bool,
+    pub journal_view_menu_open: bool,
     pub changes_menu_open: bool,
     pub changes_find_open: bool,
     pub changes_find_match_idx: usize,
@@ -145,6 +149,12 @@ pub struct PathFinderApp {
     pub file_compare_scroll_handle: VirtualListScrollHandle,
     pub pending_file_compare_scroll:
         std::rc::Rc<std::cell::Cell<Option<crate::ui::views::split_diff::PendingSplitScroll>>>,
+    pub index_editor_scroll_handle: VirtualListScrollHandle,
+    pub pending_index_editor_scroll: Option<usize>,
+    pub index_editor_scroll_x: f32,
+    pub index_editor_line_input: Entity<InputState>,
+    pub index_editor_editing_line: Option<usize>,
+    pub(crate) syncing_ie_editor: bool,
     pub conflict_solver_scroll_handle: VirtualListScrollHandle,
     pub hovered_gutter_block: Option<HoveredGutterBlock>,
     pub prefs_scroll_handle: gpui_kit::ScrollHandle,
@@ -187,7 +197,7 @@ pub struct PathFinderApp {
     pub prefs_collapsed_groups: std::collections::HashSet<&'static str>,
     pub prefs_editor_tab: u8,
     pub prefs_selected_shortcut_idx: Option<usize>,
-    pub code_editor_input: Entity<TextareaState>,
+    pub code_editor_input: Entity<EditorState>,
     pub file_compare_line_input: Entity<InputState>,
     pub file_compare_editing_line: Option<usize>,
     pub(crate) syncing_fc_editor: bool,
@@ -196,6 +206,7 @@ pub struct PathFinderApp {
     pub(crate) return_commit_inspector: Option<(String, usize)>,
     pub(crate) detail_windows: crate::ui::DetailWindowsState,
     pub(crate) watcher_task: Option<gpui_kit::Task<()>>,
+    pub(crate) auto_fetch_task: Option<gpui_kit::Task<()>>,
 
     pub(super) _subscriptions: Vec<Subscription>,
 }

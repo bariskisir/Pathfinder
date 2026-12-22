@@ -1,6 +1,7 @@
 mod audit_regressions;
 mod blame_commits_and_repo_settings;
 mod blame_picker;
+mod branch_menus_and_index_editor;
 mod branch_tree_exit_local_menu;
 mod branding_parity;
 mod chrome_bounds;
@@ -37,6 +38,7 @@ mod menus_virtual_log;
 mod menus_virtual_menu;
 mod missing_git;
 mod multi_commit_squash;
+mod parity_features;
 mod prefs_tabs;
 mod review_perspective;
 mod single_open_repo;

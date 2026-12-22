@@ -7,9 +7,12 @@ mod file_history;
 mod grep_search;
 mod index_editor;
 mod interactive_rebase;
+mod investigate;
 mod managers_lfs_notes;
 mod managers_repo;
 mod reflog_compare;
+mod review_board;
+mod review_configure;
 
 use crate::state::{ActiveSpecialView, PathFinderApp};
 use crate::ui::views::overview_ruler::OverviewRulerModel;
@@ -53,6 +56,8 @@ impl PathFinderApp {
     pub fn close_special_view(&mut self, cx: &mut Context<Self>) {
         self.hovered_gutter_block = None;
         self.file_compare_editing_line = None;
+        self.index_editor_editing_line = None;
+        self.pending_index_editor_scroll = None;
         self.conflict_overview_ruler = Rc::new(OverviewRulerModel::default());
         if let Some(tab) = self.active_tab_mut() {
             tab.special_view = ActiveSpecialView::None;

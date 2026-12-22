@@ -1,4 +1,4 @@
-use super::controls::{pref_chk_row, pref_section_heading};
+use super::controls::{pref_chk_row, pref_pill, pref_section_heading};
 use super::main_window_filters::render_filters_and_reset;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
@@ -6,7 +6,7 @@ use gpui_kit::{
     Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use pathfinder_core::{PathFinderPalette, Perspective};
+use pathfinder_core::{PathFinderPalette, Perspective, WorkingTreeJournalPosition};
 
 /// `Main Window` page matching Screenshot 132:
 /// 3 perspective mode cards (`Standard`, `Log Graph`, `Working Tree`),
@@ -155,6 +155,56 @@ pub(super) fn render(
                 cx.notify();
             }),
         ))
+        .child(pref_chk_row(
+            "pr-show-repo-path",
+            t("prefs.show_repository_path"),
+            app.settings.show_repository_path,
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.settings.show_repository_path = !a.settings.show_repository_path;
+                a.persist_settings();
+                cx.notify();
+            }),
+        ))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .child(
+                    div()
+                        .text_color(muted)
+                        .child(t("prefs.journal_position_heading")),
+                )
+                .child(pref_pill(
+                    "pr-jpos-right",
+                    t("prefs.journal_position_right"),
+                    app.settings.working_tree_journal_position == WorkingTreeJournalPosition::Right,
+                    p,
+                    cx,
+                    Box::new(|a, _, cx| {
+                        a.settings.working_tree_journal_position =
+                            WorkingTreeJournalPosition::Right;
+                        a.persist_settings();
+                        cx.notify();
+                    }),
+                ))
+                .child(pref_pill(
+                    "pr-jpos-bottom",
+                    t("prefs.journal_position_bottom"),
+                    app.settings.working_tree_journal_position
+                        == WorkingTreeJournalPosition::Bottom,
+                    p,
+                    cx,
+                    Box::new(|a, _, cx| {
+                        a.settings.working_tree_journal_position =
+                            WorkingTreeJournalPosition::Bottom;
+                        a.persist_settings();
+                        cx.notify();
+                    }),
+                )),
+        )
         .child(pref_section_heading(t("prefs.panes_heading"), p))
         .child(pref_chk_row(
             "pr-pv-repos",

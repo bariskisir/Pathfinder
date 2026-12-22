@@ -31,6 +31,7 @@ Workspace boundary discipline:
 - **MUST NOT** use sleeps, polling loops, or timeouts to synchronize tests, and **MUST NOT** mutate process environment (`std::env::set_var`/`remove_var`) in tests.
 - **MUST NOT** add unpinned git dependencies or dependencies from unknown registries.
 - **MUST NOT** grow god modules or god crates.
+- **MUST NOT** place test files, inline `#[test]` / `#[cfg(test)]` test code, or `snapshots/` directories under `crates/*/src/`; all tests and snapshots belong strictly under each crate's `tests/` directory.
 - **SHOULD NOT** use wildcard `_ =>` match arms on closed enums.
 - **SHOULD NOT** add positional `bool` or ambiguous `Option` parameters without typed structs/enums or `/*param_name*/` call-site annotations.
 - **SHOULD NOT** use `--all-features` for routine builds and tests.
@@ -107,7 +108,7 @@ Workspace boundary discipline:
 - **Runner**: Use `cargo nextest` (`just test`, `just test-ui`), not `cargo test`, for routine runs (`RUST_MIN_STACK=8388608`). Run narrow crate tests per change and the full workspace suite when shared crates (`pathfinder-core`, `pathfinder-git`) change.
 - **Organization**:
   - Every crate keeps a `tests/` directory next to `src/`; no crate ships without integration coverage.
-  - New unit test modules live in sibling `*_tests.rs` files via `#[cfg(test)] #[path = "..."] mod tests;`.
+  - **MUST** place all tests (unit, integration, headless UI, and `insta` `snapshots/`) under each crate's `tests/` directory (never inside `crates/*/src/`). When a white-box unit test must access crate-private items, attach it via `#[cfg(test)] #[path = ".../tests/..."] mod tests;` pointing into `crates/<crate>/tests/` rather than keeping test files in `src/`.
   - Integration tests aggregate into a single `tests/all.rs` binary per crate to minimize link time, but scenarios are split by public feature area: one directory per subsystem (`tests/settings/`, `tests/github/`, `tests/ui_prefs_push/`) with a `mod.rs` and one focused file per behavior. Never accumulate unrelated scenarios in a single file.
   - Shared fixtures live in `tests/common/mod.rs`; keep them minimal, deterministic, and crate-local. Do not reuse process environment variables to parameterize tests.
 - **Assertions & Snapshots**:
@@ -138,7 +139,7 @@ A change is complete when:
 - It compiles cleanly on the pinned Rust toolchain with zero Clippy warnings (`--all-targets`).
 - `just fmt` has been run and `just fmt-check` passes.
 - Relevant `nextest` suites pass (full workspace + headless GPUI suite when shared crates or UI change), with new behavior covered by tests/snapshots.
-- No `unsafe`, production `unwrap()`/`expect()`, sleeps, env mutations, or secret leakage were introduced.
+- No `unsafe`, production `unwrap()`/`expect()`, sleeps, env mutations, secret leakage, or test files/snapshots under `src/` were introduced.
 - Docs, locales (all 7 languages), and `docs/schemas/settings.schema.json` are up to date with zero drift.
 - `just deny` and `just shear` pass cleanly.
 

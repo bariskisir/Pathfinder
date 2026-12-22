@@ -2,7 +2,7 @@ use crate::state::{ActiveModal, ActiveSpecialView, CloneStep, PathFinderApp};
 use crate::theme_bridge::{
     apply_appearance_preferences, apply_theme_with_system_hint, window_appearance_is_dark,
 };
-use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{EditorState, InputEvent, InputState, TextareaState};
 use gpui_kit::component::slider::{SliderEvent, SliderState};
 use gpui_kit::{AppContext, Context, Entity, Subscription, WeakEntity, Window};
 use pathfinder_core::{AppSettings, ThemePreference};
@@ -31,8 +31,9 @@ pub(super) fn register_app_subscriptions(
     modal_input_1: &Entity<InputState>,
     modal_input_2: &Entity<InputState>,
     modal_input_3: &Entity<InputState>,
-    code_editor_input: &Entity<TextareaState>,
+    code_editor_input: &Entity<EditorState>,
     file_compare_line_input: &Entity<InputState>,
+    index_editor_line_input: &Entity<InputState>,
     ui_scale_slider: &Entity<SliderState>,
     window: &mut Window,
     cx: &mut Context<PathFinderApp>,
@@ -128,6 +129,7 @@ pub(super) fn register_app_subscriptions(
         |this, _inp, evt: &InputEvent, window, cx| {
             if matches!(evt, InputEvent::Change) {
                 this.on_file_compare_full_editor_changed(window, cx);
+                this.on_index_editor_full_editor_changed(window, cx);
                 cx.notify();
             }
         },
@@ -139,6 +141,17 @@ pub(super) fn register_app_subscriptions(
             InputEvent::Change => this.on_file_compare_inline_line_changed(window, cx),
             InputEvent::PressEnter { .. } if !this.detail_windows.enabled => {
                 this.on_file_compare_inline_enter(window, cx);
+            }
+            _ => {}
+        },
+    ));
+    subs.push(cx.subscribe_in(
+        index_editor_line_input,
+        window,
+        |this, _inp, evt: &InputEvent, window, cx| match evt {
+            InputEvent::Change => this.on_index_editor_inline_line_changed(window, cx),
+            InputEvent::PressEnter { .. } if !this.detail_windows.enabled => {
+                this.on_index_editor_inline_enter(window, cx);
             }
             _ => {}
         },

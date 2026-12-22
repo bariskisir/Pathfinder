@@ -32,6 +32,49 @@ pub(super) fn wire_navigation_actions(
     .on_action(cx.listener(|this, _: &OpenGrepSearch, w, cx| {
         this.open_grep_search(w, cx);
     }))
+    .on_action(cx.listener(|this, _: &OpenInvestigate, w, cx| {
+        this.open_investigate_view(None, w, cx);
+    }))
+    .on_action(cx.listener(|this, _: &OpenReviewBoard, w, cx| {
+        this.open_review_board(false, w, cx);
+    }))
+    .on_action(cx.listener(|this, _: &CreatePullRequest, w, cx| {
+        this.open_review_board(true, w, cx);
+    }))
+    .on_action(cx.listener(|this, _: &SyncReviewBoard, w, cx| {
+        if this
+            .active_tab()
+            .is_some_and(|tab| matches!(tab.special_view, ActiveSpecialView::ReviewBoard { .. }))
+        {
+            this.sync_review_board(cx);
+        } else {
+            this.open_review_board(false, w, cx);
+        }
+    }))
+    .on_action(cx.listener(|this, _: &OpenReviewConfigure, w, cx| {
+        this.open_review_configure_modal(w, cx);
+    }))
+    .on_action(cx.listener(|this, _: &NewWindow, w, cx| {
+        this.open_new_window(w, cx);
+    }))
+    .on_action(cx.listener(|this, _: &StandardWindow, w, cx| {
+        this.set_perspective(Perspective::WorkingTree, cx);
+        if w.is_fullscreen() {
+            w.toggle_fullscreen();
+        }
+        if w.is_maximized() {
+            w.zoom_window();
+        }
+    }))
+    .on_action(cx.listener(|_, _: &MaximizeWindow, w, _| {
+        w.zoom_window();
+    }))
+    .on_action(cx.listener(|_, _: &MinimizeWindow, w, _| {
+        w.minimize_window();
+    }))
+    .on_action(cx.listener(|_, _: &ToggleFullScreen, w, _| {
+        w.toggle_fullscreen();
+    }))
     .on_action(cx.listener(|this, _: &OpenCompareRefs, w, cx| {
         let selected = this.active_tab().and_then(|tab| {
             let path = tab.selected_files.first()?.clone();
@@ -82,6 +125,8 @@ pub(super) fn wire_navigation_actions(
         let had_blocking_modal = this.has_blocking_main_modal();
         let had_overlay = this.open_menu.is_some()
             || this.open_toolbar_dropdown.is_some()
+            || this.files_view_menu_open
+            || this.journal_view_menu_open
             || this.changes_menu_open
             || this.changes_lang_picker_open
             || this.changes_find_open
@@ -90,6 +135,8 @@ pub(super) fn wire_navigation_actions(
             || had_blocking_modal;
         this.open_menu = None;
         this.open_toolbar_dropdown = None;
+        this.files_view_menu_open = false;
+        this.journal_view_menu_open = false;
         this.changes_menu_open = false;
         this.changes_lang_picker_open = false;
         this.changes_find_open = false;

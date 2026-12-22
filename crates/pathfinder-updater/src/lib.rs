@@ -9,9 +9,6 @@ mod github;
 mod install;
 mod types;
 
-#[cfg(test)]
-mod tests;
-
 pub use archive::extract_binary_from_archive;
 pub use checksum::compute_sha256_hex;
 pub use checksum::parse_semver;

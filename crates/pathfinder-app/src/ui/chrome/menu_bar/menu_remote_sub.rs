@@ -111,6 +111,52 @@ pub(super) fn submodule_submenu(app: &PathFinderApp) -> MenuEntry {
                 Box::new(crate::state::PathFinderApp::open_submodules_modal),
             ),
             item(
+                "submod-activate",
+                t("menu.remote.submod_activate"),
+                "",
+                Box::new(crate::state::PathFinderApp::open_submodules_modal),
+            ),
+            item(
+                "submod-unregister",
+                t("menu.remote.submod_unregister"),
+                "",
+                Box::new(crate::state::PathFinderApp::open_submodules_modal),
+            ),
+            item(
+                "submod-changes",
+                t("menu.remote.submod_changes"),
+                "",
+                Box::new(|a, _, cx| {
+                    let title = a.t("menu.remote.submod_changes").to_string();
+                    let busy = a.t("busy.loading_submodules").to_string();
+                    a.run_tool_output_query(
+                        title,
+                        busy,
+                        |repo| {
+                            let changes = repo.list_submodule_changes(None)?;
+                            if changes.is_empty() {
+                                Ok("No submodule changes in the working tree.".to_string())
+                            } else {
+                                Ok(changes
+                                    .into_iter()
+                                    .map(|c| {
+                                        format!(
+                                            "{} ({} -> {})\n{}",
+                                            c.path,
+                                            c.old_oid.unwrap_or_default(),
+                                            c.new_oid.unwrap_or_default(),
+                                            c.commits_summary
+                                        )
+                                    })
+                                    .collect::<Vec<_>>()
+                                    .join("\n\n"))
+                            }
+                        },
+                        cx,
+                    );
+                }),
+            ),
+            item(
                 "submod-reset",
                 t("menu.remote.submod_reset"),
                 "",
@@ -165,6 +211,44 @@ pub(super) fn subtree_submenu(app: &PathFinderApp) -> MenuEntry {
                 t("menu.remote.subtree_split"),
                 "",
                 open_subtree(),
+            ),
+            item(
+                "subtree-reset",
+                t("menu.remote.subtree_reset"),
+                "",
+                open_subtree(),
+            ),
+            item(
+                "subtree-list",
+                t("menu.remote.subtree_list"),
+                "",
+                Box::new(|a, _, cx| {
+                    let title = a.t("menu.remote.subtree_list").to_string();
+                    let busy = a.t("busy.loading_subtrees").to_string();
+                    a.run_tool_output_query(
+                        title,
+                        busy,
+                        |repo| {
+                            let entries = repo.list_subtrees()?;
+                            if entries.is_empty() {
+                                Ok("No git-subtree prefixes discovered in history.".to_string())
+                            } else {
+                                Ok(entries
+                                    .into_iter()
+                                    .map(|e| {
+                                        format!(
+                                            "{}  ({})",
+                                            e.prefix,
+                                            e.commit.unwrap_or_else(|| "unknown".to_string())
+                                        )
+                                    })
+                                    .collect::<Vec<_>>()
+                                    .join("\n"))
+                            }
+                        },
+                        cx,
+                    );
+                }),
             ),
         ],
     )

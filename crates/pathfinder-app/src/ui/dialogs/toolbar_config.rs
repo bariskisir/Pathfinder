@@ -1,5 +1,7 @@
 //! Detailed `Configure Toolbar...` dialog with per-group and per-button visibility controls.
 
+use crate::assets::AnyIcon;
+use crate::assets::PathfinderIcon;
 use crate::state::ActiveModal;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
@@ -27,7 +29,7 @@ type ToggleFn = Box<dyn Fn(&mut PathFinderApp, &mut Context<PathFinderApp>)>;
 
 struct ButtonToggleSpec {
     id: &'static str,
-    icon: IconName,
+    icon: AnyIcon,
     label: String,
     checked: bool,
     on_toggle: ToggleFn,
@@ -73,7 +75,7 @@ fn checkbox_box(checked: bool, muted_state: bool, p: &PathFinderPalette) -> impl
 
 fn btn_toggle(
     id: &'static str,
-    icon: IconName,
+    icon: AnyIcon,
     label: String,
     checked: bool,
     group_mut: fn(&mut ToolbarGroupsVisibility) -> &mut bool,
@@ -162,7 +164,7 @@ fn render_group_card(
         .flex_1()
         .min_w(px(0.0))
         .p(px(7.0))
-        .rounded(px(6.0))
+        .rounded(px(f32::from(p.panel_radius_px).max(4.0)))
         .bg(panel_bg)
         .border_1()
         .border_color(border)
@@ -237,7 +239,7 @@ pub(crate) fn render(
             items: vec![
                 btn_toggle(
                     "tbcfg-btn-pull",
-                    IconName::ArrowDown,
+                    AnyIcon::Pf(PathfinderIcon::Pull),
                     t("toolbar.pull"),
                     b.pull,
                     g_sync,
@@ -245,7 +247,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-sync",
-                    IconName::ArrowUpDown,
+                    AnyIcon::Pf(PathfinderIcon::Fetch),
                     t("toolbar.sync"),
                     b.sync,
                     g_sync,
@@ -253,7 +255,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-push",
-                    IconName::ArrowUp,
+                    AnyIcon::Pf(PathfinderIcon::Push),
                     t("toolbar.push"),
                     b.push,
                     g_sync,
@@ -275,7 +277,7 @@ pub(crate) fn render(
             items: vec![
                 btn_toggle(
                     "tbcfg-btn-commit",
-                    IconName::Check,
+                    AnyIcon::Pf(PathfinderIcon::FileCheck),
                     t("commit.button"),
                     b.commit,
                     g_commit,
@@ -283,7 +285,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-stage",
-                    IconName::Plus,
+                    AnyIcon::Pf(PathfinderIcon::Plus),
                     t("toolbar.stage"),
                     b.stage,
                     g_commit,
@@ -291,7 +293,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-index-editor",
-                    IconName::FilePen,
+                    AnyIcon::Pf(PathfinderIcon::CodeFile),
                     t("toolbar.index_editor"),
                     b.index_editor,
                     g_commit,
@@ -299,7 +301,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-unstage",
-                    IconName::Minus,
+                    AnyIcon::Kit(IconName::Minus),
                     t("toolbar.unstage"),
                     b.unstage,
                     g_commit,
@@ -307,7 +309,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-discard",
-                    IconName::RotateCcw,
+                    AnyIcon::Pf(PathfinderIcon::Discard),
                     t("toolbar.discard"),
                     b.discard,
                     g_commit,
@@ -329,7 +331,7 @@ pub(crate) fn render(
             items: vec![
                 btn_toggle(
                     "tbcfg-btn-save-stash",
-                    IconName::Archive,
+                    AnyIcon::Pf(PathfinderIcon::Stash),
                     t("toolbar.stash"),
                     b.save_stash,
                     g_stash,
@@ -337,7 +339,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-apply-stash",
-                    IconName::ArchiveRestore,
+                    AnyIcon::Kit(IconName::ArchiveRestore),
                     t("toolbar.apply_stash"),
                     b.apply_stash,
                     g_stash,
@@ -359,7 +361,7 @@ pub(crate) fn render(
             items: vec![
                 btn_toggle(
                     "tbcfg-btn-log",
-                    IconName::GitGraph,
+                    AnyIcon::Pf(PathfinderIcon::Branch),
                     t("toolbar.log"),
                     b.log,
                     g_inspect,
@@ -367,7 +369,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-blame",
-                    IconName::Eye,
+                    AnyIcon::Kit(IconName::Eye),
                     t("toolbar.blame"),
                     b.blame,
                     g_inspect,
@@ -375,7 +377,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-investigate",
-                    IconName::Search,
+                    AnyIcon::Pf(PathfinderIcon::Search),
                     t("toolbar.grep"),
                     b.investigate,
                     g_inspect,
@@ -383,7 +385,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-conflicts",
-                    IconName::GitMergeConflict,
+                    AnyIcon::Pf(PathfinderIcon::Warning),
                     t("toolbar.conflicts"),
                     b.conflicts,
                     g_inspect,
@@ -405,7 +407,7 @@ pub(crate) fn render(
             items: vec![
                 btn_toggle(
                     "tbcfg-btn-git-flow",
-                    IconName::GitBranch,
+                    AnyIcon::Pf(PathfinderIcon::GitFork),
                     t("menu.branch.git_flow"),
                     b.git_flow,
                     g_branch,
@@ -413,7 +415,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-branch",
-                    IconName::GitBranchPlus,
+                    AnyIcon::Pf(PathfinderIcon::Branch),
                     t("toolbar.branch"),
                     b.branch,
                     g_branch,
@@ -421,7 +423,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-merge",
-                    IconName::GitMerge,
+                    AnyIcon::Pf(PathfinderIcon::Merge),
                     t("toolbar.merge"),
                     b.merge,
                     g_branch,
@@ -429,7 +431,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-rebase",
-                    IconName::GitCompareArrows,
+                    AnyIcon::Pf(PathfinderIcon::Rebase),
                     t("toolbar.rebase"),
                     b.rebase,
                     g_branch,
@@ -437,7 +439,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-refresh",
-                    IconName::RefreshCw,
+                    AnyIcon::Kit(IconName::RefreshCw),
                     t("toolbar.refresh"),
                     b.refresh,
                     g_branch,
@@ -459,7 +461,7 @@ pub(crate) fn render(
             items: vec![
                 btn_toggle(
                     "tbcfg-btn-working-tree",
-                    IconName::FolderOpen,
+                    AnyIcon::Pf(PathfinderIcon::Folder),
                     t("perspective.working_tree"),
                     b.working_tree,
                     g_persp,
@@ -467,7 +469,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-review",
-                    IconName::GitCompareArrows,
+                    AnyIcon::Pf(PathfinderIcon::GitPullRequest),
                     t("perspective.review"),
                     b.review,
                     g_persp,
@@ -475,7 +477,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-workflow",
-                    IconName::GitBranch,
+                    AnyIcon::Pf(PathfinderIcon::GitFork),
                     t("perspective.workflow"),
                     b.workflow,
                     g_persp,
@@ -483,7 +485,7 @@ pub(crate) fn render(
                 ),
                 btn_toggle(
                     "tbcfg-btn-log-graph",
-                    IconName::GitGraph,
+                    AnyIcon::Pf(PathfinderIcon::Branch),
                     t("perspective.log_graph"),
                     b.log_graph,
                     g_persp,
@@ -574,19 +576,40 @@ pub(crate) fn render(
                     .mt(px(4.0))
                     .flex()
                     .justify_between()
-                    .child(secondary_btn(
-                        "tbcfg-reset",
-                        t("common.reset"),
-                        p,
-                        cx,
-                        Box::new(|a, _, cx| {
-                            a.settings.show_toolbar = true;
-                            a.settings.toolbar_groups = ToolbarGroupsVisibility::default();
-                            a.settings.toolbar_buttons = ToolbarButtonsVisibility::default();
-                            a.persist_settings();
-                            cx.notify();
-                        }),
-                    ))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(secondary_btn(
+                                "tbcfg-reset",
+                                t("common.reset"),
+                                p,
+                                cx,
+                                Box::new(|a, _, cx| {
+                                    a.settings.show_toolbar = true;
+                                    a.settings.toolbar_groups = ToolbarGroupsVisibility::default();
+                                    a.settings.toolbar_buttons =
+                                        ToolbarButtonsVisibility::default();
+                                    a.persist_settings();
+                                    cx.notify();
+                                }),
+                            ))
+                            .child(secondary_btn(
+                                "tbcfg-compact",
+                                t("toolbar.compact_preset"),
+                                p,
+                                cx,
+                                Box::new(|a, _, cx| {
+                                    a.settings.show_toolbar = true;
+                                    a.settings.toolbar_groups = ToolbarGroupsVisibility::default();
+                                    a.settings.toolbar_buttons =
+                                        ToolbarButtonsVisibility::compact_preset();
+                                    a.persist_settings();
+                                    cx.notify();
+                                }),
+                            )),
+                    )
                     .child(primary_btn(
                         "tbcfg-ok",
                         t("common.close"),

@@ -149,4 +149,31 @@ pub(super) fn wire_workspace_actions(
         .on_action(cx.listener(|this, _: &OpenWorktrees, w, cx| {
             this.open_worktrees_modal(w, cx);
         }))
+        .on_action(cx.listener(|this, _: &RebaseToHead, w, cx| {
+            let br = this
+                .active_tab()
+                .and_then(|t| {
+                    t.selected_branch
+                        .clone()
+                        .or_else(|| t.status.branch.head_name.clone())
+                })
+                .unwrap_or_default();
+            this.open_modal_with_defaults(
+                ActiveModal::RebaseToHead { autostash: true },
+                ("Branch", &br),
+                ("", ""),
+                ("", ""),
+                w,
+                cx,
+            );
+        }))
+        .on_action(cx.listener(|this, _: &RebaseStep, _, cx| {
+            this.rebase_step_async(cx);
+        }))
+        .on_action(cx.listener(|this, _: &ToggleExecutableBit, _, cx| {
+            this.set_executable_flag_selected(true, cx);
+        }))
+        .on_action(cx.listener(|this, _: &FetchMore, w, cx| {
+            this.open_fetch_more_modal(None, w, cx);
+        }))
 }

@@ -5,6 +5,18 @@ pub(super) fn commit_rewrite_entries(app: &PathFinderApp, mod_key: &str) -> Vec<
     let t = |k: &str| app.catalog.t(k).to_string();
     vec![
         item(
+            "modify-cmt",
+            t("ctx.commit.modify"),
+            "",
+            Box::new(|a, w, cx| open_selected_commit_modal(a, "modify", w, cx)),
+        ),
+        item(
+            "split-cmt",
+            t("ctx.commit.split"),
+            "",
+            Box::new(|a, w, cx| open_selected_commit_modal(a, "split", w, cx)),
+        ),
+        item(
             "squash-cmt",
             t("menu.branch.squash"),
             format!("{mod_key}+J"),
@@ -105,13 +117,10 @@ pub(super) fn open_selected_commit_modal(
             cx.notify();
         }
         "rev" => {
-            a.modal = ActiveModal::RevertOptions {
-                hash,
-                subject: subj,
-                no_commit: false,
-            };
-            cx.notify();
+            a.open_revert_commit_modal(hash, subj, cx);
         }
+        "modify" => a.open_modify_or_split_commit_modal(hash, short, subj, false, cx),
+        "split" => a.open_modify_or_split_commit_modal(hash, short, subj, true, cx),
         "squash" => {
             let selected = a
                 .active_tab()

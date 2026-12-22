@@ -74,6 +74,12 @@ fn current_platform_matches_the_host_target() {
 
     assert_eq!(platform.os_token(), expected_os);
     assert!(platform.is_windows() == cfg!(target_os = "windows"));
+    assert!(TargetPlatform::WindowsX86_64.supports_auto_update());
+    assert!(TargetPlatform::WindowsAarch64.supports_auto_update());
+    assert!(!TargetPlatform::LinuxX86_64.supports_auto_update());
+    assert!(!TargetPlatform::LinuxAarch64.supports_auto_update());
+    assert!(!TargetPlatform::MacOsX86_64.supports_auto_update());
+    assert!(!TargetPlatform::MacOsAarch64.supports_auto_update());
 }
 
 #[test]

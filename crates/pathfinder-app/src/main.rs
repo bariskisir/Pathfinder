@@ -53,9 +53,10 @@ fn main() {
     let settings = AppSettings::load_from_path(&settings_path);
 
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::AllAssets)
+        .with_assets(pathfinder_app::assets::PathfinderAssets)
         .run(move |cx: &mut App| {
             gpui_kit::init(cx);
+            pathfinder_app::assets::register_bundled_fonts(cx);
             bind_shortcuts(cx);
             install_native_menus(cx);
 

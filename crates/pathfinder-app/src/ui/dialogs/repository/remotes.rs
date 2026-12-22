@@ -1,8 +1,8 @@
 use super::remotes_actions::render_remote_actions;
 use super::remotes_list::render_remote_list;
-use crate::state::{ActiveModal, PathFinderApp};
+use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::widgets::modal_field;
+use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
     div, prelude::FluentBuilder as _, px,
@@ -158,4 +158,70 @@ pub(super) fn render_remote_info(
                     .child(format!("push → {push_url}")),
             )
         })
+}
+
+pub(super) fn render_rename_remote(
+    app: &mut PathFinderApp,
+    old_name: String,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> (String, f32, gpui_kit::AnyElement) {
+    let cat = app.catalog.clone();
+    let t = |k: &str| cat.t(k).to_string();
+    let muted = color_to_hsla(p.muted_fg);
+
+    (
+        cat.tf("dialog.rename_remote_title", &[("name", &old_name)]),
+        440.0,
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(10.0))
+            .child(modal_field(
+                t("field.remote_name"),
+                &app.modal_input_1,
+                muted,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .gap(px(8.0))
+                    .child(secondary_btn(
+                        "m-cancel",
+                        t("common.cancel"),
+                        p,
+                        cx,
+                        Box::new(|a, _, cx| {
+                            a.modal = ActiveModal::None;
+                            cx.notify();
+                        }),
+                    ))
+                    .child(primary_btn(
+                        "m-rrem-ok",
+                        t("common.rename"),
+                        p,
+                        cx,
+                        Box::new(move |a, _, cx| {
+                            let new_name = a.modal_input_1.read(cx).value().trim().to_string();
+                            if new_name.is_empty() {
+                                let msg = a.t("toast.fields_required").to_string();
+                                a.notify_toast(ToastKind::Warning, msg, cx);
+                                return;
+                            }
+                            let old = old_name.clone();
+                            let busy = a.tf("busy.renaming_remote", &[("name", &old)]);
+                            let ok = a.tf("toast.renamed_remote", &[("name", &new_name)]);
+                            a.modal = ActiveModal::None;
+                            a.run_async_git_op(
+                                busy,
+                                ok,
+                                move |repo| repo.rename_remote(&old, &new_name),
+                                cx,
+                            );
+                        }),
+                    )),
+            )
+            .into_any_element(),
+    )
 }

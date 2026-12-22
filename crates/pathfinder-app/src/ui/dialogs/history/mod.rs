@@ -2,6 +2,7 @@ mod commit_edit;
 mod file_ops;
 mod ignore_stash;
 mod log_select;
+mod modify_split;
 mod push_upto;
 mod save_delete_tag;
 mod scan_repos;
@@ -28,6 +29,24 @@ pub fn render(
         ActiveModal::EditCommitAuthor { hash, short_hash } => {
             commit_edit::render_edit_commit_author(app, hash, short_hash, p, cx)
         }
+        ActiveModal::ModifyOrSplitCommit {
+            hash,
+            short_hash,
+            subject,
+            split,
+            is_published,
+        } => modify_split::render_modify_or_split_commit(
+            app,
+            modify_split::ModifySplitDialogArgs {
+                hash,
+                short_hash,
+                subject,
+                split,
+                is_published,
+            },
+            p,
+            cx,
+        ),
         ActiveModal::SquashCommits {
             hash,
             short_hash,

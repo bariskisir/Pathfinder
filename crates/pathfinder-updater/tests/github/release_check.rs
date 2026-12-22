@@ -113,7 +113,7 @@ fn releases_at_or_below_current_version_report_up_to_date() {
 }
 
 #[test]
-fn missing_platform_asset_returns_no_matching_asset() {
+fn missing_platform_asset_returns_no_matching_asset_on_windows() {
     let release = json!({
         "tag_name": "v0.10.0",
         "assets": [
@@ -130,14 +130,45 @@ fn missing_platform_asset_returns_no_matching_asset() {
         release.to_string().into_bytes(),
     )]);
 
-    match check_for_updates(&config(base_url, "0.9.0", TargetPlatform::LinuxX86_64)) {
+    match check_for_updates(&config(base_url, "0.9.0", TargetPlatform::WindowsX86_64)) {
         Err(UpdateError::NoMatchingAsset(platform)) => {
-            assert_eq!(platform, "linux-x86_64");
+            assert_eq!(platform, "windows-x86_64");
         }
         other => panic!("expected NoMatchingAsset, got {other:?}"),
     }
 
     handle.join().unwrap();
+}
+
+#[test]
+fn linux_and_macos_checks_succeed_without_asset_and_block_auto_install() {
+    let release = json!({
+        "tag_name": "v0.11.0",
+        "html_url": "https://github.com/bariskisir/pathfinder/releases/tag/v0.11.0",
+        "assets": []
+    });
+    for plat in [TargetPlatform::LinuxX86_64, TargetPlatform::MacOsAarch64] {
+        let (base_url, handle) = spawn_mock_http_server(vec![(
+            "/repos/bariskisir/pathfinder/releases/latest".to_string(),
+            "application/json".to_string(),
+            release.to_string().into_bytes(),
+        )]);
+        let cfg = config(base_url, "0.10.0", plat);
+        let UpdateCheckResult::UpdateAvailable(info) =
+            check_for_updates(&cfg).expect("non-windows check should succeed")
+        else {
+            panic!("expected UpdateAvailable");
+        };
+        assert_eq!(
+            info.releases_page_url("bariskisir", "pathfinder"),
+            "https://github.com/bariskisir/pathfinder/releases/tag/v0.11.0"
+        );
+        assert!(matches!(
+            pathfinder_updater::install_update(&info, &cfg),
+            Err(UpdateError::UnsupportedAutoUpdate(_))
+        ));
+        handle.join().unwrap();
+    }
 }
 
 #[test]

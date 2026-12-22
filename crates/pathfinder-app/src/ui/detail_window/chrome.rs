@@ -47,7 +47,8 @@ pub(crate) fn special_view_window_title(app: &PathFinderApp) -> String {
             format!("{} — {}", app.t("view.conflict_solver_title"), doc.path)
         }
         ActiveSpecialView::IndexEditor { path, .. } => {
-            format!("{} — {path}", app.t("view.index_editor_title"))
+            let fname = path.rsplit('/').next().unwrap_or(path);
+            format!("{fname} - {}", app.t("view.index_editor_title"))
         }
         ActiveSpecialView::FileHistory { path, .. } => {
             format!("{} — {path}", app.t("view.file_history_title"))
@@ -65,6 +66,8 @@ pub(crate) fn special_view_window_title(app: &PathFinderApp) -> String {
             "{} — {base_ref} ↔ {target_ref}",
             app.t("view.compare_title")
         ),
+        ActiveSpecialView::Investigate { .. } => app.t("view.investigate_title").to_string(),
+        ActiveSpecialView::ReviewBoard { .. } => app.t("view.review_board_title").to_string(),
         ActiveSpecialView::None => return APP_NAME.to_string(),
     };
     format!("{prefix} - {APP_NAME}")

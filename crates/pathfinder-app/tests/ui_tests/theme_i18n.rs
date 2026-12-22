@@ -22,7 +22,7 @@ fn test_theme_system_default_and_live_dark_light_switching(cx: &mut TestAppConte
         assert_eq!(app.perspective, Perspective::WorkingTree);
     });
 
-    // Switch to Dark -> PathFinder Dark slate tokens
+    // Switch to Dark -> neutral charcoal tokens
     app_entity.update_in(cx, |app, window, cx| {
         app.set_theme_preference_with_system_hint(ThemePreference::Dark, false, Some(window), cx);
     });
@@ -30,12 +30,12 @@ fn test_theme_system_default_and_live_dark_light_switching(cx: &mut TestAppConte
         assert_eq!(app.settings.theme, ThemePreference::Dark);
         assert_eq!(app.palette.mode, ResolvedThemeMode::Dark);
         assert_eq!(app.palette.name, "Dark");
-        assert_eq!(app.palette.editor_bg.to_hex(), "#20222A");
-        assert_eq!(app.palette.sidebar_bg.to_hex(), "#1B1C22");
-        assert_eq!(app.palette.accent_blue.to_hex(), "#2B67C9");
+        assert_eq!(app.palette.editor_bg.to_hex(), "#222222");
+        assert_eq!(app.palette.sidebar_bg.to_hex(), "#272727");
+        assert_eq!(app.palette.accent_blue.to_hex(), "#156CCF");
     });
 
-    // Switch to Light -> PathFinder Light neutral tokens
+    // Switch to Light -> Classic light surface tokens
     app_entity.update_in(cx, |app, window, cx| {
         app.set_theme_preference_with_system_hint(ThemePreference::Light, true, Some(window), cx);
     });
@@ -44,8 +44,8 @@ fn test_theme_system_default_and_live_dark_light_switching(cx: &mut TestAppConte
         assert_eq!(app.palette.mode, ResolvedThemeMode::Light);
         assert_eq!(app.palette.name, "Light");
         assert_eq!(app.palette.editor_bg.to_hex(), "#FFFFFF");
-        assert_eq!(app.palette.sidebar_bg.to_hex(), "#F5F4F2");
-        assert_eq!(app.palette.accent_blue.to_hex(), "#1E5EC4");
+        assert_eq!(app.palette.title_bar_bg.to_hex(), "#ECECEC");
+        assert_eq!(app.palette.accent_blue.to_hex(), "#146BD2");
     });
 
     // Switch back to System and simulate OS dark=true vs dark=false

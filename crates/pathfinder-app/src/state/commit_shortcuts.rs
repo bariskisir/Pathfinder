@@ -246,12 +246,7 @@ impl PathFinderApp {
         if c.selected_hashes.len() >= 2 {
             self.revert_commits_async(c.selected_hashes, cx);
         } else {
-            self.modal = ActiveModal::RevertOptions {
-                hash: c.hash,
-                subject: c.subject,
-                no_commit: false,
-            };
-            cx.notify();
+            self.open_revert_commit_modal(c.hash, c.subject, cx);
         }
     }
 

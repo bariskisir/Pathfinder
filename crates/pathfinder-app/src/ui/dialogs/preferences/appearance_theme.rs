@@ -4,7 +4,49 @@ use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px,
 };
-use pathfinder_core::{PathFinderPalette, ThemePreference};
+use pathfinder_core::{PathFinderPalette, ThemePreference, UiFontFamily};
+
+pub(super) fn render_font_family_selector(
+    app: &PathFinderApp,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> impl IntoElement + use<> {
+    let fg = color_to_hsla(p.editor_fg);
+    let border = color_to_hsla(p.border);
+    let accent = color_to_hsla(p.accent_blue);
+    let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let sidebar_bg = color_to_hsla(p.sidebar_bg);
+    let radius = px(f32::from(p.control_radius_px));
+
+    let mut row = div()
+        .w_full()
+        .min_w(px(0.0))
+        .flex()
+        .flex_wrap()
+        .gap(px(6.0));
+    for family in UiFontFamily::ALL {
+        let is_sel = app.settings.ui_font_family == family;
+        row = row.child(
+            div()
+                .id(SharedString::from(format!("pref-font-{family:?}")))
+                .debug_selector(move || format!("pref-font-{family:?}"))
+                .px(px(10.0))
+                .py(px(4.0))
+                .rounded(radius)
+                .cursor_pointer()
+                .text_xs()
+                .bg(if is_sel { accent } else { sidebar_bg })
+                .border_1()
+                .border_color(if is_sel { accent } else { border })
+                .text_color(if is_sel { accent_fg } else { fg })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.set_ui_font_family(family, cx);
+                }))
+                .child(family.label()),
+        );
+    }
+    row
+}
 
 pub(super) fn render_theme_cards(
     app: &PathFinderApp,
@@ -18,7 +60,8 @@ pub(super) fn render_theme_cards(
     let accent = color_to_hsla(p.accent_blue);
     let sidebar_bg = color_to_hsla(p.sidebar_bg);
 
-    let mut cards = div().flex().gap(px(8.0));
+    let radius = px(f32::from(p.control_radius_px));
+    let mut cards = div().w_full().min_w(px(0.0)).flex().gap(px(8.0));
     for pref in ThemePreference::ALL {
         let selected = app.settings.theme == pref;
         let (sw1, sw2, sw3) = match pref {
@@ -48,8 +91,10 @@ pub(super) fn render_theme_cards(
             div()
                 .id(SharedString::from(format!("pref-theme-{pref:?}")))
                 .flex_1()
+                .min_w(px(0.0))
+                .overflow_hidden()
                 .p(px(8.0))
-                .rounded(px(6.0))
+                .rounded(radius)
                 .cursor_pointer()
                 .bg(sidebar_bg)
                 .border_2()
@@ -67,7 +112,7 @@ pub(super) fn render_theme_cards(
                         .child(
                             div()
                                 .size(px(16.0))
-                                .rounded(px(3.0))
+                                .rounded(px(2.0))
                                 .bg(sw1)
                                 .border_1()
                                 .border_color(border),
@@ -75,18 +120,21 @@ pub(super) fn render_theme_cards(
                         .child(
                             div()
                                 .size(px(16.0))
-                                .rounded(px(3.0))
+                                .rounded(px(2.0))
                                 .bg(sw2)
                                 .border_1()
                                 .border_color(border),
                         )
-                        .child(div().size(px(16.0)).rounded(px(3.0)).bg(sw3)),
+                        .child(div().size(px(16.0)).rounded(px(2.0)).bg(sw3)),
                 )
                 .child(
                     div()
+                        .w_full()
+                        .min_w(px(0.0))
                         .text_xs()
                         .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                         .text_color(fg)
+                        .whitespace_normal()
                         .child(pref_lbl),
                 ),
         );
@@ -104,9 +152,15 @@ pub(super) fn render_language_grid(
     let accent = color_to_hsla(p.accent_blue);
     let accent_fg = color_to_hsla(p.accent_blue_fg);
     let sidebar_bg = color_to_hsla(p.sidebar_bg);
+    let radius = px(f32::from(p.control_radius_px));
 
     let active_lang = app.catalog.active_code().to_string();
-    let mut lang_grid = div().flex().flex_wrap().gap(px(6.0));
+    let mut lang_grid = div()
+        .w_full()
+        .min_w(px(0.0))
+        .flex()
+        .flex_wrap()
+        .gap(px(6.0));
     for loc in app.catalog.available_locales().to_vec() {
         let is_sel = loc.code == active_lang;
         let code_click = loc.code.clone();
@@ -115,7 +169,7 @@ pub(super) fn render_language_grid(
                 .id(SharedString::from(format!("pref-lang-{}", loc.code)))
                 .px(px(10.0))
                 .py(px(5.0))
-                .rounded(px(4.0))
+                .rounded(radius)
                 .cursor_pointer()
                 .text_xs()
                 .bg(if is_sel { accent } else { sidebar_bg })

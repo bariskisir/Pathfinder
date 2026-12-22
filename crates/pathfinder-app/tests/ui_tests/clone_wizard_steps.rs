@@ -58,6 +58,8 @@ pub fn verify_validation_and_finish(
     );
     app_entity.read_with(cx, |app, _| {
         assert_eq!(app.modal, ActiveModal::None);
-        assert_eq!(app.active_tab().unwrap().repo.repo_name(), "sample-project");
+        let tab = app.active_tab().unwrap();
+        assert_eq!(tab.repo.repo_name(), "sample-project");
+        assert_eq!(tab.status.branch.head_name.as_deref(), Some("release-1"));
     });
 }

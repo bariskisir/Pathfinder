@@ -7,7 +7,7 @@ use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     AnyElement, Context, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
     ScrollEvent, SharedString, StatefulInteractiveElement, Styled, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _, px, relative,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -87,6 +87,7 @@ fn render_ctx_item_row(
 pub(super) fn render_popup_list(
     app: &mut PathFinderApp,
     mut entries: Vec<CtxEntry>,
+    anchor_x: f32,
     window: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
@@ -100,7 +101,7 @@ pub(super) fn render_popup_list(
     let err_fg = color_to_hsla(p.error_fg);
 
     let vp_h = f32::from(window.viewport_size().height);
-    let max_h = (vp_h - 48.0).max(150.0);
+    let max_h = (vp_h - 16.0).max(150.0);
     let total_h: f32 = entries.iter().map(CtxEntry::height).sum::<f32>() + CTX_CHROME_PADDING;
     let overflows = total_h > max_h;
 
@@ -274,22 +275,40 @@ pub(super) fn render_popup_list(
         list = list.child(render_scroll_btn(false, can_down, max_offset, &p, cx));
     }
 
+    let list_h = y_cursor
+        + if overflows {
+            CTX_SCROLL_BTN_HEIGHT
+        } else {
+            0.0
+        }
+        + 6.0;
+
     let mut wrap = div()
         .id("context-menu-wrap")
-        .flex()
-        .items_start()
+        .relative()
         .on_mouse_down_out(cx.listener(|this, _, _, cx| {
             this.close_context_menu(cx);
         }))
         .child(list);
 
     if let Some((sub_id, sub_items, top_y)) = active_sub_flyout {
+        let sub_h: f32 = sub_items.iter().map(CtxEntry::height).sum::<f32>() + CTX_CHROME_PADDING;
+        let clamped_top = (top_y - 4.0).min((list_h - sub_h).max(0.0)).max(0.0);
+        let vp_w = f32::from(window.viewport_size().width);
+        let open_left = anchor_x + 280.0 + 240.0 > vp_w - 8.0;
+
         let dbg_sub = sub_id.clone();
         let mut sub = div()
             .id(SharedString::from(format!("ctx-sub-{sub_id}")))
             .debug_selector(move || format!("ctx-sub-{dbg_sub}"))
-            .mt(px((top_y - 4.0).max(0.0)))
-            .ml(px(-2.0))
+            .absolute()
+            .top(px(clamped_top));
+        sub = if open_left {
+            sub.right(relative(1.0)).mr(px(-2.0))
+        } else {
+            sub.left(relative(1.0)).ml(px(-2.0))
+        };
+        let mut sub = sub
             .min_w(px(210.0))
             .max_w(px(300.0))
             .p(px(4.0))

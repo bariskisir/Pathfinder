@@ -1,3 +1,4 @@
+mod filter_strip;
 mod header;
 mod rows;
 
@@ -27,13 +28,43 @@ pub fn render_files_pane(
     let ff = app.settings.file_filters.clone();
     let use_regex = app.settings.file_filter_regex;
     let match_mode = app.settings.filename_match_mode;
+    let changes_scope = app.settings.changes_scope;
+    let group_dirs = app.settings.changes_group_directories;
+    let status_filter = app.files_status_filter;
 
-    let (files_rc, row_sizes, total_entries, sort_col, sort_asc, files_scroll_handle) =
+    let (files_rc, row_sizes, total_entries, sort_col, sort_asc, files_scroll_handle, pill_counts) =
         match app.active_tab_mut() {
             Some(tab) => {
                 let total = tab.status.entries.len();
-                let (files_rc, row_sizes) =
-                    tab.get_filtered_files_ext(&ff, &search, use_regex, match_mode);
+                let mut modified = 0usize;
+                let mut added = 0usize;
+                let mut deleted = 0usize;
+                let mut conflicted = 0usize;
+                for entry in &tab.status.entries {
+                    if entry.is_conflict {
+                        conflicted += 1;
+                    } else {
+                        match entry.primary_change_kind() {
+                            pathfinder_git::FileChangeKind::Modified
+                            | pathfinder_git::FileChangeKind::TypeChanged
+                            | pathfinder_git::FileChangeKind::Renamed => modified += 1,
+                            pathfinder_git::FileChangeKind::Added
+                            | pathfinder_git::FileChangeKind::Untracked
+                            | pathfinder_git::FileChangeKind::Copied => added += 1,
+                            pathfinder_git::FileChangeKind::Deleted => deleted += 1,
+                            _ => {}
+                        }
+                    }
+                }
+                let (files_rc, row_sizes) = tab.get_filtered_files_scoped(
+                    &ff,
+                    changes_scope,
+                    group_dirs,
+                    status_filter,
+                    &search,
+                    use_regex,
+                    match_mode,
+                );
                 (
                     files_rc,
                     row_sizes,
@@ -41,6 +72,7 @@ pub fn render_files_pane(
                     tab.file_sort,
                     tab.file_sort_asc,
                     tab.files_scroll_handle.clone(),
+                    (total, modified, added, deleted, conflicted),
                 )
             }
             None => (
@@ -50,6 +82,7 @@ pub fn render_files_pane(
                 FileSortColumn::Directory,
                 true,
                 VirtualListScrollHandle::new(),
+                (0, 0, 0, 0, 0),
             ),
         };
 
@@ -59,6 +92,7 @@ pub fn render_files_pane(
     let active_drag = app.active_col_resize.map(|d| d.target);
     let right_controls =
         header::render_header_controls(app, &ff, use_regex, hidden_count, &p, &cat, cx);
+    let filter_strip = filter_strip::render_status_filter_strip(app, pill_counts, &p, &cat, cx);
     let col_header = header::render_col_header(
         sort_col,
         sort_asc,
@@ -102,6 +136,7 @@ pub fn render_files_pane(
         .border_b_1()
         .border_color(border)
         .child(header_bar)
+        .child(filter_strip)
         .child(col_header)
         .child(rows_body)
 }

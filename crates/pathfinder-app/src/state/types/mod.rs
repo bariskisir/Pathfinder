@@ -21,6 +21,7 @@ pub enum TopMenu {
     Remote,
     Local,
     Branch,
+    Review,
     Query,
     Tools,
     Window,
@@ -28,13 +29,14 @@ pub enum TopMenu {
 }
 
 impl TopMenu {
-    pub const ALL: [TopMenu; 10] = [
+    pub const ALL: [TopMenu; 11] = [
         TopMenu::Repository,
         TopMenu::Edit,
         TopMenu::View,
         TopMenu::Remote,
         TopMenu::Local,
         TopMenu::Branch,
+        TopMenu::Review,
         TopMenu::Query,
         TopMenu::Tools,
         TopMenu::Window,
@@ -49,6 +51,7 @@ impl TopMenu {
             TopMenu::Local => "menu.local",
             TopMenu::Remote => "menu.remote",
             TopMenu::Branch => "menu.branch",
+            TopMenu::Review => "menu.review",
             TopMenu::Query => "menu.query",
             TopMenu::Tools => "menu.tools",
             TopMenu::Window => "menu.window",
@@ -61,6 +64,16 @@ impl TopMenu {
 pub enum RightLowerTab {
     Journal,
     Stashes,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FilesStatusFilter {
+    #[default]
+    All,
+    Modified,
+    Added,
+    Deleted,
+    Conflicted,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -6,9 +6,6 @@ mod layout;
 mod low_level;
 mod types;
 
-#[cfg(test)]
-mod tests;
-
 pub use layout::LayoutRatios;
 pub use layout::PaneVisibility;
 pub use layout::TableColumnWidths;
@@ -16,6 +13,7 @@ pub use layout::WindowBoundsState;
 pub use low_level::LOW_LEVEL_PROPERTIES;
 pub use low_level::LowLevelPropertySpec;
 pub use low_level::LowLevelValueKind;
+pub use types::ChangesScope;
 pub use types::CommitCommentMode;
 pub use types::DefaultPullMode;
 pub use types::DiffToolRule;
@@ -23,19 +21,23 @@ pub use types::DiffViewMode;
 pub use types::EditorBehaviorSettings;
 pub use types::FileFilterSettings;
 pub use types::FilenameMatchMode;
+pub use types::JournalViewSettings;
 pub use types::Perspective;
 pub use types::ProxyMode;
 pub use types::ProxySettings;
 pub use types::RepoBookmark;
 pub use types::RepoGroup;
+pub use types::ReviewProviderConfig;
 pub use types::SyncOrder;
 pub use types::ToolbarButtonsVisibility;
 pub use types::ToolbarGroupsVisibility;
 pub use types::UpdateSettings;
+pub use types::WorkingTreeJournalPosition;
 
 use crate::external_tools::ExternalTool;
 use crate::i18n::DEFAULT_LOCALE;
 use crate::theme::ThemePreference;
+use crate::theme::UiFontFamily;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;
@@ -73,6 +75,8 @@ pub struct AppSettings {
     #[serde(default = "default_schema_version")]
     pub schema_version: u32,
     pub theme: ThemePreference,
+    #[serde(default)]
+    pub ui_font_family: UiFontFamily,
     #[serde(default = "default_ui_scale_percent")]
     pub ui_scale_percent: u16,
     pub language: String,
@@ -117,6 +121,24 @@ pub struct AppSettings {
     #[serde(default = "default_true")]
     pub confirm_before_exit: bool,
     pub default_perspective: Perspective,
+    #[serde(default)]
+    pub working_tree_journal_position: WorkingTreeJournalPosition,
+    #[serde(default)]
+    pub show_repository_path: bool,
+    #[serde(default)]
+    pub changes_group_directories: bool,
+    #[serde(default)]
+    pub changes_scope: ChangesScope,
+    #[serde(default)]
+    pub diff_show_line_endings: bool,
+    #[serde(default)]
+    pub journal_view: JournalViewSettings,
+    #[serde(default)]
+    pub auto_fetch_inactive_repositories: bool,
+    #[serde(default)]
+    pub allow_modifying_pushed_commits: bool,
+    #[serde(default = "default_true")]
+    pub confirm_pick_or_revert: bool,
     #[serde(default = "default_true")]
     pub reopen_last_repos: bool,
     #[serde(default = "default_true")]
@@ -201,6 +223,9 @@ pub struct AppSettings {
     pub recent_repos: Vec<RepoBookmark>,
     pub repo_groups: Vec<RepoGroup>,
     pub recent_commit_messages: Vec<String>,
+    /// Non-secret remote review provider endpoints (tokens are stored solely in OS keychain).
+    #[serde(default)]
+    pub review_configs: Vec<ReviewProviderConfig>,
 }
 
 impl Default for AppSettings {
@@ -208,6 +233,7 @@ impl Default for AppSettings {
         Self {
             schema_version: SETTINGS_SCHEMA_VERSION,
             theme: ThemePreference::System,
+            ui_font_family: UiFontFamily::Default,
             ui_scale_percent: 100,
             language: DEFAULT_LOCALE.to_string(),
             git_executable: None,
@@ -240,6 +266,15 @@ impl Default for AppSettings {
             confirm_before_push: true,
             confirm_before_exit: true,
             default_perspective: Perspective::WorkingTree,
+            working_tree_journal_position: WorkingTreeJournalPosition::Right,
+            show_repository_path: false,
+            changes_group_directories: false,
+            changes_scope: ChangesScope::AllChanges,
+            diff_show_line_endings: false,
+            journal_view: JournalViewSettings::default(),
+            auto_fetch_inactive_repositories: false,
+            allow_modifying_pushed_commits: false,
+            confirm_pick_or_revert: true,
             reopen_last_repos: true,
             show_welcome_dialog: true,
             date_format: default_date_format(),
@@ -289,6 +324,7 @@ impl Default for AppSettings {
                 expanded: true,
             }],
             recent_commit_messages: Vec::new(),
+            review_configs: Vec::new(),
         }
     }
 }
@@ -308,8 +344,30 @@ impl AppSettings {
     /// Generates the canonical pretty-printed JSON Schema for `AppSettings`.
     pub fn json_schema_pretty() -> crate::Result<String> {
         let schema = schemars::schema_for!(AppSettings);
-        let mut rendered = serde_json::to_string_pretty(&schema)?;
+        let sorted = sort_json_value(serde_json::to_value(&schema)?);
+        let mut rendered = serde_json::to_string_pretty(&sorted)?;
         rendered.push('\n');
         Ok(rendered)
+    }
+}
+
+fn sort_json_value(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Object(map) => {
+            let mut entries: Vec<(String, serde_json::Value)> = map
+                .into_iter()
+                .map(|(k, v)| (k, sort_json_value(v)))
+                .collect();
+            entries.sort_by(|a, b| a.0.cmp(&b.0));
+            let mut sorted = serde_json::Map::with_capacity(entries.len());
+            for (k, v) in entries {
+                sorted.insert(k, v);
+            }
+            serde_json::Value::Object(sorted)
+        }
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.into_iter().map(sort_json_value).collect())
+        }
+        other => other,
     }
 }

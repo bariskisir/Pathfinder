@@ -4,6 +4,7 @@ mod clone_step_repo;
 mod clone_step_selection;
 mod clone_wizard;
 mod depth_case;
+mod fetch_more;
 mod init_history;
 mod push_to;
 mod remotes;
@@ -34,6 +35,9 @@ pub fn render(
         } => {
             remotes::render_manage_remotes(app, editing_remote, fetch_after_add, test_status, p, cx)
         }
+        ActiveModal::RenameRemote { old_name } => {
+            remotes::render_rename_remote(app, old_name, p, cx)
+        }
         ActiveModal::PushTo {
             force_with_lease,
             force,
@@ -46,6 +50,9 @@ pub fn render(
             init_history::render_commit_message_history(app, p, cx)
         }
         ActiveModal::SetShallowDepth => depth_case::render_set_depth(app, p, cx),
+        ActiveModal::FetchMore { remote, is_shallow } => {
+            fetch_more::render_fetch_more(app, remote, is_shallow, p, cx)
+        }
         ActiveModal::FixCaseChange { path } => depth_case::render_fix_case(app, &path, p, cx),
         _ => unreachable!(),
     }

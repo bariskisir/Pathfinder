@@ -8,7 +8,7 @@ use super::scroll_sync::{interp_hunk_scroll, visible_line_range};
 use crate::state::{HoveredGutterBlock, PathFinderApp};
 use crate::ui::views::diff_gutter::{DIFF_GUTTER_WIDTH, SplitBlockKind};
 use gpui_kit::component::input::InputState;
-use gpui_kit::{Context, Entity, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
 use pathfinder_core::PathFinderPalette;
 
 /// Renders the clipped 3-column visible body slice (`Left | Bezier Center | Right`)
@@ -96,7 +96,23 @@ pub(super) fn render_hunk_body_slice(
 
     let mut connectors = Vec::new();
     let mut btn_overlays = Vec::new();
-    let mut last_btn_bot = 0.0_f32;
+    let mut last_left_bot = 0.0_f32;
+    let mut last_right_bot = 0.0_f32;
+    let next_side_y = |sy0: f32, sy1: f32, last_bot: &mut f32| -> Option<f32> {
+        let (va, vb) = (sy0.max(0.0), sy1.min(slice_h));
+        if vb <= va + 1.0 {
+            return None;
+        }
+        let raw = (va + vb) * 0.5 - 7.5;
+        let y = raw.clamp(0.0, (slice_h - 15.0).max(0.0)).max(*last_bot);
+        if y + 15.0 <= slice_h + 2.0 {
+            *last_bot = y + 16.0;
+            Some(y)
+        } else {
+            None
+        }
+    };
+
     for blk in &hunk.blocks {
         let (lsy0, lsy1) = (blk.left_y0 - l_orig, blk.left_y1 - l_orig);
         let (rsy0, rsy1) = (blk.right_y0 - r_orig, blk.right_y1 - r_orig);
@@ -123,39 +139,45 @@ pub(super) fn render_hunk_body_slice(
             is_hovered: bp.is_hovered,
         });
         if cfg.interactive && (cfg.is_wt || cfg.is_staged) {
-            let (ay0, ay1) = if blk.action.kind == SplitBlockKind::PureDeletion {
-                (lsy0, lsy1)
+            let need_left = if cfg.is_wt {
+                !blk.action.is_untracked_file && blk.action.kind != SplitBlockKind::PureAddition
             } else {
-                (rsy0, rsy1)
+                blk.action.kind != SplitBlockKind::PureAddition
             };
-            let (vis_a, vis_b) = (ay0.max(0.0), ay1.min(slice_h));
-            if vis_b > vis_a + 1.0 {
-                let raw = (vis_a + vis_b) * 0.5 - 8.0;
-                let btn_y = raw.clamp(0.0, (slice_h - 16.0).max(0.0)).max(last_btn_bot);
-                if btn_y + 16.0 <= slice_h + 2.0 {
-                    last_btn_bot = btn_y + 17.0;
-                    btn_overlays.push(render_block_gutter_overlay(
-                        cfg.prefix,
-                        blk,
-                        btn_y,
-                        hovered,
-                        cfg.is_wt,
-                        cfg.is_staged,
-                        cfg.is_file_compare,
-                        p,
-                        cx,
-                    ));
-                }
-            }
+            let need_right = if cfg.is_wt {
+                blk.action.is_untracked_file || blk.action.kind != SplitBlockKind::PureDeletion
+            } else {
+                blk.action.kind == SplitBlockKind::PureAddition
+            };
+            let left_btn_y = need_left
+                .then(|| next_side_y(lsy0, lsy1, &mut last_left_bot))
+                .flatten();
+            let right_btn_y = need_right
+                .then(|| next_side_y(rsy0, rsy1, &mut last_right_bot))
+                .flatten();
+            btn_overlays.extend(render_block_gutter_overlay(
+                cfg.prefix,
+                blk,
+                left_btn_y,
+                right_btn_y,
+                hovered,
+                cfg.is_wt,
+                cfg.is_staged,
+                cfg.is_file_compare,
+                p,
+                cx,
+            ));
         }
     }
 
+    let center_dbg = format!("{}-gutter-col-{}", cfg.prefix, hunk.h_idx);
     let center_col = div()
         .w(px(DIFF_GUTTER_WIDTH))
         .h_full()
         .flex_shrink_0()
         .relative()
         .overflow_hidden()
+        .debug_selector(move || center_dbg)
         .child(paint_bezier_gutter_canvas(connectors, p.clone()))
         .children(btn_overlays);
 

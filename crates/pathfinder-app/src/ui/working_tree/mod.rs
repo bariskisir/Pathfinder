@@ -27,7 +27,7 @@ use gpui_kit::{
     Context, IntoElement, ParentElement, SharedString, Styled, Window, div,
     prelude::FluentBuilder as _, px,
 };
-use pathfinder_core::PathFinderPalette;
+use pathfinder_core::{PathFinderPalette, WorkingTreeJournalPosition};
 use pathfinder_git::FileChangeKind;
 
 pub(crate) fn pane_header_with_slot(
@@ -118,12 +118,18 @@ pub fn render_working_tree_perspective(
     let mask = pv.layout_mask();
     let epoch = app.layout_reset_epoch;
     let lr = app.settings.layout_ratios.clone();
+    let journal_pos = app.settings.working_tree_journal_position;
     let show_left = pv.repositories || pv.branches;
-    let show_top_right = pv.commit || pv.journal;
+    let journal_on_right = journal_pos == WorkingTreeJournalPosition::Right && pv.journal;
+    let journal_on_bottom = journal_pos == WorkingTreeJournalPosition::Bottom && pv.journal;
+    let show_top_right = pv.commit || journal_on_right;
     let show_top = pv.files || show_top_right;
-    let show_workspace = show_top || pv.changes;
+    let show_workspace = show_top || pv.changes || journal_on_bottom;
 
-    let mut columns = h_resizable(SharedString::from(format!("wt-cols-{mask}-{epoch}")));
+    let mut columns = h_resizable(SharedString::from(format!(
+        "wt-cols-{mask}-{epoch}-{}",
+        if journal_on_bottom { "bot" } else { "rt" }
+    )));
     if show_left && show_workspace {
         columns = columns.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
             sizes.first().is_some_and(|w| {
@@ -168,8 +174,11 @@ pub fn render_working_tree_perspective(
         } else {
             (avail_h * 0.42).clamp(130.0, 480.0)
         };
-        let mut right_rows = v_resizable(SharedString::from(format!("wt-rows-{mask}-{epoch}")));
-        if show_top && pv.changes {
+        let mut right_rows = v_resizable(SharedString::from(format!(
+            "wt-rows-{mask}-{epoch}-{}",
+            if journal_on_bottom { "bot" } else { "rt" }
+        )));
+        if show_top && (pv.changes || journal_on_bottom) {
             right_rows = right_rows.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
                 sizes
                     .first()
@@ -191,7 +200,7 @@ pub fn render_working_tree_perspective(
                     top_cols.child(resizable_panel().child(render_files_pane(app, window, cx)));
             }
             if show_top_right {
-                let right_panel = if pv.commit && pv.journal {
+                let right_panel = if pv.commit && journal_on_right {
                     let commit_h = (top_h * lr.commit_pane_ratio.clamp(0.15, 0.85)).max(80.0);
                     v_resizable(SharedString::from(format!("wt-top-right-{mask}-{epoch}")))
                         .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
@@ -239,6 +248,14 @@ pub fn render_working_tree_perspective(
         if pv.changes {
             right_rows =
                 right_rows.child(resizable_panel().child(render_changes_pane(app, window, cx)));
+        }
+        if journal_on_bottom {
+            right_rows = right_rows.child(
+                resizable_panel()
+                    .size(px(180.0))
+                    .size_range(px(100.0)..px(420.0))
+                    .child(render_journal_stashes_pane(app, window, cx)),
+            );
         }
         columns = columns.child(resizable_panel().child(right_rows));
     }

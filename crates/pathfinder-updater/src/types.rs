@@ -14,6 +14,11 @@ pub enum UpdateError {
     #[error("no release asset available for platform {0}")]
     NoMatchingAsset(String),
 
+    #[error(
+        "automatic update installation is not supported on {0}; download the latest release from GitHub Releases"
+    )]
+    UnsupportedAutoUpdate(String),
+
     #[error("SHA-256 checksum mismatch: expected {expected}, got {actual}")]
     ChecksumMismatch { expected: String, actual: String },
 
@@ -108,6 +113,12 @@ impl TargetPlatform {
         matches!(self, Self::WindowsX86_64 | Self::WindowsAarch64)
     }
 
+    /// Returns `true` when in-app binary/installer execution is enabled on this OS (Windows only).
+    /// Linux and macOS notify the user and open the GitHub Releases page for manual download.
+    pub fn supports_auto_update(self) -> bool {
+        self.is_windows()
+    }
+
     pub fn archive_ext(self) -> &'static str {
         if self.is_windows() { ".zip" } else { ".tar.gz" }
     }
@@ -163,6 +174,18 @@ pub struct ReleaseInfo {
     pub asset_download_url: String,
     pub asset_size_bytes: u64,
     pub checksums_url: Option<String>,
+}
+
+impl ReleaseInfo {
+    /// Returns the GitHub release page URL, falling back to the repository's `releases/latest`.
+    pub fn releases_page_url(&self, owner: &str, repo: &str) -> String {
+        let trimmed = self.html_url.trim();
+        if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+            trimmed.to_string()
+        } else {
+            format!("https://github.com/{owner}/{repo}/releases/latest")
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

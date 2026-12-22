@@ -2,8 +2,8 @@ use gpui_kit::component::scroll::ScrollbarMode;
 use gpui_kit::component::theme::{Theme, ThemeMode};
 use gpui_kit::{App, Global, Hsla, Rgba, Window, WindowAppearance, px};
 use pathfinder_core::{
-    ColorRgba, PathFinderPalette, ResolvedThemeMode, ThemePreference, detect_system_dark_mode,
-    resolve_theme_mode,
+    ColorRgba, PathFinderPalette, ResolvedThemeMode, ThemePreference, UiFontFamily,
+    detect_system_dark_mode, resolve_theme_mode,
 };
 
 /// Global active Pathfinder theme state (Dark / Light / System user preference).
@@ -37,14 +37,33 @@ pub fn apply_appearance_preferences(
     scrollbar_always: bool,
     cx: &mut App,
 ) {
+    apply_font_and_appearance_preferences(
+        UiFontFamily::Default,
+        ui_font_size,
+        mono_font_size,
+        scrollbar_always,
+        cx,
+    );
+}
+
+/// Applies bundled UI typeface, font sizes, and scrollbar visibility to `gpui-component`'s `Theme`.
+pub fn apply_font_and_appearance_preferences(
+    font_family: UiFontFamily,
+    ui_font_size: f32,
+    mono_font_size: f32,
+    scrollbar_always: bool,
+    cx: &mut App,
+) {
     let ui_sz = ui_font_size.clamp(8.0, 64.0);
     let mono_sz = mono_font_size.clamp(8.0, 64.0);
+    let family_name: gpui_kit::SharedString = font_family.resolved_gpui_family().into();
     let sb_mode = if scrollbar_always {
         ScrollbarMode::Always
     } else {
         ScrollbarMode::Scrolling
     };
     Theme::update(cx, move |theme| {
+        theme.font_family = family_name;
         theme.font_size = px(ui_sz);
         theme.mono_font_size = px(mono_sz);
         theme.scrollbar_mode = sb_mode;
@@ -87,8 +106,8 @@ pub fn apply_theme_with_system_hint(
     // Step 2: Apply Pathfinder Dark / Light tokens cleanly via Theme::update.
     let p = palette.clone();
     Theme::update(cx, move |theme| {
-        theme.radius = px(4.0);
-        theme.radius_lg = px(6.0);
+        theme.radius = px(f32::from(p.control_radius_px));
+        theme.radius_lg = px(f32::from(p.panel_radius_px));
         theme.font_size = px(13.0);
         theme.mono_font_size = px(12.5);
         theme.scrollbar_mode = ScrollbarMode::Always;

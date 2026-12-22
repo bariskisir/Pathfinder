@@ -24,9 +24,10 @@ pub(super) fn render_clone_repo(
     let fg = color_to_hsla(p.editor_fg);
     let muted = color_to_hsla(p.muted_fg);
     let border = color_to_hsla(p.border);
-    let accent = color_to_hsla(p.accent_blue);
-    let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let sidebar_bg = color_to_hsla(p.sidebar_bg);
+    let panel_bg = color_to_hsla(p.panel_bg);
     let hover = color_to_hsla(p.list_hover_bg);
+    let ctrl_radius = px(f32::from(p.control_radius_px));
 
     let step = state.step;
     let live_m1 = app.modal_input_1.read(cx).value().trim().to_string();
@@ -64,67 +65,57 @@ pub(super) fn render_clone_repo(
     };
     let dest_status = validate_clone_destination(&resolved_dest);
 
-    let step_item = |id: &'static str, num: &'static str, lbl: String, target: CloneStep| {
+    let (step_title, step_desc) = match step {
+        CloneStep::Repository => (t("clone.step_repo"), t("clone.step_repo_desc")),
+        CloneStep::Selection => (t("clone.step_selection"), t("clone.step_selection_desc")),
+        CloneStep::LocalDirectory => (t("clone.step_local_dir"), t("clone.step_local_dir_desc")),
+    };
+
+    let step_item = |id: &'static str, lbl: String, target: CloneStep| {
         let active = step == target;
         div()
             .id(id)
             .debug_selector(move || id.to_string())
             .px(px(8.0))
-            .py(px(6.0))
-            .rounded(px(4.0))
+            .py(px(5.0))
+            .rounded(ctrl_radius)
             .cursor_pointer()
             .text_xs()
-            .bg(if active {
-                accent
-            } else {
-                gpui_kit::transparent_black()
-            })
-            .text_color(if active { accent_fg } else { fg })
+            .text_color(if active { fg } else { muted })
             .font_weight(if active {
                 gpui_kit::FontWeight::SEMIBOLD
             } else {
                 gpui_kit::FontWeight::NORMAL
             })
-            .hover(move |s| if active { s.bg(accent) } else { s.bg(hover) })
+            .hover(move |s| s.bg(hover))
             .on_click(cx.listener(move |this, _, w, cx| {
                 this.set_clone_wizard_step(target, w, cx);
             }))
-            .child(format!("{num}. {lbl}"))
+            .child(if active { format!("› {lbl}") } else { lbl })
     };
 
     let steps_rail = div()
-        .w(px(155.0))
+        .w(px(140.0))
         .flex_shrink_0()
-        .pr(px(10.0))
+        .p(px(10.0))
+        .bg(sidebar_bg)
         .border_r_1()
         .border_color(border)
         .flex()
         .flex_col()
         .gap(px(4.0))
-        .child(
-            div()
-                .px(px(8.0))
-                .pb(px(4.0))
-                .text_xs()
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                .text_color(muted)
-                .child(t("clone.steps")),
-        )
         .child(step_item(
             "clone-step-repo",
-            "1",
             t("clone.step_repo"),
             CloneStep::Repository,
         ))
         .child(step_item(
             "clone-step-opts",
-            "2",
             t("clone.step_selection"),
             CloneStep::Selection,
         ))
         .child(step_item(
             "clone-step-dir",
-            "3",
             t("clone.step_local_dir"),
             CloneStep::LocalDirectory,
         ));
@@ -141,20 +132,55 @@ pub(super) fn render_clone_repo(
 
     (
         t("dialog.clone_title"),
-        660.0,
+        680.0,
         div()
+            .w_full()
+            .min_w(px(0.0))
             .flex()
             .flex_col()
-            .gap(px(12.0))
             .child(
                 div()
+                    .w_full()
+                    .pb(px(10.0))
+                    .border_b_1()
+                    .border_color(border)
                     .flex()
-                    .gap(px(12.0))
-                    .min_h(px(230.0))
-                    .child(steps_rail)
-                    .child(step_body),
+                    .flex_col()
+                    .gap(px(2.0))
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_color(fg)
+                            .child(step_title),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(muted)
+                            .whitespace_normal()
+                            .child(step_desc),
+                    ),
             )
-            .child(footer)
+            .child(
+                div()
+                    .w_full()
+                    .min_w(px(0.0))
+                    .min_h(px(230.0))
+                    .flex()
+                    .child(steps_rail)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .p(px(14.0))
+                            .bg(panel_bg)
+                            .flex()
+                            .flex_col()
+                            .child(step_body),
+                    ),
+            )
+            .child(div().pt(px(4.0)).child(footer))
             .into_any_element(),
     )
 }

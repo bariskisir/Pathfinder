@@ -10,6 +10,7 @@ expression: menu_keys
   "menu.remote",
   "menu.local",
   "menu.branch",
+  "menu.review",
   "menu.query",
   "menu.tools",
   "menu.window",

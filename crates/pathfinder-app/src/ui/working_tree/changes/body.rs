@@ -109,6 +109,7 @@ pub(super) fn render_diff_body_inner(
         row_sizes_rc,
         move |this, range, _window, cx| {
             let show_line_numbers = this.settings.show_line_numbers;
+            let show_eol = this.settings.diff_show_line_endings;
             let live_wrap = if sync_wrap_from_settings {
                 let setting_wrap = this.settings.diff_word_wrap;
                 if setting_wrap != word_wrap {
@@ -162,6 +163,7 @@ pub(super) fn render_diff_body_inner(
                         &file_path_rc,
                         live_wrap,
                         show_line_numbers,
+                        show_eol,
                         &p,
                         cx,
                     ),

@@ -41,6 +41,18 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             format!("{mod_key}+Shift+T"),
             Box::new(|a, _, cx| a.unstage_selected_files(cx)),
         ),
+        item(
+            "stage-all",
+            t("menu.local.stage_all"),
+            format!("{mod_key}+Shift+A"),
+            Box::new(|a, _, cx| a.stage_all(cx)),
+        ),
+        item(
+            "unstage-all",
+            t("menu.local.unstage_all"),
+            format!("{mod_key}+Alt+A"),
+            Box::new(|a, _, cx| a.unstage_all(cx)),
+        ),
         item_if(
             "index-editor",
             t("menu.local.index_editor"),
@@ -106,6 +118,20 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             "",
             has_file,
             Box::new(PathFinderApp::open_fix_case_change_modal),
+        ),
+        item_if(
+            "exec-on",
+            t("menu.local.set_exec_bit"),
+            "",
+            has_file,
+            Box::new(|a, _, cx| a.set_executable_flag_selected(true, cx)),
+        ),
+        item_if(
+            "exec-off",
+            t("menu.local.unset_exec_bit"),
+            "",
+            has_file,
+            Box::new(|a, _, cx| a.set_executable_flag_selected(false, cx)),
         ),
         MenuEntry::Separator,
         item(

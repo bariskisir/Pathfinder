@@ -2,7 +2,7 @@ use super::render_styled_code_text;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::Sizable;
-use gpui_kit::component::input::Textarea;
+use gpui_kit::component::input::Editor;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
     Context, Hsla, InteractiveElement, IntoElement, ParentElement, Styled, div,
@@ -155,11 +155,13 @@ pub(crate) fn render_seamless_code_editor_pane(
                 .text_xs()
                 .text_color(fg)
                 .child(
-                    Textarea::new(&app.code_editor_input)
+                    Editor::new(&app.code_editor_input)
                         .appearance(false)
                         .bordered(false)
                         .small()
-                        .h_full(),
+                        .h_full()
+                        .font_family("Consolas")
+                        .text_xs(),
                 ),
         )
         .into_any_element()

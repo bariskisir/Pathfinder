@@ -31,8 +31,9 @@ impl PathFinderApp {
         cx: &mut Context<Self>,
     ) {
         self.hovered_gutter_block = None;
-        let Some((text, was_synced, line_1b)) = self.active_tab_mut().and_then(|tab| {
+        let Some((lang_path, text, was_synced, line_1b)) = self.active_tab_mut().and_then(|tab| {
             let ActiveSpecialView::FileCompare {
+                path,
                 scope,
                 diffs,
                 right_content,
@@ -55,15 +56,17 @@ impl PathFinderApp {
             let prev_synced = *editor_synced;
             *editing_right = true;
             *editor_synced = true;
-            Some((right_content.clone(), prev_synced, line))
+            Some((path.clone(), right_content.clone(), prev_synced, line))
         }) else {
             return;
         };
 
         if !was_synced {
             self.syncing_fc_editor = true;
-            self.code_editor_input
-                .update(cx, |s, cx| s.set_value(text, window, cx));
+            self.code_editor_input.update(cx, |s, cx| {
+                s.set_highlighter(lang_path, cx);
+                s.set_value(text, window, cx);
+            });
             self.syncing_fc_editor = false;
         }
         let zero_line = line_1b.saturating_sub(1);

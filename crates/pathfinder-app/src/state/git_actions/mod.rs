@@ -8,6 +8,7 @@ mod menu_branch_remote_ops;
 mod menu_edit;
 mod menu_local_ops;
 mod menu_view_nav;
+mod parity_ops;
 mod remote_fetch_pull;
 mod remote_push;
 mod remote_sync;

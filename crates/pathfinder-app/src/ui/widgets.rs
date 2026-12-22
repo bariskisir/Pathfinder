@@ -1,3 +1,4 @@
+use crate::assets::PathfinderIcon;
 use crate::state::{ColumnResizeTarget, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::assets::IconName;
@@ -32,6 +33,11 @@ pub fn icon_sm(name: IconName, color: Hsla) -> impl IntoElement + use<> {
 
 pub fn icon_xs(name: IconName, color: Hsla) -> impl IntoElement + use<> {
     Icon::new(name).size(rems(0.75)).text_color(color)
+}
+
+/// Renders one of Pathfinder's bundled Tabler / Simple Icons SVGs tinted via `currentColor`.
+pub fn pf_icon(icon: PathfinderIcon, size_px: f32, color: Hsla) -> impl IntoElement + use<> {
+    Icon::new(icon).size(px(size_px)).text_color(color)
 }
 
 pub fn modal_field(
@@ -81,7 +87,7 @@ pub fn modal_path_field(
                         .debug_selector(move || browse_id.to_string())
                         .px(px(10.0))
                         .py(px(4.0))
-                        .rounded(px(4.0))
+                        .rounded(px(f32::from(p.control_radius_px)))
                         .bg(btn_bg)
                         .border_1()
                         .border_color(border)
@@ -104,7 +110,9 @@ pub fn primary_btn(
     on_click: AppActionFn,
 ) -> AnyElement {
     let accent = color_to_hsla(p.accent_blue);
+    let hover = color_to_hsla(p.accent_blue_hover);
     let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let radius = px(f32::from(p.control_radius_px));
     let id_shared: SharedString = id.into();
     let dbg_id = id_shared.to_string();
     div()
@@ -112,12 +120,13 @@ pub fn primary_btn(
         .debug_selector(move || dbg_id)
         .px(px(12.0))
         .py(px(5.0))
-        .rounded(px(4.0))
+        .rounded(radius)
         .bg(accent)
         .text_color(accent_fg)
         .text_xs()
         .font_weight(gpui_kit::FontWeight::SEMIBOLD)
         .cursor_pointer()
+        .hover(move |s| s.bg(hover))
         .on_click(cx.listener(move |this, _, w, cx| on_click(this, w, cx)))
         .child(label.into())
         .into_any_element()
@@ -130,9 +139,11 @@ pub fn secondary_btn(
     cx: &mut Context<PathFinderApp>,
     on_click: AppActionFn,
 ) -> AnyElement {
-    let btn_bg = color_to_hsla(p.sidebar_bg);
+    let btn_bg = color_to_hsla(p.widget_bg);
+    let hover = color_to_hsla(p.list_hover_bg);
     let border = color_to_hsla(p.border);
     let fg = color_to_hsla(p.editor_fg);
+    let radius = px(f32::from(p.control_radius_px));
     let id_shared: SharedString = id.into();
     let dbg_id = id_shared.to_string();
     div()
@@ -140,13 +151,14 @@ pub fn secondary_btn(
         .debug_selector(move || dbg_id)
         .px(px(10.0))
         .py(px(5.0))
-        .rounded(px(4.0))
+        .rounded(radius)
         .bg(btn_bg)
         .border_1()
         .border_color(border)
         .text_color(fg)
         .text_xs()
         .cursor_pointer()
+        .hover(move |s| s.bg(hover))
         .on_click(cx.listener(move |this, _, w, cx| on_click(this, w, cx)))
         .child(label.into())
         .into_any_element()
@@ -161,6 +173,7 @@ pub fn danger_btn(
 ) -> AnyElement {
     let err_bg = color_to_hsla(p.error_fg);
     let fg = color_to_hsla(p.accent_blue_fg);
+    let radius = px(f32::from(p.control_radius_px));
     let id_shared: SharedString = id.into();
     let dbg_id = id_shared.to_string();
     div()
@@ -168,7 +181,7 @@ pub fn danger_btn(
         .debug_selector(move || dbg_id)
         .px(px(12.0))
         .py(px(5.0))
-        .rounded(px(4.0))
+        .rounded(radius)
         .bg(err_bg)
         .text_color(fg)
         .text_xs()

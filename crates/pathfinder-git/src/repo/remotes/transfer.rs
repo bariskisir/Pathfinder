@@ -101,6 +101,44 @@ impl GitRepository {
         Ok(())
     }
 
+    /// Returns `true` when the repository is currently a shallow clone.
+    pub fn is_shallow_repo(&self) -> GitResult<bool> {
+        let out = self.runner.run(
+            &GitCommandSpec::new(
+                &self.root,
+                [
+                    "--no-optional-locks",
+                    "rev-parse",
+                    "--is-shallow-repository",
+                ],
+            )
+            .silent(),
+        )?;
+        Ok(out.stdout_lossy().trim() == "true")
+    }
+
+    /// Deepens a shallow clone's history by `deepen` additional commits (`git fetch --deepen=N`).
+    pub fn fetch_deepen(&self, remote: Option<&str>, deepen: u32) -> GitResult<()> {
+        if deepen == 0 {
+            return Err(crate::error::GitError::InvalidInput(
+                "fetch deepen count must be greater than zero".to_string(),
+            ));
+        }
+        let mut args = vec!["fetch".to_string(), format!("--deepen={deepen}")];
+        if let Some(r) = remote
+            && !r.trim().is_empty()
+        {
+            args.push(r.trim().to_string());
+        }
+        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        Ok(())
+    }
+
+    /// Converts a shallow clone into a complete history clone (`git fetch --unshallow`).
+    pub fn fetch_unshallow(&self, remote: Option<&str>) -> GitResult<()> {
+        self.fetch_set_depth(remote, None)
+    }
+
     /// Detects whether raw `git push` stderr indicates a non-fast-forward or
     /// diverged remote branch rejection (such as after amend, rebase, or remote
     /// divergence) where `--force-with-lease` applies.

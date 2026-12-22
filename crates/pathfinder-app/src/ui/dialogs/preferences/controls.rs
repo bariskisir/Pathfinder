@@ -51,7 +51,7 @@ pub(super) fn pref_pill(
         .debug_selector(move || dbg_id)
         .px(px(9.0))
         .py(px(4.0))
-        .rounded(px(4.0))
+        .rounded(px(f32::from(p.control_radius_px)))
         .cursor_pointer()
         .text_xs()
         .bg(if active { accent } else { sidebar_bg })
@@ -75,12 +75,24 @@ pub(super) fn pref_chk_row(
     div()
         .id(id)
         .debug_selector(move || id.to_string())
+        .w_full()
+        .min_w(px(0.0))
         .py(px(2.0))
         .cursor_pointer()
+        .flex()
+        .items_start()
+        .gap(px(6.0))
         .text_xs()
         .text_color(fg)
         .on_click(cx.listener(move |this, _, w, cx| on_tap(this, w, cx)))
-        .child(format!("{} {label}", if on { "☑" } else { "☐" }))
+        .child(div().flex_shrink_0().child(if on { "☑" } else { "☐" }))
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .whitespace_normal()
+                .child(label),
+        )
 }
 
 pub(super) fn pref_radio_row(
@@ -97,18 +109,22 @@ pub(super) fn pref_radio_row(
     div()
         .id(id)
         .debug_selector(move || id.to_string())
+        .w_full()
+        .min_w(px(0.0))
         .py(px(2.0))
         .cursor_pointer()
         .flex()
-        .items_center()
+        .items_start()
         .gap(px(6.0))
         .text_xs()
         .text_color(fg)
         .on_click(cx.listener(move |this, _, w, cx| on_tap(this, w, cx)))
         .child(
             div()
+                .mt(px(2.0))
                 .w(px(12.0))
                 .h(px(12.0))
+                .flex_shrink_0()
                 .rounded(px(6.0))
                 .border_1()
                 .border_color(if selected { accent } else { border })
@@ -121,5 +137,11 @@ pub(super) fn pref_radio_row(
                     div()
                 }),
         )
-        .child(label)
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .whitespace_normal()
+                .child(label),
+        )
 }

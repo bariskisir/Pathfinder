@@ -47,8 +47,10 @@ impl PathFinderApp {
                 let _ = cx.update_window(wh, |_, window, cx| {
                     let _ = this.update(cx, |app, cx| {
                         app.end_job(cx);
-                        app.code_editor_input
-                            .update(cx, |s, cx| s.set_value(combined, window, cx));
+                        app.code_editor_input.update(cx, |s, cx| {
+                            s.set_highlighter("", cx);
+                            s.set_value(combined, window, cx);
+                        });
                         app.modal = ActiveModal::SquashCommits {
                             hash,
                             short_hash,
@@ -96,8 +98,10 @@ impl PathFinderApp {
                 let _ = cx.update_window(wh, |_, window, cx| {
                     let _ = this.update(cx, |app, cx| {
                         app.end_job(cx);
-                        app.code_editor_input
-                            .update(cx, |s, cx| s.set_value(combined, window, cx));
+                        app.code_editor_input.update(cx, |s, cx| {
+                            s.set_highlighter("", cx);
+                            s.set_value(combined, window, cx);
+                        });
                         app.modal = ActiveModal::SquashCommits {
                             hash: primary_hash,
                             short_hash: primary_short,

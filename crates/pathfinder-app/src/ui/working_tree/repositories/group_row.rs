@@ -1,3 +1,4 @@
+use super::repo_row::DraggedRepoPayload;
 use crate::state::{ActiveModal, ContextMenuTarget, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::assets::IconName;
@@ -69,6 +70,7 @@ pub(super) fn render_group_header(
 
     let g_toggle = gname.to_string();
     let g_ctx = gname.to_string();
+    let g_drop = gname.to_string();
     div()
         .id(SharedString::from(format!("repo-grp-{g_idx}")))
         .w_full()
@@ -87,6 +89,13 @@ pub(super) fn render_group_header(
             this.persist_settings();
             cx.notify();
         }))
+        .on_drop::<DraggedRepoPayload>(cx.listener(
+            move |this, payload: &DraggedRepoPayload, _, cx| {
+                this.settings.set_repo_group(&payload.path, &g_drop);
+                this.persist_settings();
+                cx.notify();
+            },
+        ))
         .on_mouse_down(
             MouseButton::Right,
             cx.listener(move |this, evt: &MouseDownEvent, _, cx| {

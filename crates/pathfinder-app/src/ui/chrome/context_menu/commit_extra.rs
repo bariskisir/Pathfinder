@@ -16,10 +16,15 @@ pub(super) fn append_rewrite_entries(
 
     let h_mod = hash.to_string();
     let h_spl = hash.to_string();
+    let sh_mod = short_hash.to_string();
+    let sh_spl = short_hash.to_string();
     let sel_sq = selected_hashes.to_vec();
     let (h_em, sh_em) = (hash.to_string(), short_hash.to_string());
     let (h_ea, sh_ea) = (hash.to_string(), short_hash.to_string());
     let h_ir = hash.to_string();
+    let h_cmp_head = hash.to_string();
+    let sel_cmp_pair = selected_hashes.to_vec();
+    let is_two = selected_hashes.len() == 2;
 
     out.extend([
         citem_ext(
@@ -28,7 +33,15 @@ pub(super) fn append_rewrite_entries(
             "",
             single_only,
             false,
-            Box::new(move |a, _, cx| a.open_interactive_rebase(h_mod.clone(), cx)),
+            Box::new(move |a, _, cx| {
+                a.open_modify_or_split_commit_modal(
+                    h_mod.clone(),
+                    sh_mod.clone(),
+                    String::new(),
+                    false,
+                    cx,
+                );
+            }),
         ),
         citem_ext(
             "cm-split",
@@ -36,7 +49,15 @@ pub(super) fn append_rewrite_entries(
             "",
             single_only,
             false,
-            Box::new(move |a, _, cx| a.open_interactive_rebase(h_spl.clone(), cx)),
+            Box::new(move |a, _, cx| {
+                a.open_modify_or_split_commit_modal(
+                    h_spl.clone(),
+                    sh_spl.clone(),
+                    String::new(),
+                    true,
+                    cx,
+                );
+            }),
         ),
         citem_ext(
             "cm-squash-sel",
@@ -75,6 +96,23 @@ pub(super) fn append_rewrite_entries(
             single_only,
             false,
             Box::new(move |a, _, cx| a.open_interactive_rebase(h_ir.clone(), cx)),
+        ),
+        CtxEntry::Separator,
+        citem_ext(
+            "cm-cmp-head",
+            t("ctx.commit.compare_head"),
+            "",
+            single_only,
+            false,
+            Box::new(move |a, _, cx| a.compare_commit_with_head(h_cmp_head.clone(), cx)),
+        ),
+        citem_ext(
+            "cm-cmp-sel",
+            t("ctx.commit.compare_selected"),
+            "",
+            is_two,
+            false,
+            Box::new(move |a, _, cx| a.compare_selected_commits_pair(sel_cmp_pair.clone(), cx)),
         ),
     ]);
 }

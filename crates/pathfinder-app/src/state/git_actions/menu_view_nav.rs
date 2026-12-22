@@ -18,6 +18,13 @@ impl PathFinderApp {
             self.navigate_file_compare_change(delta, cx);
             return;
         }
+        if self
+            .active_tab()
+            .is_some_and(|t| matches!(t.special_view, ActiveSpecialView::IndexEditor { .. }))
+        {
+            self.navigate_index_editor_change(delta, cx);
+            return;
+        }
         let mode = self.settings.diff_mode;
         let Some((hunk_rows, handle, pending_split)) = self.active_tab().and_then(|tab| {
             let fd = tab.current_diffs.first()?;

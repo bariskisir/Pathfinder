@@ -1,8 +1,10 @@
+use crate::ui::views::index_editor::IndexEditorDoc;
 use crate::ui::views::overview_ruler::OverviewRulerModel;
 use pathfinder_git::{
-    BlameLine, CommitEntry, ConflictDocument, DiffScope, FileDiff, GrepMatch, RebaseTodoItem,
-    ReflogEntry,
+    BlameLine, CommitEntry, ConflictDocument, DiffScope, FileDiff, GrepMatch, InvestigateEntry,
+    InvestigateQuery, RebaseTodoItem, ReflogEntry,
 };
+use pathfinder_review::{PullRequestDetail, PullRequestState, PullRequestSummary, ReviewTarget};
 use std::rc::Rc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -37,6 +39,9 @@ pub enum ActiveSpecialView {
         head: Option<String>,
         index: Option<String>,
         worktree: Option<String>,
+        doc: Rc<IndexEditorDoc>,
+        current_change_idx: usize,
+        overview_ruler: Rc<OverviewRulerModel>,
     },
     Blame {
         path: String,
@@ -72,5 +77,21 @@ pub enum ActiveSpecialView {
         target_ref: String,
         diffs: Vec<FileDiff>,
         selected_file_idx: usize,
+    },
+    Investigate {
+        query: InvestigateQuery,
+        entries: Vec<InvestigateEntry>,
+        selected_idx: Option<usize>,
+        error: Option<String>,
+    },
+    ReviewBoard {
+        target: Option<ReviewTarget>,
+        state_filter: PullRequestState,
+        pull_requests: Vec<PullRequestSummary>,
+        selected_number: Option<u64>,
+        detail: Option<Box<PullRequestDetail>>,
+        loading: bool,
+        error: Option<String>,
+        creating_pr: bool,
     },
 }

@@ -5,6 +5,35 @@ pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<M
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
 
+    let recent_children: Vec<MenuEntry> = if app.settings.recent_repos.is_empty() {
+        vec![item_if(
+            "recent-empty",
+            t("menu.repo.recent_empty"),
+            "",
+            false,
+            Box::new(|_, _, _| {}),
+        )]
+    } else {
+        app.settings
+            .recent_repos
+            .iter()
+            .take(15)
+            .enumerate()
+            .map(|(idx, bm)| {
+                let path = bm.path.clone();
+                let label = format!("{} — {}", bm.name, bm.path.display());
+                item(
+                    format!("recent-{idx}"),
+                    label,
+                    "",
+                    Box::new(move |a, _, cx| {
+                        a.open_repo_bookmark(&path, cx);
+                    }),
+                )
+            })
+            .collect()
+    };
+
     vec![
         item(
             "open",
@@ -12,6 +41,7 @@ pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<M
             format!("{mod_key}+O"),
             Box::new(|a, _, cx| a.open_repository_picker(cx)),
         ),
+        submenu("recent-repos", t("menu.repo.recent"), recent_children),
         item(
             "init",
             t("menu.repo.init"),

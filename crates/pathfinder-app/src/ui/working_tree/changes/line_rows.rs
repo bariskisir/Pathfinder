@@ -19,6 +19,7 @@ pub(super) fn render_unified_line_row(
     file_path: &str,
     live_wrap: bool,
     show_line_numbers: bool,
+    show_eol: bool,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
@@ -58,7 +59,17 @@ pub(super) fn render_unified_line_row(
         row_el.items_center()
     };
 
-    row_el
+    let eol_marker = if show_eol && line.kind != DiffLineKind::NoNewline {
+        Some(if line.content.ends_with('\r') {
+            "CRLF"
+        } else {
+            "LF"
+        })
+    } else {
+        None
+    };
+
+    let row_out = row_el
         .when(selectable, |el| {
             el.cursor_pointer()
                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -104,6 +115,19 @@ pub(super) fn render_unified_line_row(
             word_bg,
             live_wrap,
             p,
-        ))
+        ));
+    row_out
+        .when_some(eol_marker, |el, tag| {
+            el.child(
+                div()
+                    .ml(px(6.0))
+                    .px(px(3.0))
+                    .rounded(px(2.0))
+                    .bg(color_to_hsla(p.widget_bg))
+                    .text_color(muted)
+                    .flex_shrink_0()
+                    .child(tag),
+            )
+        })
         .into_any_element()
 }

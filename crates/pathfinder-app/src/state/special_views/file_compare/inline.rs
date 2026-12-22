@@ -6,7 +6,9 @@ use gpui_kit::{Context, Window, point, px};
 use pathfinder_git::diff_texts_in_memory;
 use std::rc::Rc;
 
-pub(super) fn split_lines_keep_meta(text: &str) -> (Vec<String>, &'static str, bool) {
+pub(in crate::state::special_views) fn split_lines_keep_meta(
+    text: &str,
+) -> (Vec<String>, &'static str, bool) {
     let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let trailing_nl = text.ends_with('\n');
     let mut lines: Vec<String> = text
@@ -19,7 +21,11 @@ pub(super) fn split_lines_keep_meta(text: &str) -> (Vec<String>, &'static str, b
     (lines, eol, trailing_nl)
 }
 
-pub(super) fn join_lines_keep_meta(lines: &[String], eol: &str, trailing_nl: bool) -> String {
+pub(in crate::state::special_views) fn join_lines_keep_meta(
+    lines: &[String],
+    eol: &str,
+    trailing_nl: bool,
+) -> String {
     let mut out = lines.join(eol);
     if trailing_nl && !out.is_empty() {
         out.push_str(eol);
@@ -27,7 +33,7 @@ pub(super) fn join_lines_keep_meta(lines: &[String], eol: &str, trailing_nl: boo
     out
 }
 
-pub(super) fn clamp_char_boundary(s: &str, idx: usize) -> usize {
+pub(in crate::state::special_views) fn clamp_char_boundary(s: &str, idx: usize) -> usize {
     let mut b = idx.min(s.len());
     while b > 0 && !s.is_char_boundary(b) {
         b -= 1;

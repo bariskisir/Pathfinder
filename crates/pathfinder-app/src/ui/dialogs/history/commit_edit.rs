@@ -2,7 +2,7 @@ use crate::state::{ActiveModal, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
 use gpui_kit::component::Sizable;
-use gpui_kit::component::input::Textarea;
+use gpui_kit::component::input::Editor;
 use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
 use pathfinder_core::PathFinderPalette;
 
@@ -33,7 +33,7 @@ pub(super) fn render_edit_commit_message(
             .child(
                 div()
                     .h(px(170.0))
-                    .child(Textarea::new(&app.code_editor_input).small().h_full()),
+                    .child(Editor::new(&app.code_editor_input).small().h_full()),
             )
             .child(
                 div()

@@ -3,13 +3,17 @@ use crate::state::PathFinderApp;
 use gpui_kit::{Context, KeyDownEvent, SharedString, TextRun, Window, font, px};
 use pathfinder_git::{DiffLineKind, FileDiff};
 
-pub(super) fn first_non_ws_col(s: &str) -> u32 {
+pub(in crate::state::special_views) fn first_non_ws_col(s: &str) -> u32 {
     s.chars()
         .position(|c| !c.is_whitespace())
         .unwrap_or_else(|| s.chars().count()) as u32
 }
 
-pub(super) fn click_x_to_col(text: &str, click_x: f32, window: &Window) -> u32 {
+pub(in crate::state::special_views) fn click_x_to_col(
+    text: &str,
+    click_x: f32,
+    window: &Window,
+) -> u32 {
     if text.is_empty() || click_x <= 0.0 {
         return 0;
     }

@@ -1,8 +1,23 @@
 use crate::state::{ActiveModal, PathFinderApp, ToastKind, UpdateUiState};
 use gpui_kit::Context;
-use pathfinder_updater::{ReleaseInfo, UpdateCheckResult, UpdateConfig};
+use pathfinder_updater::{ReleaseInfo, TargetPlatform, UpdateCheckResult, UpdateConfig};
 
 impl PathFinderApp {
+    /// Opens the GitHub Releases page for manual download (used on Linux and macOS).
+    pub fn open_release_page(&mut self, release: &ReleaseInfo, cx: &mut Context<Self>) {
+        let url = release.releases_page_url(
+            &self.settings.updates.repo_owner,
+            &self.settings.updates.repo_name,
+        );
+        if let Err(err) = pathfinder_core::open_url(&url) {
+            let msg = err.to_string();
+            self.notify_toast(ToastKind::Error, msg, cx);
+        } else {
+            self.modal = ActiveModal::None;
+            cx.notify();
+        }
+    }
+
     pub fn check_for_updates_async(&mut self, show_dialog: bool, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.update_state = UpdateUiState::Checking;
@@ -49,6 +64,10 @@ impl PathFinderApp {
     }
 
     pub fn install_update_async(&mut self, release: ReleaseInfo, cx: &mut Context<Self>) {
+        if !TargetPlatform::current().supports_auto_update() {
+            self.open_release_page(&release, cx);
+            return;
+        }
         self.update_state = UpdateUiState::Installing;
         let cfg = UpdateConfig {
             repo_owner: self.settings.updates.repo_owner.clone(),

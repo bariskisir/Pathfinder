@@ -394,6 +394,95 @@ impl Default for ToolbarButtonsVisibility {
     }
 }
 
+impl ToolbarButtonsVisibility {
+    /// Returns the compact 10-action preset (plus right-side perspective switchers).
+    pub fn compact_preset() -> Self {
+        Self {
+            pull: true,
+            fetch: false,
+            sync: true,
+            push: true,
+            commit: false,
+            stage: true,
+            index_editor: false,
+            unstage: true,
+            discard: true,
+            save_stash: true,
+            apply_stash: false,
+            log: true,
+            blame: false,
+            investigate: false,
+            conflicts: false,
+            git_flow: false,
+            branch: false,
+            merge: true,
+            rebase: true,
+            refresh: false,
+            working_tree: true,
+            review: true,
+            workflow: true,
+            log_graph: true,
+        }
+    }
+}
+
+/// Docked placement for the Journal & Stashes pane in Working Tree perspective.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkingTreeJournalPosition {
+    /// Docked on the right side of Files/Changes (default split workspace).
+    #[default]
+    Right,
+    /// Docked full-width below the Changes pane.
+    Bottom,
+}
+
+/// Change visibility scope in the Working Tree Files pane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ChangesScope {
+    /// Show both staged and unstaged changes together.
+    #[default]
+    AllChanges,
+    /// Restrict to unstaged working tree modifications.
+    WorkingTreeOnly,
+    /// Restrict to changes currently staged in the index.
+    StagedOnly,
+}
+
+/// Per-pane display toggles for the Working Tree Journal commit list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct JournalViewSettings {
+    /// Show the relative/formatted commit timestamp column.
+    #[serde(default = "default_true")]
+    pub show_commit_date: bool,
+    /// Show author initial badge inline on commit rows.
+    #[serde(default)]
+    pub show_commit_author: bool,
+    /// Show abbreviated commit SHA alongside the subject.
+    #[serde(default)]
+    pub show_commit_hash: bool,
+    /// Show compact single-line branch/tag pills inline on Journal rows.
+    #[serde(default = "default_true")]
+    pub compact_ref_badges: bool,
+    /// Show the mini commit-graph dot and lane connector column.
+    #[serde(default = "default_true")]
+    pub show_graph_column: bool,
+}
+
+impl Default for JournalViewSettings {
+    fn default() -> Self {
+        Self {
+            show_commit_date: true,
+            show_commit_author: false,
+            show_commit_hash: false,
+            compact_ref_badges: true,
+            show_graph_column: true,
+        }
+    }
+}
+
 /// Auto-update check preferences for GitHub Releases.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
@@ -443,4 +532,20 @@ pub struct RepoGroup {
     /// Whether the group is currently expanded in the sidebar.
     #[serde(default)]
     pub expanded: bool,
+}
+
+/// Non-secret remote code-review provider configuration (`provider` + host + optional custom API base).
+/// Access tokens are never serialized to `settings.json`; they live in the OS keychain.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ReviewProviderConfig {
+    /// Provider slug (`"github"` or `"gitlab"`).
+    pub provider: String,
+    /// Hostname (e.g. `"github.com"`, `"gitlab.com"`, or self-hosted domain).
+    pub host: String,
+    /// Optional custom REST API base URL for self-hosted instances.
+    #[serde(default)]
+    pub api_base_url: Option<String>,
+    /// Optional matching remote name (e.g. `"origin"`).
+    #[serde(default)]
+    pub remote_name: Option<String>,
 }

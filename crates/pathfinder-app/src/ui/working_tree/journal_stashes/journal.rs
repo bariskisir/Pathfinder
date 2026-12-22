@@ -4,12 +4,21 @@ use crate::ui::format::{format_human_date, format_subject_inline};
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::{VirtualListScrollHandle, v_virtual_list};
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, Pixels, SharedString, Size, StatefulInteractiveElement, Styled, div,
-    prelude::FluentBuilder as _, px, rems,
+    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, Pixels, SharedString, Size, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder as _, px, rems,
 };
 use pathfinder_core::{Catalog, PathFinderPalette};
+use pathfinder_git::RefKind;
 use std::rc::Rc;
+
+fn author_initial(name: &str) -> String {
+    name.trim()
+        .chars()
+        .next()
+        .map(|ch| ch.to_uppercase().collect())
+        .unwrap_or_else(|| "?".to_string())
+}
 
 /// Virtualized infinite-scroll Journal commit list:
 /// - Mini single-lane connector (orange dot/line for unpushed, hollow circle for pushed)
@@ -53,6 +62,7 @@ pub(super) fn render_journal_list(
             let date_fmt = this.settings.date_format.clone();
             let time_fmt = this.settings.time_format.clone();
             let verbose_dates = this.settings.verbose_dates;
+            let jv = this.settings.journal_view.clone();
 
             let Some((journal, selected_commit, selected_commits, should_load_more)) =
                 this.active_tab().map(|tab| {
@@ -197,9 +207,45 @@ pub(super) fn render_journal_list(
                                 .h_full()
                                 .flex()
                                 .items_center()
-                                .gap(px(6.0))
+                                .gap(px(5.0))
                                 .overflow_hidden()
-                                .child(lane_cell)
+                                .when(jv.show_graph_column, |el| el.child(lane_cell))
+                                .when(jv.compact_ref_badges && !c.refs.is_empty(), |el| {
+                                    let mut pills =
+                                        div().flex_shrink_0().flex().items_center().gap(px(3.0));
+                                    for r in c.refs.iter().take(2) {
+                                        let badge_col = match r.kind {
+                                            RefKind::Head | RefKind::LocalBranch => {
+                                                color_to_hsla(p.graph_ref_local)
+                                            }
+                                            RefKind::RemoteBranch => {
+                                                color_to_hsla(p.graph_ref_remote)
+                                            }
+                                            RefKind::Tag => color_to_hsla(p.graph_ref_base),
+                                        };
+                                        pills = pills.child(
+                                            div()
+                                                .px(px(4.0))
+                                                .h(px(15.0))
+                                                .rounded(px(3.0))
+                                                .bg(badge_col.opacity(0.18))
+                                                .border_1()
+                                                .border_color(badge_col.opacity(0.55))
+                                                .flex()
+                                                .items_center()
+                                                .text_size(rems(0.6))
+                                                .font_weight(if r.is_current {
+                                                    FontWeight::BOLD
+                                                } else {
+                                                    FontWeight::SEMIBOLD
+                                                })
+                                                .text_color(badge_col)
+                                                .whitespace_nowrap()
+                                                .child(r.name.clone()),
+                                        );
+                                    }
+                                    el.child(pills)
+                                })
                                 .child(
                                     div()
                                         .flex_1()
@@ -210,7 +256,37 @@ pub(super) fn render_journal_list(
                                         .child(format_subject_inline(&c.subject)),
                                 ),
                         )
-                        .when(!date_str.is_empty(), |el| {
+                        .when(jv.show_commit_hash, |el| {
+                            el.child(
+                                div()
+                                    .flex_shrink_0()
+                                    .font_family("Consolas")
+                                    .text_size(rems(0.625))
+                                    .text_color(if is_sel { sel_fg } else { muted })
+                                    .child(c.short_hash.clone()),
+                            )
+                        })
+                        .when(jv.show_commit_author, |el| {
+                            let initial = author_initial(&c.author_name);
+                            el.child(
+                                div()
+                                    .w(px(16.0))
+                                    .h(px(16.0))
+                                    .flex_shrink_0()
+                                    .rounded(px(8.0))
+                                    .border_1()
+                                    .border_color(lane_color.opacity(0.7))
+                                    .bg(lane_color.opacity(0.15))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .text_size(rems(0.5625))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(if is_sel { sel_fg } else { fg })
+                                    .child(initial),
+                            )
+                        })
+                        .when(jv.show_commit_date && !date_str.is_empty(), |el| {
                             el.child(
                                 div()
                                     .flex_shrink_0()

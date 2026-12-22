@@ -92,8 +92,15 @@ pub fn check_for_updates(config: &UpdateConfig) -> UpdateResult<UpdateCheckResul
         });
     }
 
-    let asset = select_platform_asset(&release.assets, config.target_platform)
-        .ok_or_else(|| UpdateError::NoMatchingAsset(config.target_platform.display_name()))?;
+    let asset = select_platform_asset(&release.assets, config.target_platform);
+    let asset =
+        if config.target_platform.supports_auto_update() {
+            Some(asset.ok_or_else(|| {
+                UpdateError::NoMatchingAsset(config.target_platform.display_name())
+            })?)
+        } else {
+            asset
+        };
     let checksums_url = release
         .assets
         .iter()
@@ -108,9 +115,9 @@ pub fn check_for_updates(config: &UpdateConfig) -> UpdateResult<UpdateCheckResul
         html_url: release.html_url,
         published_at: release.published_at,
         prerelease: release.prerelease,
-        asset_name: asset.name.clone(),
-        asset_download_url: asset.browser_download_url.clone(),
-        asset_size_bytes: asset.size,
+        asset_name: asset.map_or_else(String::new, |a| a.name.clone()),
+        asset_download_url: asset.map_or_else(String::new, |a| a.browser_download_url.clone()),
+        asset_size_bytes: asset.map_or(0, |a| a.size),
         checksums_url,
     }))
 }

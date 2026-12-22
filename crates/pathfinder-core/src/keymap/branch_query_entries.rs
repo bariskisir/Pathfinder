@@ -35,6 +35,7 @@ pub(super) fn branch_query_window_help_shortcuts() -> Vec<KeyShortcut> {
         ),
         ks("branch.revert", Branch, "Revert...", "secondary-alt-m"),
         ks("branch.rebase", Branch, "Rebase...", "secondary-d"),
+        ks("branch.rebase_to_head", Branch, "Rebase to HEAD...", ""),
         ks("branch.rebase_step", Branch, "Rebase Step", ""),
         ks("branch.rebase_skip", Branch, "Rebase Skip...", ""),
         ks(
@@ -139,8 +140,24 @@ pub(super) fn branch_query_window_help_shortcuts() -> Vec<KeyShortcut> {
             "Branches: Select Obsolete Local Branches",
             "",
         ),
+        // Review
+        ks("review.pull_requests", Review, "Pull Requests...", ""),
+        ks("review.create_pr", Review, "Create Pull Request...", ""),
+        ks("review.sync", Review, "Sync Pull Requests", "shift-f5"),
+        ks(
+            "review.configure",
+            Review,
+            "Configure Review Provider...",
+            "",
+        ),
         // Query & Notes
         ks("query.log", Query, "Log / Commit Graph", "secondary-l"),
+        ks(
+            "query.investigate",
+            Query,
+            "Investigate...",
+            "secondary-alt-i",
+        ),
         ks(
             "query.file_history",
             Query,
@@ -186,6 +203,7 @@ pub(super) fn branch_query_window_help_shortcuts() -> Vec<KeyShortcut> {
         ),
         ks("window.fullscreen", Window, "Full Screen", "f11"),
         ks("window.maximize_view", Window, "Maximize View", "shift-f11"),
+        ks("window.minimize", Window, "Minimize", ""),
         ks("window.hide_view", Window, "Hide View", ""),
         ks(
             "window.activate_repos",

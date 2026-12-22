@@ -118,4 +118,24 @@ impl GitRepository {
         }
         Ok(())
     }
+
+    /// Sets or clears the POSIX executable permission bit (`+x` / `-x`) for `path` in the index.
+    pub fn set_executable_flag(&self, path: &str, executable: bool) -> GitResult<()> {
+        let trimmed = path.trim();
+        if trimmed.is_empty() {
+            return Err(crate::error::GitError::InvalidInput(
+                "file path cannot be empty".to_string(),
+            ));
+        }
+        let chmod = if executable {
+            "--chmod=+x"
+        } else {
+            "--chmod=-x"
+        };
+        self.runner.run(&GitCommandSpec::new(
+            &self.root,
+            ["update-index", chmod, "--", trimmed],
+        ))?;
+        Ok(())
+    }
 }

@@ -98,12 +98,7 @@ pub(super) fn build_commit_entries(
                 if sel_rv.len() >= 2 {
                     a.revert_commits_async(sel_rv.clone(), cx);
                 } else {
-                    a.modal = ActiveModal::RevertOptions {
-                        hash: h_rv.clone(),
-                        subject: s_rv.clone(),
-                        no_commit: false,
-                    };
-                    cx.notify();
+                    a.open_revert_commit_modal(h_rv.clone(), s_rv.clone(), cx);
                 }
             }),
         ),

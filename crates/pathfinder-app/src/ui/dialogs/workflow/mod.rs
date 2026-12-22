@@ -85,7 +85,20 @@ pub fn render(
             hash,
             subject,
             no_commit,
-        } => revert_reword::render_revert(app, hash, subject, no_commit, p, cx),
+            mainline,
+            parent_hashes,
+        } => revert_reword::render_revert(
+            app,
+            revert_reword::RevertDialogArgs {
+                hash,
+                subject,
+                no_commit,
+                mainline,
+                parent_hashes,
+            },
+            p,
+            cx,
+        ),
         ActiveModal::CommitInspector {
             hash,
             selected_file_idx,

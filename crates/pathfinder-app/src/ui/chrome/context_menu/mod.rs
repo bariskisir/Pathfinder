@@ -143,8 +143,9 @@ pub fn render_context_menu(
     cx: &mut Context<PathFinderApp>,
 ) -> Option<impl IntoElement + use<>> {
     let state = app.context_menu.clone()?;
+    let anchor_x = f32::from(state.position.x);
     let entries = entries::build_context_entries(app, state.target);
-    let list = popup_render::render_popup_list(app, entries, window, cx);
+    let list = popup_render::render_popup_list(app, entries, anchor_x, window, cx);
 
     Some(
         deferred(

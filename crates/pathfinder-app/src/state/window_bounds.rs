@@ -262,6 +262,56 @@ impl PathFinderApp {
         }
     }
 
+    /// Opens a fresh independent top-level Pathfinder window without disrupting existing tabs.
+    pub fn open_new_window(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let cascaded =
+            capture_bounds_state(window, self.settings.window_bounds).map(|b| WindowBoundsState {
+                x: b.x + 32.0,
+                y: b.y + 32.0,
+                width: b.width,
+                height: b.height,
+                maximized: false,
+            });
+        let settings_clone = self.settings.clone();
+        let settings_path_clone = self.settings_path.clone();
+        let detached = self.detail_windows.enabled;
+
+        cx.spawn(async move |_, cx: &mut AsyncApp| {
+            cx.update(|cx| {
+                #[allow(unused_mut)]
+                let mut bounds = resolve_saved_window_bounds(cascaded, false, 1260.0, 780.0, cx);
+                #[cfg(any(test, feature = "test-support"))]
+                if let WindowBounds::Maximized(rect) = bounds {
+                    bounds = WindowBounds::Windowed(rect);
+                }
+                let options = build_os_window_options(
+                    format!("{APP_NAME} v{APP_VERSION}"),
+                    bounds,
+                    size(
+                        px(WindowBoundsState::MIN_WIDTH),
+                        px(WindowBoundsState::MIN_HEIGHT),
+                    ),
+                );
+                if let Err(err) = gpui_kit::open_window(options, cx, move |new_window, cx| {
+                    cx.new(|cx| {
+                        let mut app = PathFinderApp::new(
+                            settings_clone,
+                            settings_path_clone,
+                            None,
+                            new_window,
+                            cx,
+                        );
+                        app.set_detached_detail_windows(detached);
+                        app
+                    })
+                }) {
+                    tracing::error!(error = %err, "failed to open new Pathfinder window");
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Opens `path` in a separate top-level Pathfinder window so multiple projects can be
     /// worked on simultaneously in independent windows. Activates an existing window if
     /// `path` is already open in another Pathfinder window.

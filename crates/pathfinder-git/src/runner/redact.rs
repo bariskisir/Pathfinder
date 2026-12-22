@@ -5,7 +5,7 @@
 //! `OutputLog`, error messages, or `tracing` spans.
 
 #[cfg(test)]
-#[path = "redact_tests.rs"]
+#[path = "../../tests/unit/redact.rs"]
 mod tests;
 
 const URL_SCHEMES: &[&str] = &[

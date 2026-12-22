@@ -6,6 +6,8 @@ use super::buttons::ToolbarColors;
 use super::buttons::cluster_gap;
 use super::buttons::render_toolbar_btn;
 use super::buttons::vsep;
+use crate::assets::AnyIcon;
+use crate::assets::PathfinderIcon;
 use crate::state::ActiveModal;
 use crate::state::PathFinderApp;
 use crate::state::ToolbarDropdown;
@@ -53,9 +55,9 @@ pub(super) fn render_primary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "pull",
-                    icon: IconName::ArrowDown,
+                    icon: AnyIcon::Pf(PathfinderIcon::Pull),
                     label: t("toolbar.pull"),
-                    tint: c.accent,
+                    tint: c.incoming_fg,
                     enabled: has_repo,
                     active: false,
                     dropdown: Some(ToolbarDropdown::Pull),
@@ -106,9 +108,9 @@ pub(super) fn render_primary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "sync",
-                    icon: IconName::ArrowUpDown,
+                    icon: AnyIcon::Pf(PathfinderIcon::Fetch),
                     label: t("toolbar.sync"),
-                    tint: c.accent,
+                    tint: c.info_fg,
                     enabled: has_repo,
                     active: false,
                     dropdown: Some(ToolbarDropdown::Sync),
@@ -125,9 +127,9 @@ pub(super) fn render_primary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "push",
-                    icon: IconName::ArrowUp,
+                    icon: AnyIcon::Pf(PathfinderIcon::Push),
                     label: t("toolbar.push"),
-                    tint: c.warn_fg,
+                    tint: c.outgoing_fg,
                     enabled: has_repo,
                     active: false,
                     dropdown: Some(ToolbarDropdown::Push),
@@ -156,7 +158,7 @@ pub(super) fn render_primary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "commit",
-                    icon: IconName::Check,
+                    icon: AnyIcon::Pf(PathfinderIcon::FileCheck),
                     label: t("commit.button"),
                     tint: c.added_fg,
                     enabled: has_repo,
@@ -183,7 +185,7 @@ pub(super) fn render_primary_groups(
                     p,
                     ToolbarButtonSpec {
                         id: "stage",
-                        icon: IconName::Plus,
+                        icon: AnyIcon::Pf(PathfinderIcon::Plus),
                         label: t("toolbar.stage"),
                         tint: c.added_fg,
                         enabled: has_repo,
@@ -202,7 +204,7 @@ pub(super) fn render_primary_groups(
                     p,
                     ToolbarButtonSpec {
                         id: "index-editor",
-                        icon: IconName::FilePen,
+                        icon: AnyIcon::Pf(PathfinderIcon::CodeFile),
                         label: t("toolbar.index_editor"),
                         tint: c.fg,
                         enabled: has_repo,
@@ -221,7 +223,7 @@ pub(super) fn render_primary_groups(
                     p,
                     ToolbarButtonSpec {
                         id: "unstage",
-                        icon: IconName::Minus,
+                        icon: AnyIcon::Kit(IconName::Minus),
                         label: t("toolbar.unstage"),
                         tint: c.fg,
                         enabled: has_repo,
@@ -246,7 +248,7 @@ pub(super) fn render_primary_groups(
                 p,
                 ToolbarButtonSpec {
                     id: "discard",
-                    icon: IconName::RotateCcw,
+                    icon: AnyIcon::Pf(PathfinderIcon::Discard),
                     label: t("toolbar.discard"),
                     tint: c.conflict_fg,
                     enabled: has_repo,
