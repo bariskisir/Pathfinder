@@ -1,13 +1,15 @@
 use super::graph_list::render_local_changes_row;
-use crate::state::{FocusedPane, PathFinderApp, WORKFLOW_ROW_HEIGHT};
-use crate::theme_bridge::color_to_hsla;
-use crate::ui::views::log_graph::paint_graph_lane_cell;
-use gpui_kit::component::{VirtualListScrollHandle, v_virtual_list};
-use gpui_kit::{
-    ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, Pixels, SharedString, Size, StatefulInteractiveElement, Styled, div, px,
-};
-use pathfinder_git::RefKind;
+use crate::state::FocusedPane;
+use crate::state::PathFinderApp;
+use crate::state::WORKFLOW_ROW_HEIGHT;
+use crate::ui::views::log_graph::CommitGraphRowParams;
+use crate::ui::views::log_graph::render_commit_graph_row;
+use gpui_kit::Context;
+use gpui_kit::IntoElement;
+use gpui_kit::Pixels;
+use gpui_kit::Size;
+use gpui_kit::component::VirtualListScrollHandle;
+use gpui_kit::component::v_virtual_list;
 use std::rc::Rc;
 
 pub(super) fn render_wf_vlist(
@@ -36,19 +38,15 @@ pub(super) fn render_wf_vlist(
 
             let p = this.palette.clone();
             let cat_v = this.catalog.clone();
-            let bg = color_to_hsla(p.editor_bg);
-            let sb_bg = color_to_hsla(p.sidebar_bg);
-            let fg = color_to_hsla(p.editor_fg);
-            let muted = color_to_hsla(p.muted_fg);
-            let accent = color_to_hsla(p.accent_blue);
-            let sel_bg = color_to_hsla(p.list_active_selection_bg);
-            let sel_fg = color_to_hsla(p.list_active_selection_fg);
-            let hover = color_to_hsla(p.list_hover_bg);
+            let date_fmt = this.settings.date_format.clone();
+            let time_fmt = this.settings.time_format.clone();
+            let verbose_dates = this.settings.verbose_dates;
 
             let Some(tab) = this.active_tab() else {
                 return Vec::new();
             };
 
+            let ahead_count = tab.status.branch.ahead;
             let total_rows = tab.log_graph.len() + 1;
             let end = range.end.min(total_rows);
             let mut out = Vec::with_capacity(end.saturating_sub(range.start));
@@ -67,111 +65,24 @@ pub(super) fn render_wf_vlist(
 
                 let idx = vis_idx - 1;
                 let row = &tab.log_graph[idx];
-                let c = &row.commit;
-                let is_sel = !tab.workflow_show_working_tree && tab.is_commit_selected(&c.hash);
-                let hash_click = c.hash.clone();
-                let hash_ctx = c.hash.clone();
-                let short_ctx = c.short_hash.clone();
-                let subj_ctx = c.subject.clone();
-                let row_clone = row.clone();
-                let palette_canvas = p.clone();
-                let graph_w = ((row.max_lanes.max(2) as f32) * 14.0 + 16.0).min(150.0);
-
-                let date_str = chrono::DateTime::from_timestamp(c.author_timestamp, 0)
-                    .map(|dt| dt.format("%Y-%m-%d %H:%M").to_string())
-                    .unwrap_or_default();
-
-                let mut ref_pills = div().flex().items_center().gap(px(4.0)).flex_shrink_0();
-                for r in &c.refs {
-                    let pill_bg = match r.kind {
-                        RefKind::Head | RefKind::LocalBranch => color_to_hsla(p.graph_ref_local),
-                        RefKind::RemoteBranch => color_to_hsla(p.graph_ref_remote),
-                        RefKind::Tag => color_to_hsla(p.graph_ref_base),
-                    };
-                    ref_pills = ref_pills.child(
-                        div()
-                            .px(px(4.0))
-                            .py(px(1.0))
-                            .rounded(px(3.0))
-                            .bg(pill_bg)
-                            .text_color(gpui_kit::white())
-                            .text_xs()
-                            .whitespace_nowrap()
-                            .child(r.name.clone()),
-                    );
-                }
-
-                out.push(
-                    div()
-                        .id(SharedString::from(format!("wf-row-{idx}")))
-                        .debug_selector(move || format!("wf-row-{idx}"))
-                        .h(px(WORKFLOW_ROW_HEIGHT))
-                        .w_full()
-                        .pl(px(6.0))
-                        .pr(px(14.0))
-                        .flex()
-                        .items_center()
-                        .gap(px(6.0))
-                        .cursor_pointer()
-                        .text_xs()
-                        .border_b_1()
-                        .border_color(sb_bg)
-                        .bg(if is_sel { sel_bg } else { bg })
-                        .text_color(if is_sel { sel_fg } else { fg })
-                        .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
-                        .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
-                            this.handle_commit_row_click(
-                                hash_click.clone(),
-                                FocusedPane::WorkflowGraph,
-                                evt,
-                                w,
-                                cx,
-                            );
-                        }))
-                        .on_mouse_down(
-                            MouseButton::Right,
-                            cx.listener(move |this, evt: &MouseDownEvent, w, cx| {
-                                cx.stop_propagation();
-                                this.handle_commit_row_right_click(
-                                    hash_ctx.clone(),
-                                    short_ctx.clone(),
-                                    subj_ctx.clone(),
-                                    FocusedPane::WorkflowGraph,
-                                    evt.position,
-                                    w,
-                                    cx,
-                                );
-                            }),
-                        )
-                        .child(
-                            div()
-                                .w(px(graph_w))
-                                .h_full()
-                                .flex_shrink_0()
-                                .child(paint_graph_lane_cell(row_clone, palette_canvas, is_sel)),
-                        )
-                        .child(ref_pills)
-                        .child(
-                            div()
-                                .flex_1()
-                                .overflow_hidden()
-                                .whitespace_nowrap()
-                                .child(c.subject.clone()),
-                        )
-                        .child(
-                            div()
-                                .w(px(60.0))
-                                .font_family("Consolas")
-                                .text_color(if is_sel { sel_fg } else { accent })
-                                .child(c.short_hash.clone()),
-                        )
-                        .child(
-                            div()
-                                .w(px(100.0))
-                                .text_color(if is_sel { sel_fg } else { muted })
-                                .child(date_str),
-                        ),
-                );
+                let is_sel =
+                    !tab.workflow_show_working_tree && tab.is_commit_selected(&row.commit.hash);
+                out.push(render_commit_graph_row(
+                    CommitGraphRowParams {
+                        row_id_prefix: "wf-row",
+                        idx,
+                        row,
+                        is_selected: is_sel,
+                        ahead_count,
+                        row_height: WORKFLOW_ROW_HEIGHT,
+                        focused_pane: FocusedPane::WorkflowGraph,
+                        date_fmt: &date_fmt,
+                        time_fmt: &time_fmt,
+                        verbose_dates,
+                        palette: &p,
+                    },
+                    cx,
+                ));
             }
             out
         },

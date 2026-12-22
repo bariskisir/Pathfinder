@@ -4,7 +4,7 @@ use pathfinder_core::PathFinderPalette;
 use pathfinder_git::GraphRow;
 
 /// Paints GPU-accelerated commit graph lanes, parent curves, and commit circles via GPUI `canvas`.
-pub(crate) fn paint_graph_lane_cell(
+pub(super) fn paint_graph_lane_cell(
     row: GraphRow,
     palette: PathFinderPalette,
     is_selected: bool,

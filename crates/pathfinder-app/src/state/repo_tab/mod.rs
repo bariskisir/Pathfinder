@@ -40,7 +40,7 @@ pub const LOG_ROW_HEIGHT: f32 = 26.0;
 /// Fixed pixel height of the pinned Local Changes row in Workflow Graph.
 pub const WORKFLOW_WT_ROW_HEIGHT: f32 = 28.0;
 /// Fixed pixel height of each virtualized commit row in Workflow Graph.
-pub const WORKFLOW_ROW_HEIGHT: f32 = 25.0;
+pub const WORKFLOW_ROW_HEIGHT: f32 = LOG_ROW_HEIGHT;
 /// Fixed pixel height of each virtualized file row in the Files table.
 pub const FILE_ROW_HEIGHT: f32 = 24.0;
 /// Fixed pixel height of each virtualized row in the Branches & Tags pane.

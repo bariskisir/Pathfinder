@@ -1,12 +1,14 @@
 mod canvas;
 mod commit_card;
+mod commit_row;
 mod details_files;
 mod file_actions;
 mod graph_list;
 mod search_bar;
 mod snapshot;
 
-pub(crate) use canvas::paint_graph_lane_cell;
+pub(crate) use commit_row::CommitGraphRowParams;
+pub(crate) use commit_row::render_commit_graph_row;
 
 use crate::state::layout_persist::{on_split_resize, update_clamped};
 use crate::state::{ColumnResizeTarget, FocusedPane, PathFinderApp};

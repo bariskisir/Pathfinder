@@ -114,6 +114,8 @@ fn test_no_inline_row_buttons_and_actions_reachable_via_context_menus(cx: &mut T
 
     click_selector(&mut vcx, "lg-row-0", Modifiers::default());
     let lg0 = bounds_of(&mut vcx, "lg-row-0");
+    let lg0_author = bounds_of(&mut vcx, "lg-row-0-author");
+    let lg0_date = bounds_of(&mut vcx, "lg-row-0-date");
     click_point(
         &mut vcx,
         point(lg0.right() - px(24.0), lg0.center().y),
@@ -156,6 +158,37 @@ fn test_no_inline_row_buttons_and_actions_reachable_via_context_menus(cx: &mut T
     draw(&mut vcx);
 
     let wf0 = bounds_of(&mut vcx, "wf-row-0");
+    let wf0_author = bounds_of(&mut vcx, "wf-row-0-author");
+    let wf0_date = bounds_of(&mut vcx, "wf-row-0-date");
+    assert!(
+        (f32::from(wf0.size.height) - f32::from(lg0.size.height)).abs() < 0.5,
+        "workflow row height {:?} must match log graph row height {:?}",
+        wf0.size.height,
+        lg0.size.height
+    );
+    assert!(
+        f32::from(wf0_date.size.height) <= f32::from(wf0.size.height)
+            && (f32::from(wf0_date.size.height) - f32::from(lg0_date.size.height)).abs() < 1.0,
+        "workflow date must stay single-line matching log graph: wf={:?}, lg={:?}",
+        wf0_date.size.height,
+        lg0_date.size.height
+    );
+    assert!(
+        wf0_date.top() >= wf0.top() && wf0_date.bottom() <= wf0.bottom(),
+        "workflow date {:?} must stay vertically within row {:?}",
+        wf0_date,
+        wf0
+    );
+    assert!(
+        wf0_author.right() <= wf0_date.left()
+            && (f32::from(wf0_author.size.width) - 16.0).abs() < 1.0
+            && (f32::from(wf0_author.size.height) - 16.0).abs() < 1.0
+            && (f32::from(wf0_author.size.width) - f32::from(lg0_author.size.width)).abs() < 1.0,
+        "workflow author monogram {:?} must sit left of date {:?} and match log graph {:?}",
+        wf0_author,
+        wf0_date,
+        lg0_author
+    );
     click_point(
         &mut vcx,
         point(wf0.right() - px(24.0), wf0.center().y),
