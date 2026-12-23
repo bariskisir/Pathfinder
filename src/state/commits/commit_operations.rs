@@ -1,0 +1,111 @@
+use crate::git::ResetMode;
+use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use gpui_kit::{Context, Window};
+
+impl PathFinderApp {
+    fn require_selected_commit(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> Option<super::commit_shortcuts::SelectedCommitSummary> {
+        let selection = self.selected_commit_summary();
+        if selection.is_none() {
+            self.notify_toast(ToastKind::Warning, self.t("toast.select_commit_first").to_owned(), cx);
+        }
+        selection
+    }
+
+    pub fn shortcut_cherry_pick_selected(&mut self, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        let Some(c) = self.require_selected_commit(cx) else { return };
+        if c.selected_hashes.len() >= 2 {
+            self.cherry_pick_commits_async(c.selected_hashes, cx);
+        } else {
+            self.modal = ActiveModal::CherryPickOptions {
+                hash: c.hash,
+                subject: c.subject,
+                no_commit: false,
+                append_sha: false,
+            };
+            cx.notify();
+        }
+    }
+
+    pub fn shortcut_revert_selected(&mut self, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        let Some(c) = self.require_selected_commit(cx) else { return };
+        if c.selected_hashes.len() >= 2 {
+            self.revert_commits_async(c.selected_hashes, cx);
+        } else {
+            self.open_revert_commit_modal(c.hash, c.subject, cx);
+        }
+    }
+
+    pub fn shortcut_squash_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        let Some(c) = self.require_selected_commit(cx) else { return };
+        if c.selected_hashes.len() >= 2 {
+            self.open_squash_selected_commits_modal(c.selected_hashes, window, cx);
+        } else {
+            self.open_squash_commit_modal(c.hash, c.short_hash, false, window, cx);
+        }
+    }
+
+    pub fn shortcut_add_branch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        let start =
+            if self.is_commit_focus_context() { self.selected_commit_summary().map(|c| c.hash) } else { None }
+                .unwrap_or_else(|| "HEAD".to_string());
+        self.open_modal(ActiveModal::CreateBranch, &["", &start], window, cx);
+    }
+
+    pub fn shortcut_add_tag(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        let target =
+            if self.is_commit_focus_context() { self.selected_commit_summary().map(|c| c.hash) } else { None };
+        let target_str = target.as_deref().unwrap_or("HEAD").to_string();
+        self.open_modal(
+            ActiveModal::CreateTag { target, annotated: true, gpg_sign: false },
+            &["v0.1.0", "", &target_str],
+            window,
+            cx,
+        );
+    }
+
+    pub fn shortcut_reset_selected(&mut self, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        if self.is_commit_focus_context()
+            && let Some(c) = self.selected_commit_summary()
+        {
+            self.confirm_reset_commit(c.hash, c.short_hash, cx);
+            return;
+        }
+        let (hash, short) = self
+            .active_tab()
+            .and_then(|tab| tab.status.branch.oid.clone())
+            .map(|oid| {
+                let s = crate::foundation::truncate_chars(&oid, 8).to_string();
+                (oid, s)
+            })
+            .unwrap_or_else(|| ("HEAD".to_string(), "HEAD".to_string()));
+        self.confirm_reset_commit(hash, short, cx);
+    }
+
+    pub fn shortcut_reset_advanced_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        let target =
+            if self.is_commit_focus_context() { self.selected_commit_summary().map(|c| c.hash) } else { None }
+                .unwrap_or_else(|| "HEAD".to_string());
+        self.open_modal(
+            ActiveModal::ResetToRef { target: target.clone(), mode: ResetMode::Mixed },
+            &[&target],
+            window,
+            cx,
+        );
+    }
+
+    pub fn shortcut_use_commit_message(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        let Some(c) = self.require_selected_commit(cx) else { return };
+        self.use_commit_message_for_commit(c.subject, window, cx);
+    }
+}

@@ -1,0 +1,10 @@
+---
+source: tests/updater/e2e/mod.rs
+expression: "DefaultUpdateConfigSnapshot\n{\n    repo_owner: cfg.repo_owner, repo_name: cfg.repo_name, api_base_url:\n    cfg.api_base_url, include_prereleases: cfg.include_prereleases,\n}"
+---
+{
+  "repo_owner": "bariskisir",
+  "repo_name": "pathfinder",
+  "api_base_url": "https://api.github.com",
+  "include_prereleases": false
+}

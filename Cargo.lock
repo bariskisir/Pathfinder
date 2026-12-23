@@ -1040,6 +1040,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "console"
+version = "0.16.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd750a4de70c5061be919fd94fc5a79d6edb134ca5c1b18e0826c8de9e4f72f3"
+dependencies = [
+ "encode_unicode",
+ "libc",
+ "windows-link 0.101.0",
+]
+
+[[package]]
 name = "console_error_panic_hook"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1647,6 +1658,12 @@ dependencies = [
  "vswhom",
  "winreg",
 ]
+
+[[package]]
+name = "encode_unicode"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
 
 [[package]]
 name = "encoding_rs"
@@ -3857,6 +3874,7 @@ version = "1.49.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b67d3d2e287e4b86c10b3f3b641033d1f89b74bdb39d05f34952e2b9a6fe21cd"
 dependencies = [
+ "console",
  "once_cell",
  "serde",
  "similar 2.7.0",
@@ -5337,95 +5355,37 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
 
 [[package]]
-name = "pathfinder-app"
-version = "0.10.0"
+name = "pathfinder"
+version = "0.11.0"
 dependencies = [
  "anyhow",
  "chrono",
+ "dark-light",
+ "directories",
+ "flate2",
  "gpui-kit",
  "insta",
- "pathfinder-core",
- "pathfinder-git",
- "pathfinder-review",
- "pathfinder-updater",
+ "keyring",
+ "notify 9.0.0",
+ "parking_lot 0.13.0",
  "pretty_assertions",
  "regex",
  "rfd",
+ "schemars",
+ "semver",
+ "serde",
+ "serde_ignored",
  "serde_json",
+ "sha2 0.11.3",
+ "similar 3.2.1",
+ "tar",
  "tempfile",
+ "thiserror 2.0.21",
  "tracing",
  "tracing-subscriber",
  "ureq",
  "uuid",
  "winresource",
-]
-
-[[package]]
-name = "pathfinder-core"
-version = "0.10.0"
-dependencies = [
- "dark-light",
- "directories",
- "insta",
- "keyring",
- "pretty_assertions",
- "schemars",
- "serde",
- "serde_ignored",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "pathfinder-git"
-version = "0.10.0"
-dependencies = [
- "chrono",
- "insta",
- "notify 9.0.0",
- "parking_lot 0.13.0",
- "pathfinder-core",
- "pretty_assertions",
- "serde",
- "sha2 0.11.3",
- "similar 3.2.1",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "pathfinder-review"
-version = "0.10.0"
-dependencies = [
- "pathfinder-core",
- "pathfinder-git",
- "pretty_assertions",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "pathfinder-updater"
-version = "0.10.0"
-dependencies = [
- "flate2",
- "insta",
- "pathfinder-core",
- "pretty_assertions",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "ureq",
  "zip",
 ]
 
@@ -8819,6 +8779,12 @@ name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "windows-link"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
 
 [[package]]
 name = "windows-numerics"

@@ -15,12 +15,12 @@ max-threads = 4
 max-threads = 1
 
 [[profile.default.overrides]]
-filter = 'package(pathfinder-git) & kind(test)'
+filter = 'test(tests::git::)'
 test-group = 'git_subprocess_heavy'
 slow-timeout = { period = "60s", terminate-after = 2 }
 
 [[profile.default.overrides]]
-filter = 'package(pathfinder-app) & kind(test)'
+filter = 'test(tests::app::)'
 test-group = 'gpui_ui_heavy'
 slow-timeout = { period = "60s", terminate-after = 2 }
 

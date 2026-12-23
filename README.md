@@ -40,5 +40,21 @@ Download the latest setup package for your platform from [Releases](https://gith
 ```bash
 git clone https://github.com/bariskisir/pathfinder.git
 cd pathfinder
-cargo run -p pathfinder-app
+cargo run
 ```
+
+The application builds as a single binary crate. Install Git and the Rust toolchain in `rust-toolchain.toml`. On Windows, use an MSVC toolchain with the C++ build tools and Windows SDK.
+
+Run `cargo run --locked -- <repository>` to open a local checkout. The first launch without a path starts with an empty repository list. Preferences are saved in `preferences.json` in the application configuration directory. The previous `settings.json` remains untouched.
+
+The top menu defines the default keyboard shortcuts. An open context menu takes priority until it closes. For example, on Windows, `Ctrl+Shift+L` opens File History normally and Blame while the file menu is open.
+
+## Verification
+
+All tests live under `tests/`. The binary includes them only in test builds. Run the local suite with the following command.
+
+```bash
+cargo test --locked -- --skip test_live_bitbucket
+```
+
+Run `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` before submitting changes. Update the settings schema with `just write-config-schema` when its fields change.

@@ -102,13 +102,7 @@
       ]
     },
     "EditorBehaviorSettings": {
-      "description": "Built-in diff and inline compare editor preferences.",
       "properties": {
-        "font_family": {
-          "default": "Consolas",
-          "description": "Monospace font family used in diff, compare, and blame panes.",
-          "type": "string"
-        },
         "highlight_current_line": {
           "default": false,
           "description": "Highlight the active cursor line in text panes.",
@@ -644,7 +638,7 @@
           "type": "boolean"
         },
         "merge": {
-          "default": true,
+          "default": false,
           "description": "Show Merge button in the Branch group.",
           "type": "boolean"
         },
@@ -659,7 +653,7 @@
           "type": "boolean"
         },
         "rebase": {
-          "default": true,
+          "default": false,
           "description": "Show Rebase button in the Branch group.",
           "type": "boolean"
         },
@@ -742,26 +736,6 @@
       },
       "type": "object"
     },
-    "UiFontFamily": {
-      "description": "UI typeface preference selectable in Appearance settings.",
-      "oneOf": [
-        {
-          "enum": [
-            "inter",
-            "source_sans3",
-            "roboto",
-            "ibm_plex_sans",
-            "noto_sans"
-          ],
-          "type": "string"
-        },
-        {
-          "const": "default",
-          "description": "Platform default UI font (`Inter` on Windows, `Source Sans 3` on Linux, system UI font on macOS).",
-          "type": "string"
-        }
-      ]
-    },
     "UpdateSettings": {
       "description": "Auto-update check preferences for GitHub Releases.",
       "properties": {
@@ -837,7 +811,7 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Complete user configuration persisted at `<config_dir>/settings.json`.",
+  "description": "Complete user configuration persisted at `<config_dir>/preferences.json`.",
   "properties": {
     "active_repo_dirs_expanded": {
       "default": false,
@@ -1035,7 +1009,6 @@
     "editor_behavior": {
       "$ref": "#/$defs/EditorBehaviorSettings",
       "default": {
-        "font_family": "Consolas",
         "highlight_current_line": false
       }
     },
@@ -1165,11 +1138,6 @@
       "format": "uint",
       "minimum": 0,
       "type": "integer"
-    },
-    "mono_font_size": {
-      "default": 12.5,
-      "format": "float",
-      "type": "number"
     },
     "open_tabs": {
       "default": [],
@@ -1327,10 +1295,10 @@
         "investigate": false,
         "log": false,
         "log_graph": true,
-        "merge": true,
+        "merge": false,
         "pull": true,
         "push": true,
-        "rebase": true,
+        "rebase": false,
         "refresh": true,
         "review": true,
         "save_stash": true,
@@ -1351,15 +1319,6 @@
         "stash": true,
         "sync": true
       }
-    },
-    "ui_font_family": {
-      "$ref": "#/$defs/UiFontFamily",
-      "default": "default"
-    },
-    "ui_font_size": {
-      "default": 13.0,
-      "format": "float",
-      "type": "number"
     },
     "ui_scale_percent": {
       "default": 100,

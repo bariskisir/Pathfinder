@@ -43,7 +43,7 @@ jobs:
       - name: Install verification tools
         uses: taiki-e/install-action@v2
         with:
-          tool: just,nextest,cargo-deny,cargo-shear
+          tool: nextest,cargo-deny,cargo-shear
 
       - name: Configure Git identity for integration tests
         run: |
@@ -54,18 +54,12 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets --locked --no-deps -- -D warnings
-
-      - name: Run Clippy (UI test-support)
-        run: cargo clippy -p pathfinder-app --all-targets --features test-support --locked --no-deps -- -D warnings
+        run: cargo clippy --all-targets --locked --no-deps -- -D warnings
 
       - name: Supply-chain and unused dependency checks
         run: |
           cargo deny check
           cargo shear
 
-      - name: Run workspace unit & integration tests
-        run: cargo nextest run --workspace --locked
-
-      - name: Run GPUI headless UI tests
-        run: cargo nextest run -p pathfinder-app --features test-support --locked
+      - name: Run unit and headless UI tests
+        run: cargo nextest run --locked

@@ -114,7 +114,7 @@ jobs:
           fi
 
       - name: Build release binary
-        run: cargo build --release --package pathfinder-app --target ${{ matrix.target }} --locked
+        run: cargo build --release --package pathfinder --target ${{ matrix.target }} --locked
 
       - name: Package Windows setup installer
         if: matrix.pkg_kind == 'windows'
