@@ -58,7 +58,7 @@ fn investigate_line_range_text_and_regex() {
         .investigate(&InvestigateQuery {
             path: "src/demo.rs".to_string(),
             mode: InvestigateMode::Regex,
-            search: r"^\s*(10|200)$".to_string(),
+            search: r"^[[:space:]]*(10|200)$".to_string(),
             max_count: 20,
             ..InvestigateQuery::default()
         })

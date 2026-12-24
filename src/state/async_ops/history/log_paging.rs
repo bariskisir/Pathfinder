@@ -73,7 +73,9 @@ impl PathFinderApp {
                     tab.set_log_page(offset, commits, graph, has_more);
                     tab.log_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
                     tab.workflow_graph_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
-                    if let Some(detail) = first_detail {
+                    if let Some(detail) = first_detail
+                        && tab.selected_commit_hash.is_none()
+                    {
                         tab.apply_commit_detail(detail);
                     }
                     match worktrees {

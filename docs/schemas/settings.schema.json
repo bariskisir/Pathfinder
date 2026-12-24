@@ -941,24 +941,7 @@
       }
     },
     "external_tools": {
-      "default": [
-        {
-          "arguments": [
-            "${repoPath}"
-          ],
-          "command": "explorer",
-          "name": "Open Repository Folder",
-          "working_dir_template": "${repoPath}"
-        },
-        {
-          "arguments": [
-            "${filePath}"
-          ],
-          "command": "notepad",
-          "name": "Open Selected File in Default Editor",
-          "working_dir_template": "${repoPath}"
-        }
-      ],
+      "description": "External tools offered in menus; defaults depend on the operating system.",
       "items": {
         "$ref": "#/$defs/ExternalTool"
       },

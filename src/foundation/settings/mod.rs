@@ -199,6 +199,10 @@ pub struct AppSettings {
     #[serde(default)]
     #[schemars(description = "Share anonymous startup telemetry with Microsoft Application Insights.")]
     pub telemetry_enabled: bool,
+    #[schemars(
+        description = "External tools offered in menus; defaults depend on the operating system.",
+        transform = strip_platform_specific_default
+    )]
     pub external_tools: Vec<ExternalTool>,
     pub window_bounds: Option<WindowBoundsState>,
     #[serde(default)]
@@ -229,6 +233,10 @@ impl AppSettings {
         rendered.push('\n');
         Ok(rendered)
     }
+}
+
+fn strip_platform_specific_default(schema: &mut schemars::Schema) {
+    schema.remove("default");
 }
 
 fn sort_json_value(value: serde_json::Value) -> serde_json::Value {

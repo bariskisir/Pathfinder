@@ -120,3 +120,50 @@ fn test_dynamic_100_commit_paging_view_switch_unload_reload_and_virtualized_diff
     });
     super::log_paging_steps::verify_prev_first_unload_workflow_and_browse(&app_entity, cx);
 }
+
+#[gpui_kit::test]
+fn test_log_page_reload_preserves_explicit_commit_selection(cx: &mut TestAppContext) {
+    let (dir, repo) = create_temp_git_repo();
+    let commit_msg = |message: &str| CommitOptions { message: message.into(), ..Default::default() };
+    fs::write(repo.root().join("src/older.rs"), "one\n").unwrap();
+    repo.stage_files(&["src/older.rs".into()]).unwrap();
+    let older = repo.commit(&commit_msg("older commit")).unwrap();
+    fs::write(repo.root().join("src/newer.rs"), "two\n").unwrap();
+    repo.stage_files(&["src/newer.rs".into()]).unwrap();
+    let newer = repo.commit(&commit_msg("newer commit")).unwrap();
+
+    let settings_dir = TempDir::new().unwrap();
+    let settings_path = settings_dir.path().join("preferences.json");
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        crate::actions::bind_shortcuts(cx);
+    });
+    let (app_entity, cx) = cx.add_window_view(|window, cx| {
+        let mut settings = AppSettings::default();
+        settings.updates.auto_check_on_startup = false;
+        PathFinderApp::new(settings, settings_path, Some(dir.path().to_path_buf()), window, cx)
+    });
+    cx.run_until_parked();
+
+    app_entity.update(cx, |app, cx| app.set_perspective(Perspective::LogGraph, cx));
+    cx.run_until_parked();
+    app_entity.read_with(cx, |app, _| {
+        assert_eq!(
+            app.active_tab().unwrap().selected_commit_hash.as_deref(),
+            Some(newer.as_str()),
+            "initial log load must select the newest commit"
+        );
+    });
+
+    app_entity.update(cx, |app, cx| app.select_commit_async(older.clone(), cx));
+    cx.run_until_parked();
+    app_entity.update(cx, |app, cx| app.load_log_page_async(0, cx));
+    cx.run_until_parked();
+    app_entity.read_with(cx, |app, _| {
+        assert_eq!(
+            app.active_tab().unwrap().selected_commit_hash.as_deref(),
+            Some(older.as_str()),
+            "reloading a log page must not overwrite an explicit commit selection"
+        );
+    });
+}
