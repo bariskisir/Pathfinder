@@ -1,3 +1,4 @@
+use super::search::{label_matches, matched_option};
 use crate::foundation::{Catalog, PathFinderPalette};
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
 use crate::theme_bridge::color_to_hsla;
@@ -7,145 +8,10 @@ use gpui_kit::component::scroll::Scrollbar;
 use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
-    div, point, px,
+    div, point, prelude::FluentBuilder as _, px,
 };
 
-struct TreeNode {
-    tab: PrefsTab,
-    label_key: &'static str,
-    depth: u8,
-    group_id: Option<&'static str>,
-    parent_groups: &'static [&'static str],
-}
-
-const PREFS_TREE: &[TreeNode] = &[
-    TreeNode {
-        tab: PrefsTab::Workspace,
-        label_key: "prefs.tree_main_window",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::Git,
-        label_key: "prefs.tree_commands",
-        depth: 0,
-        group_id: Some("commands"),
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::StandardWindow,
-        label_key: "prefs.tree_standard_window",
-        depth: 1,
-        group_id: None,
-        parent_groups: &["commands"],
-    },
-    TreeNode {
-        tab: PrefsTab::LogWorkingTree,
-        label_key: "prefs.tree_log_wt",
-        depth: 1,
-        group_id: Some("log_wt"),
-        parent_groups: &["commands"],
-    },
-    TreeNode {
-        tab: PrefsTab::LogOptions,
-        label_key: "prefs.tree_log",
-        depth: 2,
-        group_id: None,
-        parent_groups: &["commands", "log_wt"],
-    },
-    TreeNode {
-        tab: PrefsTab::BackgroundCommands,
-        label_key: "prefs.tree_bg_commands",
-        depth: 1,
-        group_id: None,
-        parent_groups: &["commands"],
-    },
-    TreeNode {
-        tab: PrefsTab::GitExecutable,
-        label_key: "prefs.tree_git_executable",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::GitConfig,
-        label_key: "prefs.tree_git_config",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::Authentication,
-        label_key: "prefs.tree_authentication",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::Appearance,
-        label_key: "prefs.tree_user_interface",
-        depth: 0,
-        group_id: Some("ui"),
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::Diff,
-        label_key: "prefs.tree_text_editors",
-        depth: 1,
-        group_id: None,
-        parent_groups: &["ui"],
-    },
-    TreeNode {
-        tab: PrefsTab::Shortcuts,
-        label_key: "prefs.tree_shortcuts",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::ExternalTools,
-        label_key: "prefs.tree_tools",
-        depth: 0,
-        group_id: Some("tools"),
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::DiffTools,
-        label_key: "prefs.tree_diff_tools",
-        depth: 1,
-        group_id: None,
-        parent_groups: &["tools"],
-    },
-    TreeNode {
-        tab: PrefsTab::ConflictSolvers,
-        label_key: "prefs.tree_conflict_solvers",
-        depth: 1,
-        group_id: None,
-        parent_groups: &["tools"],
-    },
-    TreeNode {
-        tab: PrefsTab::Telemetry,
-        label_key: "prefs.tree_telemetry",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::Updates,
-        label_key: "prefs.tree_updates",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-    TreeNode {
-        tab: PrefsTab::LowLevel,
-        label_key: "prefs.tree_low_level",
-        depth: 0,
-        group_id: None,
-        parent_groups: &[],
-    },
-];
+use super::tree_nodes::PREFS_TREE;
 
 pub(super) fn prefs_page_title(tab: PrefsTab, cat: &Catalog) -> String {
     PREFS_TREE
@@ -169,14 +35,15 @@ pub(super) fn render_prefs_tree(
     let accent_fg = color_to_hsla(p.accent_blue_fg);
     let hover = color_to_hsla(p.list_hover_bg);
 
-    let search = app.prefs_search_input.read(cx).value().trim().to_lowercase();
+    let search = app.prefs_search_input.read(cx).value().trim().to_lowercase().replace("i\u{307}", "i");
     let tree_scroll = app.prefs_tree_scroll_handle.clone();
 
     let mut list_items = div().w_full().flex().flex_col().gap(px(1.0));
 
     for node in PREFS_TREE {
         let label = cat.t(node.label_key).to_string();
-        if !search.is_empty() && !label.to_lowercase().contains(&search) {
+        let matched = matched_option(node.tab, &search, cat);
+        if !label_matches(&label, &search) && matched.is_none() {
             continue;
         }
         if search.is_empty() && node.parent_groups.iter().any(|g| app.prefs_collapsed_groups.contains(g)) {
@@ -189,12 +56,14 @@ pub(super) fn render_prefs_tree(
         let tab_dbg = tab_id.clone();
         let indent = f32::from(node.depth) * 14.0;
         let is_collapsed = node.group_id.is_some_and(|g| app.prefs_collapsed_groups.contains(g));
+        let editor_tab = matched.as_ref().and_then(|(_, editor_tab)| *editor_tab);
 
         let mut row = div()
             .id(SharedString::from(tab_id))
             .debug_selector(move || tab_dbg)
             .w_full()
-            .h(px(25.0))
+            .when(matched.is_some(), |row| row.min_h(px(25.0)).py(px(3.0)))
+            .when(matched.is_none(), |row| row.h(px(25.0)))
             .pl(px(6.0 + indent))
             .pr(px(6.0))
             .rounded(px(4.0))
@@ -211,6 +80,9 @@ pub(super) fn render_prefs_tree(
                 if tab_kind == PrefsTab::GitConfig {
                     this.open_user_git_config_modal(true, w, cx);
                 } else {
+                    if let Some(editor_tab) = editor_tab {
+                        this.prefs_editor_tab = editor_tab;
+                    }
                     this.modal = ActiveModal::Preferences(tab_kind);
                     cx.notify();
                 }
@@ -242,7 +114,16 @@ pub(super) fn render_prefs_tree(
             row = row.child(div().w(px(14.0)));
         }
 
-        row = row.child(div().flex_1().min_w(px(0.0)).overflow_hidden().whitespace_nowrap().child(label));
+        let mut labels = div()
+            .flex_1()
+            .min_w(px(0.0))
+            .flex()
+            .flex_col()
+            .child(div().overflow_hidden().whitespace_nowrap().child(label));
+        if let Some((option, _)) = matched {
+            labels = labels.child(div().text_color(if on { accent_fg } else { muted }).child(option));
+        }
+        row = row.child(labels);
 
         list_items = list_items.child(row);
     }

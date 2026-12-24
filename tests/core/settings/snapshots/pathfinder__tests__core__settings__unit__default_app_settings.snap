@@ -104,6 +104,7 @@ expression: settings
   },
   "double_click_stages": false,
   "file_filter_regex": false,
+  "saved_file_filters": [],
   "log_filter_regex": false,
   "editor_behavior": {
     "highlight_current_line": false

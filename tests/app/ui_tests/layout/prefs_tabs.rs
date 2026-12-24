@@ -1,6 +1,50 @@
 use super::common::prelude::*;
 
 #[gpui_kit::test]
+fn test_preferences_search_opens_matching_option_page(cx: &mut TestAppContext) {
+    let settings_dir = TempDir::new().unwrap();
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        crate::actions::bind_shortcuts(cx);
+    });
+    let (app, cx) = cx.add_window_view(|window, cx| {
+        let mut settings = AppSettings::default();
+        settings.updates.auto_check_on_startup = false;
+        PathFinderApp::new(settings, settings_dir.path().join("preferences.json"), None, window, cx)
+    });
+    cx.run_until_parked();
+    app.update_in(cx, |app, w, cx| {
+        app.set_language_in_window("en", Some(w), cx);
+        app.open_preferences_modal(PrefsTab::Workspace, w, cx);
+        app.prefs_search_input.update(cx, |input, cx| input.set_value("whitespace ignore", w, cx));
+    });
+    cx.run_until_parked();
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+
+    assert!(cx.debug_bounds("ptab-Workspace").is_none());
+    let result = cx.debug_bounds("ptab-Diff").expect("editor options should match").center();
+    cx.simulate_mouse_move(result, None, Default::default());
+    cx.simulate_mouse_down(result, MouseButton::Left, Default::default());
+    cx.simulate_mouse_up(result, MouseButton::Left, Default::default());
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.modal, ActiveModal::Preferences(PrefsTab::Diff));
+        assert_eq!(app.prefs_editor_tab, 1);
+    });
+
+    app.update_in(cx, |app, w, cx| {
+        app.open_preferences_modal(PrefsTab::Workspace, w, cx);
+        app.set_language_in_window("tr", Some(w), cx);
+        let label = app.catalog.t("prefs.theme_heading").to_string();
+        app.prefs_search_input.update(cx, |input, cx| input.set_value(label, w, cx));
+    });
+    cx.run_until_parked();
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+    assert!(cx.debug_bounds("ptab-Appearance").is_some());
+    assert!(cx.debug_bounds("ptab-Workspace").is_none());
+}
+
+#[gpui_kit::test]
 fn test_detailed_preferences_all_seven_tabs_and_live_i18n_placeholders(cx: &mut TestAppContext) {
     let (repo_dir, _repo) = create_temp_git_repo();
     let settings_dir = TempDir::new().unwrap();

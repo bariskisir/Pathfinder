@@ -73,10 +73,10 @@ impl GitRepository {
         if query.follow_renames && query.path_filter.is_some() {
             args.push("--follow".to_string());
         }
+        args.push("--".to_string());
         if let Some(path) = &query.path_filter
             && !path.trim().is_empty()
         {
-            args.push("--".to_string());
             args.push(path.trim().to_string());
         }
 

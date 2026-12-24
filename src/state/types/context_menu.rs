@@ -39,6 +39,9 @@ pub enum ContextMenuTarget {
         is_untracked: bool,
         is_conflict: bool,
     },
+    SavedFileFilters {
+        current: crate::foundation::settings::SavedFileFilter,
+    },
     CommitFile {
         commit_hash: String,
         path: String,

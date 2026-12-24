@@ -16,34 +16,42 @@ impl RepoTabState {
         include_unchanged: bool,
         include_ignored: bool,
     ) -> crate::git::GitResult<FastRepoLoadSnapshot> {
-        let (status_res, branches, tags, remotes, stashes, git_flow_cfg, (journal, journal_has_more), watcher) =
-            std::thread::scope(|s| {
-                let h_status = s.spawn(|| {
-                    let st = repo.status_with_options(include_unchanged, include_ignored)?;
-                    let tree = repo.directory_tree_fast(&st);
-                    Ok::<_, crate::git::GitError>((st, tree))
-                });
-                let h_branches = s.spawn(|| repo.list_branches().unwrap_or_default());
-                let h_tags = s.spawn(|| repo.list_tags().unwrap_or_default());
-                let h_remotes = s.spawn(|| repo.list_remotes().unwrap_or_default());
-                let h_stashes = s.spawn(|| repo.list_stashes().unwrap_or_default());
-                let h_gf = s.spawn(|| repo.git_flow_config().ok().flatten());
-                let h_journal =
-                    s.spawn(|| repo.journal_page(0, JOURNAL_PAGE_SIZE).unwrap_or_else(|_| (Vec::new(), false)));
-                let h_watch = s.spawn(|| RepoWatcher::watch(repo.root(), Duration::from_millis(1_200)).ok());
-                (
-                    h_status.join().unwrap_or_else(|_| {
-                        Err(crate::git::GitError::Io(std::io::Error::other("status worker panicked")))
-                    }),
-                    h_branches.join().unwrap_or_default(),
-                    h_tags.join().unwrap_or_default(),
-                    h_remotes.join().unwrap_or_default(),
-                    h_stashes.join().unwrap_or_default(),
-                    h_gf.join().ok().flatten(),
-                    h_journal.join().unwrap_or_else(|_| (Vec::new(), false)),
-                    h_watch.join().ok().flatten(),
-                )
+        let (
+            status_res,
+            branches,
+            (tags, tag_groups),
+            remotes,
+            stashes,
+            git_flow_cfg,
+            (journal, journal_has_more),
+            watcher,
+        ) = std::thread::scope(|s| {
+            let h_status = s.spawn(|| {
+                let st = repo.status_with_options(include_unchanged, include_ignored)?;
+                let tree = repo.directory_tree_fast(&st);
+                Ok::<_, crate::git::GitError>((st, tree))
             });
+            let h_branches = s.spawn(|| repo.list_branches().unwrap_or_default());
+            let h_tags = s.spawn(|| super::tag_groups::load_tags(&repo));
+            let h_remotes = s.spawn(|| repo.list_remotes().unwrap_or_default());
+            let h_stashes = s.spawn(|| repo.list_stashes().unwrap_or_default());
+            let h_gf = s.spawn(|| repo.git_flow_config().ok().flatten());
+            let h_journal =
+                s.spawn(|| repo.journal_page(0, JOURNAL_PAGE_SIZE).unwrap_or_else(|_| (Vec::new(), false)));
+            let h_watch = s.spawn(|| RepoWatcher::watch(repo.root(), Duration::from_millis(1_200)).ok());
+            (
+                h_status.join().unwrap_or_else(|_| {
+                    Err(crate::git::GitError::Io(std::io::Error::other("status worker panicked")))
+                }),
+                h_branches.join().unwrap_or_default(),
+                h_tags.join().unwrap_or_default(),
+                h_remotes.join().unwrap_or_default(),
+                h_stashes.join().unwrap_or_default(),
+                h_gf.join().ok().flatten(),
+                h_journal.join().unwrap_or_else(|_| (Vec::new(), false)),
+                h_watch.join().ok().flatten(),
+            )
+        });
         let (status, dir_tree) = status_res?;
 
         Ok(FastRepoLoadSnapshot {
@@ -54,6 +62,7 @@ impl RepoTabState {
             dir_tree_full_loaded: false,
             branches,
             tags,
+            tag_groups,
             remotes,
             stashes,
             git_flow_cfg,
@@ -82,6 +91,8 @@ impl RepoTabState {
             needs_refresh: false,
             tree_request: 0,
             reflog_request: 0,
+            compare_request: 0,
+            journal_comparison_request: 0,
             editor_request: 0,
             status: snap.status,
             status_revision: 1,
@@ -107,6 +118,7 @@ impl RepoTabState {
             commit_checked_files: HashSet::new(),
             branches: Rc::new(snap.branches),
             tags: Rc::new(snap.tags),
+            tag_groups: snap.tag_groups,
             branches_revision: 1,
             branches_local_expanded: true,
             branches_expanded_remotes: HashSet::new(),
@@ -129,6 +141,7 @@ impl RepoTabState {
             journal_has_more: snap.journal_has_more,
             journal_loading_more: false,
             journal_scroll_handle: VirtualListScrollHandle::new(),
+            journal_comparison: None,
             log_commits: Vec::new(),
             log_graph: Vec::new(),
             log_row_sizes: Rc::new(Vec::new()),

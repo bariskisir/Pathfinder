@@ -21,6 +21,7 @@ pub struct BranchInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TagInfo {
     pub name: String,
+    pub full_ref: String,
     pub target_hash: String,
     pub is_annotated: bool,
     pub message: String,

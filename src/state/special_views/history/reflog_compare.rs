@@ -32,10 +32,12 @@ impl PathFinderApp {
     }
 
     pub fn run_compare_refs(&mut self, base_ref: String, target_ref: String, cx: &mut Context<Self>) {
-        let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
+        let Some(tab) = self.active_tab_mut() else {
             return;
         };
-        let root = repo.root().to_path_buf();
+        tab.compare_request = tab.compare_request.wrapping_add(1);
+        let request = (tab.session_id, tab.compare_request);
+        let repo = tab.repo.clone();
         let opts = self.diff_options();
         let b = base_ref.clone();
         let t = target_ref.clone();
@@ -49,16 +51,14 @@ impl PathFinderApp {
 
             let _ = this.update(cx, |app, cx| {
                 app.end_job(cx);
+                let Some(tab) = app.tabs.iter_mut().find(|tab| (tab.session_id, tab.compare_request) == request)
+                else {
+                    return;
+                };
                 match res {
                     Ok(diffs) => {
-                        if let Some(tab) = app.tabs.iter_mut().find(|tab| tab.repo.root() == root) {
-                            tab.special_view = ActiveSpecialView::CompareDiff {
-                                base_ref,
-                                target_ref,
-                                diffs,
-                                selected_file_idx: 0,
-                            };
-                        }
+                        tab.special_view =
+                            ActiveSpecialView::CompareDiff { base_ref, target_ref, diffs, selected_file_idx: 0 };
                         cx.notify();
                     }
                     Err(e) => app.notify_toast(ToastKind::Error, e.to_string(), cx),

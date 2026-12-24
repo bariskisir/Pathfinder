@@ -93,7 +93,7 @@ impl RepoTabState {
             if !filter_lower.is_empty() && !tag.name.to_lowercase().contains(filter_lower) {
                 continue;
             }
-            tag_items.push(TreeInput { path: tag.name.clone(), payload: tag.name.clone() });
+            tag_items.push(TreeInput { path: tag.name.clone(), payload: tag });
         }
 
         let local_count = local_items.len();
@@ -196,16 +196,18 @@ impl RepoTabState {
             expanded: tags_expanded,
         });
         if tags_expanded {
+            let ungrouped =
+                self.tag_groups.append_rows(tag_items, &self.branches_expanded_folders, force_expand, &mut rows);
             append_slash_tree_rows(
                 "tags",
-                tag_items,
+                ungrouped,
                 &self.branches_expanded_folders,
                 force_expand,
                 &mut rows,
                 &|leaves| {
                     leaves.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()).then_with(|| a.0.cmp(&b.0)));
                 },
-                &|display_name, depth, name| BranchListRow::Tag { name, display_name, depth },
+                &|display_name, depth, tag| BranchListRow::Tag { name: tag.name.clone(), display_name, depth },
             );
         }
 

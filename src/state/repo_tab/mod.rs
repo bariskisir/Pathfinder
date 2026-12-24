@@ -5,6 +5,7 @@ mod lifecycle;
 mod load;
 mod refresh;
 mod snapshots;
+mod tag_groups;
 
 pub use snapshots::{
     BranchListRow, BranchSectionKind, CommitDetailSnapshot, FastRepoLoadSnapshot, FilteredBranchesResult,
@@ -70,11 +71,20 @@ pub(super) fn compute_status_counts(status: &RepoStatusSnapshot) -> (usize, usiz
     (staged, unstaged, untracked, conflicts)
 }
 
+pub(crate) struct JournalComparison {
+    pub(crate) full_ref: String,
+    pub(crate) name: String,
+    pub(crate) commits: Vec<CommitEntry>,
+    pub(crate) loading: bool,
+}
+
 pub struct RepoTabState {
     pub(crate) session_id: uuid::Uuid,
     pub(crate) needs_refresh: bool,
     pub(crate) tree_request: u64,
     pub(crate) reflog_request: u64,
+    pub(crate) compare_request: u64,
+    pub(crate) journal_comparison_request: u64,
     pub(crate) editor_request: u64,
     pub repo: GitRepository,
     pub status: RepoStatusSnapshot,
@@ -103,6 +113,7 @@ pub struct RepoTabState {
     pub commit_checked_files: HashSet<String>,
     pub branches: Rc<Vec<BranchInfo>>,
     pub tags: Rc<Vec<TagInfo>>,
+    tag_groups: tag_groups::TagGroups,
     pub branches_revision: u64,
     pub branches_local_expanded: bool,
     pub branches_expanded_remotes: HashSet<String>,
@@ -125,6 +136,7 @@ pub struct RepoTabState {
     pub journal_has_more: bool,
     pub journal_loading_more: bool,
     pub journal_scroll_handle: VirtualListScrollHandle,
+    pub(crate) journal_comparison: Option<JournalComparison>,
 
     pub log_commits: Vec<CommitEntry>,
     pub log_graph: Vec<GraphRow>,

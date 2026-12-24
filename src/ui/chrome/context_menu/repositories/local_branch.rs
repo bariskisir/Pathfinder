@@ -13,9 +13,10 @@ pub(super) fn build_local_branch_entries(app: &PathFinderApp, name: String, is_c
     let (b_co, b_mg, b_rb, b_ff) = (name.clone(), name.clone(), name.clone(), name.clone());
     let (b_push, b_pto, b_log, b_rst) = (name.clone(), name.clone(), name.clone(), name.clone());
     let (b_rsta, b_ren, b_del, b_up) = (name.clone(), name.clone(), name.clone(), name.clone());
+    let comparison = journal_comparison_entry(app, name.clone(), false, !is_current);
     let (b_unup, b_lnk, b_cpy) = (name.clone(), name.clone(), name);
 
-    vec![
+    let mut entries = vec![
         citem_ext(
             "br-co",
             t("ctx.common.checkout"),
@@ -216,7 +217,35 @@ pub(super) fn build_local_branch_entries(app: &PathFinderApp, name: String, is_c
         ),
         CtxEntry::Separator,
         citem_ext("br-tag-details", t("ctx.branch.show_tag_details"), "", false, false, Box::new(|_, _, _| {})),
-    ]
+    ];
+    if let Some(item) = comparison {
+        let section =
+            entries.iter().position(|entry| matches!(entry, CtxEntry::Item { id, .. } if id == "br-filter-log"));
+        if let Some(section) = section {
+            entries.insert(section + 1, item);
+        }
+    }
+    entries
+}
+
+pub(super) fn journal_comparison_entry(
+    app: &PathFinderApp,
+    name: String,
+    remote: bool,
+    enabled: bool,
+) -> Option<CtxEntry> {
+    (app.perspective == crate::foundation::Perspective::WorkingTree && app.settings.pane_visibility.journal).then(
+        || {
+            citem_ext(
+                "branch-journal-comparison",
+                app.t("journal.compare_in_journal").to_string(),
+                "",
+                enabled,
+                false,
+                Box::new(move |app, _, cx| app.show_journal_comparison(&name, remote, cx)),
+            )
+        },
+    )
 }
 
 #[path = "branch_links.rs"]

@@ -1,5 +1,66 @@
 use super::common::prelude::*;
 
+fn click_filter_control(cx: &mut VisualTestContext, selector: &'static str) {
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let center = cx.debug_bounds(selector).unwrap_or_else(|| panic!("missing {selector}")).center();
+    cx.simulate_mouse_move(center, None, Default::default());
+    cx.simulate_click(center, Default::default());
+    cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn test_saved_file_filter_menu_remembers_applies_and_forgets_regex(cx: &mut TestAppContext) {
+    let (repo_dir, repo) = create_temp_git_repo();
+    let settings_dir = TempDir::new().unwrap();
+    let settings_path = settings_dir.path().join("preferences.json");
+    fs::write(repo.root().join("src/main.rs"), "fn main() { let _ = 1; }\n").unwrap();
+    fs::write(repo.root().join("notes.txt"), "notes\n").unwrap();
+
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        crate::actions::bind_shortcuts(cx);
+    });
+    let (app, cx) = cx.add_window_view(|window, cx| {
+        let mut settings = AppSettings::default();
+        settings.updates.auto_check_on_startup = false;
+        PathFinderApp::new(settings, settings_path.clone(), Some(repo_dir.path().to_path_buf()), window, cx)
+    });
+    cx.run_until_parked();
+    app.update_in(cx, |app, window, cx| {
+        app.file_filter_input.update(cx, |input, cx| input.set_value(r"\.rs$", window, cx));
+    });
+    click_filter_control(cx, "flt-btn-regex");
+    click_filter_control(cx, "files-saved-filters");
+    click_filter_control(cx, "ctx-files-remember-filter");
+
+    let saved = AppSettings::load_from_path(&settings_path).saved_file_filters;
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].pattern, r"\.rs$");
+    assert!(saved[0].regex);
+
+    app.update_in(cx, |app, window, cx| {
+        app.file_filter_input.update(cx, |input, cx| input.set_value("notes", window, cx));
+    });
+    click_filter_control(cx, "flt-btn-regex");
+    click_filter_control(cx, "files-saved-filters");
+    click_filter_control(cx, "ctx-files-saved-filter-0");
+
+    app.read_with(cx, |app, cx| {
+        assert!(app.settings.file_filter_regex);
+        assert_eq!(app.file_filter_input.read(cx).value().as_str(), r"\.rs$");
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert!(cx.debug_bounds("file-row-0").is_some());
+    assert!(cx.debug_bounds("file-row-1").is_none());
+
+    click_filter_control(cx, "files-saved-filters");
+    click_filter_control(cx, "ctx-files-forget-filter");
+    assert!(AppSettings::load_from_path(&settings_path).saved_file_filters.is_empty());
+    app.read_with(cx, |app, cx| {
+        assert_eq!(app.file_filter_input.read(cx).value().as_str(), r"\.rs$");
+    });
+}
+
 #[gpui_kit::test]
 fn test_working_tree_workflow_staging_commit_perspectives_and_special_views(cx: &mut TestAppContext) {
     let (repo_dir, repo) = create_temp_git_repo();

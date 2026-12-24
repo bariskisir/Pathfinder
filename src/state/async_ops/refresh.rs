@@ -97,6 +97,11 @@ impl PathFinderApp {
                             }
                         }
                     }
+                    if app.active_tab().is_some_and(|tab| tab.session_id == session)
+                        && perspective == crate::foundation::Perspective::WorkingTree
+                    {
+                        app.reload_journal_comparison(cx);
+                    }
                     cx.notify();
                 }
             });

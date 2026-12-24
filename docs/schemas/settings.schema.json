@@ -432,6 +432,21 @@
       ],
       "type": "object"
     },
+    "SavedFileFilter": {
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "regex": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pattern",
+        "regex"
+      ],
+      "type": "object"
+    },
     "SyncOrder": {
       "description": "Execution order for the `Sync` toolbar/menu command.",
       "oneOf": [
@@ -1108,6 +1123,14 @@
       ],
       "items": {
         "$ref": "#/$defs/RepoGroup"
+      },
+      "type": "array"
+    },
+    "saved_file_filters": {
+      "default": [],
+      "description": "File name filters saved from the Files pane.",
+      "items": {
+        "$ref": "#/$defs/SavedFileFilter"
       },
       "type": "array"
     },

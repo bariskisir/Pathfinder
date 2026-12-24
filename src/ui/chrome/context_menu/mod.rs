@@ -18,6 +18,7 @@ mod remote_branch;
 mod repo_entries;
 #[path = "repositories/repo_extra.rs"]
 mod repo_extra;
+mod saved_file_filters;
 #[path = "files/section_and_commit_file.rs"]
 mod section_and_commit_file;
 mod stash_blame;

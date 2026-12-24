@@ -1,4 +1,4 @@
-use super::{CtxEntry, citem, truncate_str};
+use super::{CtxEntry, citem, citem_ext, truncate_str};
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 
 pub(super) fn build_stash_entries(app: &PathFinderApp, selector: String, message: String) -> Vec<CtxEntry> {
@@ -7,7 +7,20 @@ pub(super) fn build_stash_entries(app: &PathFinderApp, selector: String, message
 
     let (s_df, s_ap, s_po) = (selector.clone(), selector.clone(), selector.clone());
     let (s_br, s_ren, m_ren) = (selector.clone(), selector.clone(), message.clone());
-    let (s_dr, m_dr) = (selector.clone(), message);
+    let (s_dr, m_dr) = (selector.clone(), message.clone());
+    let (stash_hash, selected_commit) = app
+        .active_tab()
+        .map(|tab| {
+            let stash = tab.stashes.iter().find(|stash| stash.selector == selector);
+            let commit = match tab.selected_commit_hashes.as_slice() {
+                [hash] => Some(hash),
+                [] => tab.selected_commit_hash.as_ref(),
+                _ => None,
+            };
+            (stash.map(|stash| stash.hash.clone()), commit.cloned())
+        })
+        .unwrap_or_default();
+    let selected_comparison = selected_commit.zip(stash_hash.clone());
 
     vec![
         CtxEntry::Header(selector),
@@ -29,6 +42,39 @@ pub(super) fn build_stash_entries(app: &PathFinderApp, selector: String, message
             false,
             Box::new(move |a, w, cx| {
                 a.open_modal(ActiveModal::RenameStash { selector: s_ren.clone() }, &[&m_ren], w, cx);
+            }),
+        ),
+        CtxEntry::Separator,
+        citem_ext(
+            "st-compare-head",
+            t("ctx.stash.compare_head"),
+            "",
+            stash_hash.is_some(),
+            false,
+            Box::new(move |a, _, cx| {
+                if let Some(hash) = &stash_hash {
+                    a.run_compare_refs("HEAD".to_string(), hash.clone(), cx);
+                }
+            }),
+        ),
+        citem_ext(
+            "st-compare-selected",
+            t("ctx.stash.compare_selected"),
+            "",
+            selected_comparison.is_some(),
+            false,
+            Box::new(move |a, _, cx| {
+                if let Some((base, stash)) = &selected_comparison {
+                    a.run_compare_refs(base.clone(), stash.clone(), cx);
+                }
+            }),
+        ),
+        citem(
+            "st-copy-message",
+            t("ctx.commit.copy_message"),
+            false,
+            Box::new(move |_, _, cx| {
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(message.clone()));
             }),
         ),
         CtxEntry::Separator,

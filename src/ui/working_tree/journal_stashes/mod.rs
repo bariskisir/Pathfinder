@@ -1,3 +1,4 @@
+mod comparison;
 mod journal;
 mod stashes;
 
@@ -292,4 +293,8 @@ pub fn render_journal_stashes_pane(
         .bg(bg)
         .child(header_bar)
         .child(body)
+        .when_some(
+            (active_tab == RightLowerTab::Journal).then(|| comparison::render(app, cx)).flatten(),
+            ParentElement::child,
+        )
 }

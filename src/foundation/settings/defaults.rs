@@ -65,6 +65,7 @@ impl Default for AppSettings {
             toolbar_buttons: ToolbarButtonsVisibility::default(),
             double_click_stages: false,
             file_filter_regex: false,
+            saved_file_filters: Vec::new(),
             log_filter_regex: false,
             editor_behavior: EditorBehaviorSettings::default(),
             diff_tools: DiffToolRule::default_diff_tools(),

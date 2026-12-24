@@ -33,75 +33,78 @@ impl RepoTabState {
         log_query.first_parent = first_parent;
         log_query.skip = log_page_offset;
 
-        let ((status, dir_tree, full_loaded), branches, tags, remotes, stashes, journal, log_page, diff_update) =
-            std::thread::scope(|s| {
-                let h_status = s.spawn(|| {
-                    match repo.status_with_filters(
-                        include_unchanged,
-                        include_ignored,
-                        include_assume_unchanged,
-                        include_skipped,
-                    ) {
-                        Ok(st) => {
-                            let (tree, full) = if load_full_dir_tree {
-                                (repo.directory_tree(&st).ok(), true)
-                            } else {
-                                (Some(repo.directory_tree_fast(&st)), false)
-                            };
-                            (Some(st), tree, full)
-                        }
-                        Err(_) => (None, None, false),
+        let (
+            (status, dir_tree, full_loaded),
+            branches,
+            (tags, tag_groups),
+            remotes,
+            stashes,
+            journal,
+            log_page,
+            diff_update,
+        ) = std::thread::scope(|s| {
+            let h_status = s.spawn(|| {
+                match repo.status_with_filters(
+                    include_unchanged,
+                    include_ignored,
+                    include_assume_unchanged,
+                    include_skipped,
+                ) {
+                    Ok(st) => {
+                        let (tree, full) = if load_full_dir_tree {
+                            (repo.directory_tree(&st).ok(), true)
+                        } else {
+                            (Some(repo.directory_tree_fast(&st)), false)
+                        };
+                        (Some(st), tree, full)
                     }
-                });
-                let h_br = s.spawn(|| repo.list_branches().unwrap_or_default());
-                let h_tag = s.spawn(|| repo.list_tags().unwrap_or_default());
-                let h_rem = s.spawn(|| repo.list_remotes().unwrap_or_default());
-                let h_st = s.spawn(|| repo.list_stashes().unwrap_or_default());
-                let h_j = s.spawn(|| {
-                    if is_wt_like {
-                        Some(repo.journal_page(0, journal_count).unwrap_or_else(|_| (Vec::new(), false)))
-                    } else {
-                        None
-                    }
-                });
-                let h_log = s.spawn(|| {
-                    if !needs_log {
-                        return None;
-                    }
-                    if perspective == Perspective::Agents && log_query.extra_refs.is_empty() {
-                        return Some((0, vec![], vec![], false));
-                    }
-                    let (commits, has_more) =
-                        repo.log_page(&log_query, LOG_PAGE_SIZE).unwrap_or_else(|_| (Vec::new(), false));
-                    let graph = compute_commit_graph(commits.clone());
-                    Some((log_page_offset, commits, graph, has_more))
-                });
-                let h_diff = s.spawn(|| {
-                    if !needs_diff {
-                        return None;
-                    }
-                    let eol = selected_file.as_deref().and_then(|f| repo.detect_file_eol(f));
-                    let (scope, diffs) = compute_file_diff(
-                        &repo,
-                        selected_file.as_deref(),
-                        current_scope,
-                        &diff_opts,
-                        allow_fallback,
-                    );
-                    Some((scope, diffs, eol))
-                });
-
-                (
-                    h_status.join().unwrap_or((None, None, false)),
-                    h_br.join().unwrap_or_default(),
-                    h_tag.join().unwrap_or_default(),
-                    h_rem.join().unwrap_or_default(),
-                    h_st.join().unwrap_or_default(),
-                    h_j.join().ok().flatten(),
-                    h_log.join().ok().flatten(),
-                    h_diff.join().ok().flatten(),
-                )
+                    Err(_) => (None, None, false),
+                }
             });
+            let h_br = s.spawn(|| repo.list_branches().unwrap_or_default());
+            let h_tag = s.spawn(|| super::tag_groups::load_tags(&repo));
+            let h_rem = s.spawn(|| repo.list_remotes().unwrap_or_default());
+            let h_st = s.spawn(|| repo.list_stashes().unwrap_or_default());
+            let h_j = s.spawn(|| {
+                if is_wt_like {
+                    Some(repo.journal_page(0, journal_count).unwrap_or_else(|_| (Vec::new(), false)))
+                } else {
+                    None
+                }
+            });
+            let h_log = s.spawn(|| {
+                if !needs_log {
+                    return None;
+                }
+                if perspective == Perspective::Agents && log_query.extra_refs.is_empty() {
+                    return Some((0, vec![], vec![], false));
+                }
+                let (commits, has_more) =
+                    repo.log_page(&log_query, LOG_PAGE_SIZE).unwrap_or_else(|_| (Vec::new(), false));
+                let graph = compute_commit_graph(commits.clone());
+                Some((log_page_offset, commits, graph, has_more))
+            });
+            let h_diff = s.spawn(|| {
+                if !needs_diff {
+                    return None;
+                }
+                let eol = selected_file.as_deref().and_then(|f| repo.detect_file_eol(f));
+                let (scope, diffs) =
+                    compute_file_diff(&repo, selected_file.as_deref(), current_scope, &diff_opts, allow_fallback);
+                Some((scope, diffs, eol))
+            });
+
+            (
+                h_status.join().unwrap_or((None, None, false)),
+                h_br.join().unwrap_or_default(),
+                h_tag.join().unwrap_or_default(),
+                h_rem.join().unwrap_or_default(),
+                h_st.join().unwrap_or_default(),
+                h_j.join().ok().flatten(),
+                h_log.join().ok().flatten(),
+                h_diff.join().ok().flatten(),
+            )
+        });
 
         FullRefreshSnapshot {
             status,
@@ -109,6 +112,7 @@ impl RepoTabState {
             dir_tree_full_loaded: full_loaded,
             branches,
             tags,
+            tag_groups,
             remotes,
             stashes,
             journal,
@@ -130,6 +134,7 @@ impl RepoTabState {
         }
         self.branches = Rc::new(snap.branches);
         self.tags = Rc::new(snap.tags);
+        self.tag_groups = snap.tag_groups;
         self.branches_revision = self.branches_revision.wrapping_add(1);
         self.filtered_branches_cache = None;
         self.remotes = snap.remotes;

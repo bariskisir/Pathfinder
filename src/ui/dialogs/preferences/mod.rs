@@ -26,10 +26,12 @@ mod low_level_props;
 mod main_window;
 #[path = "appearance/main_window_filters.rs"]
 mod main_window_filters;
+mod search;
 mod shortcuts;
 #[path = "advanced/telemetry.rs"]
 mod telemetry;
 mod tree;
+mod tree_nodes;
 #[path = "advanced/updates.rs"]
 mod updates;
 

@@ -46,6 +46,90 @@ fn click_sel(vcx: &mut VisualTestContext, sel: &'static str) {
 }
 
 #[gpui_kit::test]
+fn test_journal_comparison_keeps_current_history_and_working_tree(cx: &mut TestAppContext) {
+    let (repo_dir, repo) = create_temp_git_repo();
+    let head = repo.journal(1).unwrap()[0].commit.hash.clone();
+    repo.create_branch("comparison", None, true).unwrap();
+    let comparison = repo
+        .commit(&CommitOptions { message: "comparison commit".into(), allow_empty: true, ..Default::default() })
+        .unwrap();
+    repo.checkout(&head).unwrap();
+    fs::create_dir_all(repo.root().join("refs/heads")).unwrap();
+    fs::write(repo.root().join("refs/heads/comparison"), "same name as the comparison ref\n").unwrap();
+    let path = repo.root().join("local.txt");
+    fs::write(&path, "staged\n").unwrap();
+    repo.stage_files(&["local.txt".into()]).unwrap();
+    fs::write(&path, "working\n").unwrap();
+
+    let (app, vcx, _settings_dir) = init_test_app(cx, &repo_dir);
+    app.update(vcx, |app, cx| app.set_perspective(crate::foundation::Perspective::WorkingTree, cx));
+    vcx.run_until_parked();
+    let index = fs::read(repo.root().join(".git/index")).unwrap();
+    app.update(vcx, |app, cx| {
+        app.open_context_menu(
+            ContextMenuTarget::LocalBranch { name: "comparison".into(), is_current: false },
+            point(px(24.0), px(12.0)),
+            cx,
+        );
+    });
+    click_sel(vcx, "ctx-branch-journal-comparison");
+    assert!(vcx.debug_bounds("jrn-0").is_some());
+    assert!(vcx.debug_bounds("journal-comparison-0").is_some());
+    app.read_with(vcx, |app, _| {
+        let tab = app.active_tab().unwrap();
+        assert_eq!(tab.journal[0].commit.hash, head);
+        assert_eq!(tab.journal_comparison.as_ref().unwrap().commits[0].hash, comparison);
+    });
+
+    click_sel(vcx, "journal-close-comparison");
+    assert!(vcx.debug_bounds("journal-comparison").is_none());
+    assert!(vcx.debug_bounds("jrn-0").is_some());
+    assert_eq!(repo.journal(1).unwrap()[0].commit.hash, head);
+    assert_eq!(fs::read(repo.root().join(".git/index")).unwrap(), index);
+    assert_eq!(fs::read_to_string(path).unwrap(), "working\n");
+}
+
+#[gpui_kit::test]
+fn test_tag_group_patterns_organize_sidebar_without_renaming_tags(cx: &mut TestAppContext) {
+    let (repo_dir, repo) = create_temp_git_repo();
+    for tag in ["build-101", "build-102", "v1.0"] {
+        repo.create_tag(tag, None, None).unwrap();
+    }
+    repo.create_branch("build-101", None, false).unwrap();
+    repo.config_set_local("core.warnAmbiguousRefs", "true").unwrap();
+    repo.config_set_local(
+        "pathfinder.tagGrouping.groupPatterns",
+        r"builds:refs/tags/build-(?<name>[0-9]{2\,4}),fallback:refs/tags/build-.*",
+    )
+    .unwrap();
+    let (app, vcx, _settings_dir) = init_test_app(cx, &repo_dir);
+    click_sel(vcx, "br-sec-tags");
+    assert!(vcx.debug_bounds("br-folder-tag-pattern-0-builds").is_some());
+    assert!(vcx.debug_bounds("br-folder-tag-pattern-1-fallback").is_none());
+    click_sel(vcx, "br-folder-tag-pattern-0-builds");
+
+    app.update(vcx, |app, _| {
+        let catalog = app.catalog.clone();
+        let (rows, _, counts) = app.active_tab_mut().unwrap().get_filtered_branches("", false, &catalog);
+        assert_eq!(counts.2, 3);
+        assert!(rows.iter().any(|row| matches!(
+            row,
+            crate::state::BranchListRow::Tag { name, display_name, depth: 1 }
+                if name == "tags/build-101" && display_name == "101"
+        )));
+        assert!(rows.iter().any(|row| matches!(
+            row,
+            crate::state::BranchListRow::Tag { name, display_name, depth: 0 }
+                if name == "v1.0" && display_name == "v1.0"
+        )));
+    });
+    click_sel(vcx, "tag-0");
+    app.read_with(vcx, |app, _| {
+        assert_eq!(app.active_tab().unwrap().selected_tag.as_deref(), Some("tags/build-101"));
+    });
+}
+
+#[gpui_kit::test]
 fn test_branch_and_remote_context_menu_layouts(cx: &mut TestAppContext) {
     let (repo_dir, repo) = create_temp_git_repo();
     Command::new("git")

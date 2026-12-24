@@ -1,6 +1,6 @@
 use super::{
     CtxEntry, commit_entries, dir_entries, file_entries, local_branch, remote_branch, repo_entries, repo_extra,
-    section_and_commit_file, stash_blame, tag_entries,
+    saved_file_filters, section_and_commit_file, stash_blame, tag_entries,
 };
 use crate::state::{ContextMenuTarget, PathFinderApp};
 
@@ -29,6 +29,7 @@ pub(in crate::ui::chrome) fn build_context_entries(
         ContextMenuTarget::File { path, is_staged, is_unstaged, is_untracked, is_conflict } => {
             file_entries::build_file_entries(app, path, is_staged, is_unstaged, is_untracked, is_conflict)
         }
+        ContextMenuTarget::SavedFileFilters { current } => saved_file_filters::build_entries(app, current),
         ContextMenuTarget::CommitFile { commit_hash, path, file_idx } => {
             section_and_commit_file::build_commit_file_entries(app, commit_hash, path, file_idx)
         }

@@ -1,5 +1,6 @@
+use crate::foundation::settings::SavedFileFilter;
 use crate::foundation::{Catalog, FileFilterSettings, PathFinderPalette};
-use crate::state::{ColumnResizeTarget, FileSortColumn, PathFinderApp};
+use crate::state::{ColumnResizeTarget, ContextMenuTarget, FileSortColumn, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{AppCtxFn, col_resize_handle};
 use gpui_kit::assets::IconName;
@@ -7,8 +8,8 @@ use gpui_kit::component::input::Input;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
-    prelude::FluentBuilder as _, px, rems,
+    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, div, prelude::FluentBuilder as _, px, rems,
 };
 
 fn icon_filter_btn(
@@ -79,6 +80,31 @@ pub(super) fn render_header_controls(
             el.child(div().text_size(rems(0.6875)).text_color(muted).whitespace_nowrap().pr(px(4.0)).child(txt))
         })
         .child(div().w(px(138.0)).child(Input::new(&app.file_filter_input).xsmall()))
+        .child(
+            div()
+                .id("files-saved-filters")
+                .debug_selector(|| "files-saved-filters".to_string())
+                .w(px(21.0))
+                .h(px(22.0))
+                .rounded(px(3.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .cursor_pointer()
+                .hover(move |s| s.bg(hover))
+                .tooltip({
+                    let label = t("files.saved_filters");
+                    move |window, cx| Tooltip::new(label.clone()).build(window, cx)
+                })
+                .on_click(cx.listener(|app, event: &ClickEvent, _, cx| {
+                    let current = SavedFileFilter {
+                        pattern: app.file_filter_input.read(cx).value().to_string(),
+                        regex: app.settings.file_filter_regex,
+                    };
+                    app.open_context_menu(ContextMenuTarget::SavedFileFilters { current }, event.position(), cx);
+                }))
+                .child(Icon::new(IconName::ChevronDown).size(px(12.0)).text_color(muted)),
+        )
         .child(
             div()
                 .id("flt-btn-regex")

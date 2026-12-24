@@ -1,4 +1,4 @@
-use super::local_branch::{build_branch_web_link, ctx_mod_key};
+use super::local_branch::{build_branch_web_link, ctx_mod_key, journal_comparison_entry};
 use super::{CtxEntry, citem_ext};
 use crate::git::ResetMode;
 use crate::state::{ActiveModal, LogRefScope, PathFinderApp, ToastKind};
@@ -10,9 +10,10 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
 
     let (r_co, r_mg, r_rb, r_pto) = (name.clone(), name.clone(), name.clone(), name.clone());
     let (r_log, r_rst, r_rsta, r_del) = (name.clone(), name.clone(), name.clone(), name.clone());
+    let comparison = journal_comparison_entry(app, name.clone(), true, true);
     let (r_lnk, r_cpy) = (name.clone(), name);
 
-    vec![
+    let mut entries = vec![
         citem_ext(
             "rbr-co",
             t("ctx.common.checkout"),
@@ -143,5 +144,13 @@ pub(super) fn build_remote_branch_entries(app: &PathFinderApp, name: String) -> 
         ),
         CtxEntry::Separator,
         citem_ext("rbr-tag-details", t("ctx.branch.show_tag_details"), "", false, false, Box::new(|_, _, _| {})),
-    ]
+    ];
+    if let Some(item) = comparison {
+        let section =
+            entries.iter().position(|entry| matches!(entry, CtxEntry::Item { id, .. } if id == "rbr-filter-log"));
+        if let Some(section) = section {
+            entries.insert(section + 1, item);
+        }
+    }
+    entries
 }

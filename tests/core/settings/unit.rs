@@ -1,3 +1,4 @@
+use crate::foundation::settings::SavedFileFilter;
 use crate::foundation::{
     AppSettings, DiffViewMode, LOW_LEVEL_PROPERTIES, SETTINGS_SCHEMA_VERSION, ThemePreference, WindowBoundsState,
 };
@@ -41,6 +42,7 @@ fn save_and_load_roundtrip_preserves_entire_settings_object() {
     settings.toggle_favorite(Path::new("/repos/pathfinder"));
     settings.assign_repo_group(Path::new("/repos/pathfinder"), "Work");
     settings.record_commit_message("feat: initial release");
+    settings.saved_file_filters.push(SavedFileFilter { pattern: String::from(r"\.rs$"), regex: true });
 
     settings.save_to_path(&file).unwrap();
     let (loaded, unknown_keys) = AppSettings::load_from_path_with_warnings(&file);
@@ -63,6 +65,7 @@ fn legacy_settings_json_defaults_new_fields_and_reports_unknown_keys() {
     assert!(loaded.diff_compact);
     assert!(loaded.diff_word_wrap);
     assert!(!loaded.telemetry_enabled);
+    assert!(loaded.saved_file_filters.is_empty());
 
     fs::write(&file, r#"{"language": "de"}"#).unwrap();
     let loaded_split = AppSettings::load_from_path(&file);

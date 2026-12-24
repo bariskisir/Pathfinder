@@ -37,6 +37,12 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SavedFileFilter {
+    pub pattern: String,
+    pub regex: bool,
+}
+
 pub const SETTINGS_SCHEMA_VERSION: u32 = 1;
 
 fn default_schema_version() -> u32 {
@@ -169,6 +175,8 @@ pub struct AppSettings {
     pub double_click_stages: bool,
     #[serde(default)]
     pub file_filter_regex: bool,
+    #[schemars(description = "File name filters saved from the Files pane.")]
+    pub saved_file_filters: Vec<SavedFileFilter>,
     #[serde(default)]
     pub log_filter_regex: bool,
     #[serde(default)]

@@ -59,6 +59,7 @@ fn test_large_repo_performance_2000_files_1000_branches_5000_commits(cx: &mut Te
         for i in 0..200usize {
             tags.push(TagInfo {
                 name: format!("v1.{i}.0"),
+                full_ref: format!("refs/tags/v1.{i}.0"),
                 target_hash: format!("{i:040x}"),
                 is_annotated: i % 2 == 0,
                 message: format!("release {i}"),
