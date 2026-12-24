@@ -43,7 +43,7 @@ impl PathFinderApp {
                 .background_executor()
                 .spawn(async move {
                     let (mut effective_scope, mut diffs) =
-                        compute_file_diff(&repo, Some(&rp), scope.clone(), &opts);
+                        compute_file_diff(&repo, Some(&rp), scope.clone(), &opts, true);
                     if diffs.is_empty() && scope == DiffScope::IndexVsHead {
                         let wt = repo.diff(&DiffScope::WorkingTreeVsIndex, Some(&rp), &opts).unwrap_or_default();
                         if !wt.is_empty() {

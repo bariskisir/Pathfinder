@@ -96,6 +96,7 @@ impl RepoTabState {
             files_scroll_handle: VirtualListScrollHandle::new(),
             filtered_files_cache: None,
             diff_scope: DiffScope::WorkingTreeVsIndex,
+            diff_scope_explicit: false,
             current_diffs: Rc::new(Vec::new()),
             current_file_eol: None,
             diff_scroll_handle: VirtualListScrollHandle::new(),

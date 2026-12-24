@@ -143,12 +143,13 @@ pub fn compute_file_diff(
     file: Option<&str>,
     requested_scope: DiffScope,
     diff_opts: &DiffOptions,
+    allow_fallback: bool,
 ) -> (DiffScope, Vec<FileDiff>) {
     let Some(first) = file else {
         return (requested_scope, Vec::new());
     };
     let diffs = repo.diff(&requested_scope, Some(first), diff_opts).unwrap_or_default();
-    if diffs.is_empty() {
+    if allow_fallback && diffs.is_empty() {
         let fallback = match requested_scope {
             DiffScope::WorkingTreeVsIndex => Some(DiffScope::IndexVsHead),
             DiffScope::IndexVsHead => Some(DiffScope::WorkingTreeVsIndex),

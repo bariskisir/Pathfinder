@@ -2,7 +2,7 @@
 name = "pathfinder"
 autotests = false
 description = "Open-source cross-platform Git desktop client built with Rust and GPUI"
-version = "0.12.0"
+version = "0.12.1"
 edition = "2024"
 license = "MIT"
 authors = ["Barış Kısır <bariskisir@gmail.com>"]

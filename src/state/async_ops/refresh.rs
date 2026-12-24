@@ -29,6 +29,8 @@ impl PathFinderApp {
         let journal_limit = tab.journal.len().min(300);
         let selected_file = tab.selected_files.first().cloned();
         let current_scope = tab.diff_scope.clone();
+        let allow_fallback = !tab.diff_scope_explicit;
+        let diff_generation = self.diff_gen;
 
         self.refresh_gen = self.refresh_gen.wrapping_add(1);
         self.journal_load_gen = self.journal_load_gen.wrapping_add(1);
@@ -64,6 +66,7 @@ impl PathFinderApp {
                             journal_limit,
                             selected_file,
                             current_scope,
+                            allow_fallback,
                         ),
                         worktrees,
                     )
@@ -74,6 +77,9 @@ impl PathFinderApp {
                 if my_gen == app.refresh_gen {
                     app.refresh_in_flight = false;
                     let current_log = log_generation == app.log_page_gen && perspective == app.perspective;
+                    if diff_generation != app.diff_gen {
+                        snap.diff_update = None;
+                    }
                     if !current_log {
                         snap.log_page = None;
                     }

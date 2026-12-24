@@ -54,7 +54,9 @@ impl PathFinderApp {
             let lo = anchor_idx.min(next_idx);
             let hi = anchor_idx.max(next_idx);
             tab.selected_files = files[lo..=hi].iter().map(|f| f.path.clone()).collect();
-            tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            if !tab.diff_scope_explicit {
+                tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            }
             tab.files_scroll_handle.scroll_to_item(next_idx, ScrollStrategy::Nearest);
             (root, files[anchor_idx].path.clone(), files[next_idx].path.clone())
         };
@@ -94,6 +96,7 @@ impl PathFinderApp {
 
     pub fn set_diff_scope(&mut self, scope: DiffScope, cx: &mut Context<Self>) {
         if let Some(tab) = self.active_tab_mut() {
+            tab.diff_scope_explicit = true;
             tab.diff_scope = scope;
         }
         self.reload_active_diff_async(cx);

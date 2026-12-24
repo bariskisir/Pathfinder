@@ -105,7 +105,7 @@ impl PathFinderApp {
             let res = cx
                 .background_executor()
                 .spawn(async move {
-                    let (effective_scope, diffs) = compute_file_diff(&repo, Some(&rp), initial_scope, &opts);
+                    let (effective_scope, diffs) = compute_file_diff(&repo, Some(&rp), initial_scope, &opts, true);
                     let is_binary = diffs.first().is_some_and(|d| d.is_binary);
                     let overview_ruler = compute_diff_overview_ruler(diffs.first());
                     let (head, index, worktree) = if is_binary {

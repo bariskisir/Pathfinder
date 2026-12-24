@@ -24,6 +24,7 @@ impl RepoTabState {
         journal_limit: usize,
         selected_file: Option<String>,
         current_scope: DiffScope,
+        allow_fallback: bool,
     ) -> FullRefreshSnapshot {
         let is_wt_like = matches!(perspective, Perspective::WorkingTree | Perspective::Review);
         let needs_log = !is_wt_like;
@@ -80,8 +81,13 @@ impl RepoTabState {
                         return None;
                     }
                     let eol = selected_file.as_deref().and_then(|f| repo.detect_file_eol(f));
-                    let (scope, diffs) =
-                        compute_file_diff(&repo, selected_file.as_deref(), current_scope.clone(), &diff_opts);
+                    let (scope, diffs) = compute_file_diff(
+                        &repo,
+                        selected_file.as_deref(),
+                        current_scope,
+                        &diff_opts,
+                        allow_fallback,
+                    );
                     Some((scope, diffs, eol))
                 });
 

@@ -91,6 +91,7 @@ pub struct RepoTabState {
     pub files_scroll_handle: VirtualListScrollHandle,
     filtered_files_cache: Option<FilteredFilesCache>,
     pub diff_scope: DiffScope,
+    pub diff_scope_explicit: bool,
     pub current_diffs: Rc<Vec<FileDiff>>,
     pub current_file_eol: Option<&'static str>,
     pub diff_scroll_handle: VirtualListScrollHandle,

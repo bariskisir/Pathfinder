@@ -6,41 +6,37 @@ use std::rc::Rc;
 impl PathFinderApp {
     pub fn reload_active_diff_async(&mut self, cx: &mut Context<Self>) {
         let diff_opts = self.diff_options();
-        let auto_scope = self.settings.diff_scope_automatic;
+        self.diff_gen = self.diff_gen.wrapping_add(1);
+        let my_gen = self.diff_gen;
         let Some(tab) = self.active_tab_mut() else {
             return;
         };
         tab.selected_diff_lines.clear();
         let Some(first_file) = tab.selected_files.first().cloned() else {
             tab.current_diffs = Rc::new(Vec::new());
+            tab.current_file_eol = None;
             cx.notify();
             return;
         };
         let repo = tab.repo.clone();
-        let canonical_root = repo.root().to_path_buf();
+        let session = tab.session_id;
         let requested_scope = tab.diff_scope.clone();
-
-        self.diff_gen = self.diff_gen.wrapping_add(1);
-        let my_gen = self.diff_gen;
+        let allow_fallback = !tab.diff_scope_explicit;
 
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let (resolved_scope, diffs, eol) = cx
                 .background_executor()
                 .spawn(async move {
                     let eol = repo.detect_file_eol(&first_file);
-                    let (scope, diffs) = if auto_scope {
-                        compute_file_diff(&repo, Some(&first_file), requested_scope, &diff_opts)
-                    } else {
-                        let d = repo.diff(&requested_scope, Some(&first_file), &diff_opts).unwrap_or_default();
-                        (requested_scope, d)
-                    };
+                    let (scope, diffs) =
+                        compute_file_diff(&repo, Some(&first_file), requested_scope, &diff_opts, allow_fallback);
                     (scope, diffs, eol)
                 })
                 .await;
 
             let _ = this.update(cx, |app, cx| {
                 if my_gen == app.diff_gen
-                    && let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == canonical_root.as_path())
+                    && let Some(tab) = app.tabs.iter_mut().find(|t| t.session_id == session)
                 {
                     tab.diff_scope = resolved_scope;
                     tab.current_diffs = Rc::new(diffs);

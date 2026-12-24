@@ -27,10 +27,12 @@ impl PathFinderApp {
     pub fn toggle_diff_scope_automatic(&mut self, cx: &mut Context<Self>) {
         self.settings.diff_scope_automatic = !self.settings.diff_scope_automatic;
         self.persist_settings();
-        if self.settings.diff_scope_automatic
-            && let Some(tab) = self.active_tab_mut()
-        {
-            tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+        let automatic = self.settings.diff_scope_automatic;
+        if let Some(tab) = self.active_tab_mut() {
+            tab.diff_scope_explicit = !automatic;
+            if automatic {
+                tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+            }
         }
         self.reload_active_diff_async(cx);
         cx.notify();
