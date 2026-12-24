@@ -9,8 +9,6 @@ use crate::git::error::GitError;
 use crate::git::error::GitResult;
 use parking_lot::Condvar;
 use parking_lot::Mutex;
-use std::io::Read;
-use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -146,76 +144,13 @@ impl SystemGitRunner {
             cmd.creation_flags(CREATE_NO_WINDOW);
         }
 
-        let mut child = cmd.spawn()?;
-        let stdout_pipe = child.stdout.take();
-        let stderr_pipe = child.stderr.take();
-        let stdin_pipe = child.stdin.take();
-        let timeout = self.command_timeout;
-
-        let (status, stdout_bytes, stderr_bytes, timed_out) = std::thread::scope(|s| {
-            let stdin_handle = spec.stdin.as_deref().map(|bytes| {
-                s.spawn(move || {
-                    if let Some(mut pipe) = stdin_pipe {
-                        let _ = pipe.write_all(bytes);
-                    }
-                })
-            });
-            let stdout_handle = s.spawn(move || {
-                let mut buf = Vec::new();
-                if let Some(mut pipe) = stdout_pipe {
-                    let _ = pipe.read_to_end(&mut buf);
-                }
-                buf
-            });
-            let stderr_handle = s.spawn(move || {
-                let mut buf = Vec::new();
-                if let Some(mut pipe) = stderr_pipe {
-                    let _ = pipe.read_to_end(&mut buf);
-                }
-                buf
-            });
-
-            let mut exited = None;
-            let mut timed_out = false;
-            loop {
-                match child.try_wait() {
-                    Ok(Some(st)) => {
-                        exited = Some(st);
-                        break;
-                    }
-                    Ok(None) => {
-                        if start.elapsed() >= timeout {
-                            let _ = child.kill();
-                            let _ = child.wait();
-                            timed_out = true;
-                            break;
-                        }
-                        std::thread::sleep(Duration::from_millis(5));
-                    }
-                    Err(err) => return Err(GitError::Io(err)),
-                }
-            }
-
-            if let Some(h) = stdin_handle {
-                let _ = h.join();
-            }
-            let out_bytes = stdout_handle.join().unwrap_or_default();
-            let err_bytes = stderr_handle.join().unwrap_or_default();
-            Ok((exited, out_bytes, err_bytes, timed_out))
-        })?;
-
+        let output =
+            super::process::run_bounded(&mut cmd, spec.stdin.as_deref(), self.command_timeout, &cmd_display)?;
         let duration_ms = start.elapsed().as_millis() as u64;
-        if timed_out {
-            tracing::warn!(
-                cmd = %cmd_display,
-                timeout_secs = timeout.as_secs(),
-                "git command timed out"
-            );
-            return Err(GitError::TimedOut { command: cmd_display, timeout_secs: timeout.as_secs() });
-        }
-
-        let success = status.is_some_and(|s| s.success());
-        let exit_code = status.and_then(|s| s.code());
+        let success = output.status.success();
+        let exit_code = output.status.code();
+        let stdout_bytes = output.stdout;
+        let stderr_bytes = output.stderr;
 
         if spec.record_output {
             let safe_stdout = redact_text_secrets(&String::from_utf8_lossy(&stdout_bytes));
@@ -254,7 +189,24 @@ impl SystemGitRunner {
                 (false, true) => stderr.clone(),
                 (false, false) => format!("{stderr}\n{stdout}"),
             };
-            if combined.contains("CONFLICT") || combined.contains("Merge conflict") {
+            if spec.args.iter().any(|arg| {
+                matches!(
+                    arg.as_str(),
+                    "merge"
+                        | "rebase"
+                        | "pull"
+                        | "stash"
+                        | "apply"
+                        | "am"
+                        | "cherry-pick"
+                        | "revert"
+                        | "checkout"
+                        | "switch"
+                )
+            }) && self
+                .run_raw(&GitCommandSpec::new(&spec.cwd, ["ls-files", "-u", "-z"]).silent())
+                .is_ok_and(|index| index.success && !index.stdout.is_empty())
+            {
                 return Err(GitError::ConflictDetected(combined));
             }
             Err(GitError::CommandFailed {

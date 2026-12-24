@@ -9,6 +9,7 @@ mod repositories;
 mod review;
 
 pub use branches::render_branches_pane;
+pub(crate) use branches::render_history_checkbox;
 pub(crate) use changes::syntax_token_color;
 pub use changes::{render_changes_pane, render_diff_body, render_diff_body_with_nav};
 pub use commit::render_commit_pane;

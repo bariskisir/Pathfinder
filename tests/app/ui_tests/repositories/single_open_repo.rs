@@ -29,7 +29,7 @@ fn test_single_open_repo_on_startup_and_switch(cx: &mut TestAppContext) {
         settings.register_repo(root_b.clone());
         settings.register_repo(root_c.clone());
         settings.open_tabs = vec![root_a.clone(), root_b.clone(), root_c.clone()];
-        PathFinderApp::new(settings, settings_path.clone(), None, window, cx)
+        PathFinderApp::new(settings, settings_path.clone(), Some("dev".into()), window, cx)
     });
 
     vcx.run_until_parked();
@@ -46,6 +46,9 @@ fn test_single_open_repo_on_startup_and_switch(cx: &mut TestAppContext) {
     });
 
     app.update(vcx, |a, cx| {
+        a.select_repo_bookmark(root_a.clone(), cx);
+        assert_eq!(AppSettings::load_from_path(&settings_path).open_tabs, vec![root_a.clone()]);
+        assert_eq!(a.active_tab().unwrap().repo.root(), root_c.as_path());
         a.open_repo_bookmark(&root_a, cx);
     });
     vcx.run_until_parked();

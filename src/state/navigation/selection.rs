@@ -104,7 +104,7 @@ impl PathFinderApp {
         let wt_files_visible = match self.perspective {
             Perspective::WorkingTree | Perspective::Review => true,
             Perspective::Workflow => self.active_tab().is_some_and(|t| t.workflow_show_working_tree),
-            Perspective::LogGraph => false,
+            Perspective::LogGraph | Perspective::Agents => false,
         };
         if !wt_files_visible || !matches!(self.focused_pane, FocusedPane::Files | FocusedPane::Changes) {
             return;

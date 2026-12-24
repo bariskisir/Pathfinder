@@ -20,10 +20,12 @@ impl PathFinderApp {
             self.notify_toast(ToastKind::Warning, msg, cx);
             return;
         };
-        let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
+        let Some(tab) = self.active_tab_mut() else {
             return;
         };
-        let root = repo.root().to_path_buf();
+        let repo = tab.repo.clone();
+        tab.editor_request = tab.editor_request.wrapping_add(1);
+        let request = (tab.session_id, tab.editor_request);
         let wh = window.window_handle();
         let rp = rel_path.clone();
         let busy = self.tf("busy.opening_index_editor", &[("path", &rel_path)]);
@@ -36,6 +38,9 @@ impl PathFinderApp {
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
                     app.end_job(cx);
+                    if app.active_tab().is_none_or(|tab| (tab.session_id, tab.editor_request) != request) {
+                        return;
+                    }
                     match contents {
                         Ok((head, index, worktree)) => {
                             let editor_text = index.clone().or_else(|| worktree.clone()).unwrap_or_default();
@@ -57,7 +62,7 @@ impl PathFinderApp {
                             });
                             app.syncing_ie_editor = false;
 
-                            if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == root) {
+                            if let Some(tab) = app.active_tab_mut() {
                                 tab.special_view = ActiveSpecialView::IndexEditor {
                                     path: rel_path,
                                     head,

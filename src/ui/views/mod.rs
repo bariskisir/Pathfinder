@@ -16,7 +16,6 @@ mod investigate;
 pub(crate) mod log_graph;
 pub mod overview_ruler;
 mod reflog;
-mod review_board;
 pub(crate) mod split_diff;
 #[path = "code/styled_code.rs"]
 mod styled_code;
@@ -162,32 +161,6 @@ pub fn render_special_view(
         ),
         ActiveSpecialView::Investigate { query, entries, selected_idx, error } => Some(
             investigate::render_investigate_view(app, query, entries, selected_idx, error, cx).into_any_element(),
-        ),
-        ActiveSpecialView::ReviewBoard {
-            target,
-            state_filter,
-            pull_requests,
-            selected_number,
-            detail,
-            loading,
-            error,
-            creating_pr,
-        } => Some(
-            review_board::render_review_board_view(
-                app,
-                review_board::ReviewBoardViewArgs {
-                    target,
-                    state_filter,
-                    pull_requests,
-                    selected_number,
-                    detail: detail.map(|d| *d),
-                    loading,
-                    error,
-                    creating_pr,
-                },
-                cx,
-            )
-            .into_any_element(),
         ),
     }
 }

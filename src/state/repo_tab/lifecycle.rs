@@ -30,7 +30,7 @@ impl RepoTabState {
                 self.reflog_entries = Rc::new(Vec::new());
                 self.rebuild_virtual_sizes();
             }
-            Perspective::LogGraph => {
+            Perspective::LogGraph | Perspective::Agents => {
                 self.current_diffs = Rc::new(Vec::new());
                 self.current_file_eol = None;
                 self.previewing_stash = None;

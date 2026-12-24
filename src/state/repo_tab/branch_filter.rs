@@ -3,6 +3,7 @@ use super::*;
 impl RepoTabState {
     pub fn toggle_branch_section(&mut self, kind: &BranchSectionKind) {
         match kind {
+            BranchSectionKind::Worktrees => self.worktrees_expanded = !self.worktrees_expanded,
             BranchSectionKind::Local => {
                 self.branches_local_expanded = !self.branches_local_expanded;
             }
@@ -61,7 +62,13 @@ impl RepoTabState {
         }
         let mut remote_total = 0usize;
 
+        let linked = crate::state::linked_worktrees(&self.worktrees)
+            .filter_map(|tree| tree.branch.as_deref())
+            .collect::<std::collections::HashSet<_>>();
         for b in self.branches.iter() {
+            if !b.is_remote && linked.contains(b.name.as_str()) {
+                continue;
+            }
             if !filter_lower.is_empty() && !b.name.to_lowercase().contains(filter_lower) {
                 continue;
             }
@@ -140,6 +147,9 @@ impl RepoTabState {
             );
         }
 
+        if include_head {
+            self.append_worktree_rows(&mut rows, filter_lower, cat);
+        }
         for (rname, rbranches) in remote_groups {
             if rbranches.is_empty() && !filter_lower.is_empty() {
                 continue;

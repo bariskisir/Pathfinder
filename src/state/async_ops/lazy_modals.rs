@@ -11,12 +11,15 @@ impl PathFinderApp {
         let canonical_root = repo.root().to_path_buf();
         let wh = window.window_handle();
         self.begin_job(self.t("busy.loading_submodules").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let subs =
                 cx.background_executor().spawn(async move { repo.list_submodules().unwrap_or_default() }).await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == canonical_root.as_path()) {
                         tab.submodules = subs;
                     }
@@ -36,12 +39,15 @@ impl PathFinderApp {
         let canonical_root = repo.root().to_path_buf();
         let wh = window.window_handle();
         self.begin_job(self.t("busy.loading_worktrees").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let wts =
                 cx.background_executor().spawn(async move { repo.list_worktrees().unwrap_or_default() }).await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == canonical_root.as_path()) {
                         tab.worktrees = wts;
                     }
@@ -62,12 +68,15 @@ impl PathFinderApp {
         let canonical_root = repo.root().to_path_buf();
         let wh = window.window_handle();
         self.begin_job(self.t("busy.loading_config").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let cfg_opt =
                 cx.background_executor().spawn(async move { repo.git_flow_config().ok().flatten() }).await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     let (default_master, default_remote) = app
                         .tabs
                         .iter()

@@ -31,22 +31,6 @@ pub(super) fn wire_navigation_actions(root: Stateful<Div>, cx: &mut Context<Path
     .on_action(cx.listener(|this, _: &OpenInvestigate, w, cx| {
         this.open_investigate_view(None, w, cx);
     }))
-    .on_action(cx.listener(|this, _: &OpenReviewBoard, w, cx| {
-        this.open_review_board(false, w, cx);
-    }))
-    .on_action(cx.listener(|this, _: &CreatePullRequest, w, cx| {
-        this.open_review_board(true, w, cx);
-    }))
-    .on_action(cx.listener(|this, _: &SyncReviewBoard, w, cx| {
-        if this.active_tab().is_some_and(|tab| matches!(tab.special_view, ActiveSpecialView::ReviewBoard { .. })) {
-            this.sync_review_board(cx);
-        } else {
-            this.open_review_board(false, w, cx);
-        }
-    }))
-    .on_action(cx.listener(|this, _: &OpenReviewConfigure, w, cx| {
-        this.open_review_configure_modal(w, cx);
-    }))
     .on_action(cx.listener(|this, _: &NewWindow, w, cx| {
         this.open_new_window(w, cx);
     }))

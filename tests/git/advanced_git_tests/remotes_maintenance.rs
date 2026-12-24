@@ -15,7 +15,7 @@ fn test_clean_preview_bundle_format_patch_and_remote_delete() {
     let preview = repo.clean_preview(true, false).unwrap();
     assert!(preview.iter().any(|p| p == "junk.tmp"));
     assert!(repo.root().join("junk.tmp").exists());
-    repo.clean_working_tree(true, false).unwrap();
+    assert!(repo.clean_working_tree(true, false, &preview).unwrap());
     assert!(!repo.root().join("junk.tmp").exists());
 
     let bundle_path = dir.path().join("export.bundle");

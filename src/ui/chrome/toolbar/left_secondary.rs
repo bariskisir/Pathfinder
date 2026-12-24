@@ -44,7 +44,7 @@ pub(super) fn render_secondary_groups(
 ) -> impl IntoElement + use<> {
     let t = |k: &str| cat.t(k).to_string();
     let has_repo = state.has_repo;
-    let is_log_window = state.perspective == Perspective::LogGraph;
+    let is_log_window = matches!(state.perspective, Perspective::LogGraph | Perspective::Agents);
     let mut row = div().flex().items_center().gap(px(1.0));
 
     row = stash::buttons_row(row, app, p, c, has_repo, cx);

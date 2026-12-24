@@ -17,11 +17,14 @@ impl PathFinderApp {
         };
         let wh = window.window_handle();
         self.begin_job(self.t("busy.loading_ignore").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
             let res = cx.background_executor().spawn(async move { repo.read_ignore_file(local_exclude) }).await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     match res {
                         Ok(content) => {
                             app.code_editor_input.update(cx, |s, cx| {

@@ -78,3 +78,10 @@ fn reads_primary_remote_url_from_dot_git_config_and_worktree() {
     fs::write(local_only.join(".git/config"), "[core]\n\tbare = false\n").unwrap();
     assert_eq!(read_primary_remote_url(&local_only), None);
 }
+
+#[test]
+fn preserves_web_ports_and_matches_provider_labels() {
+    let parsed = parse_remote_url("https://user@git.example.org:8443/team/repo.git").unwrap();
+    assert_eq!(parsed.web_url.as_deref(), Some("https://git.example.org:8443/team/repo"));
+    assert_eq!(HostingProvider::from_host("unrelatedgithub.net"), HostingProvider::Generic);
+}

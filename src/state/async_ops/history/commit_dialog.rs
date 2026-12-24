@@ -67,6 +67,7 @@ impl PathFinderApp {
         };
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res: Result<Option<crate::git::GitError>, crate::git::GitError> = cx
                 .background_executor()
@@ -89,16 +90,20 @@ impl PathFinderApp {
                 Ok(push_err) => {
                     let _ = cx.update_window(window_handle, |_, window, cx| {
                         let _ = this.update(cx, |app, cx| {
+                            if !app.finish_repo_job(origin, cx) {
+                                return;
+                            }
                             app.settings.record_commit_message(&saved_msg);
                             app.persist_settings();
-                            app.commit_message_input.update(cx, |s, cx| s.set_value("", window, cx));
+                            if app.commit_message_input.read(cx).value().as_ref() == saved_msg.as_str() {
+                                app.commit_message_input.update(cx, |s, cx| s.set_value("", window, cx));
+                            }
                             if let Some(t) =
                                 app.tabs.iter_mut().find(|t| t.repo.root() == canonical_root.as_path())
                             {
                                 t.commit_amend = false;
                                 t.commit_checked_files.clear();
                             }
-                            app.end_job(cx);
                             app.refresh_active_repo_with_recount(true, cx);
                             if let Some(err) = push_err {
                                 app.handle_push_error(err_remote, err_refspec, err_set_up, false, &err, cx);
@@ -115,7 +120,9 @@ impl PathFinderApp {
                 }
                 Err(err) => {
                     let _ = this.update(cx, |app, cx| {
-                        app.end_job(cx);
+                        if !app.finish_repo_job(origin, cx) {
+                            return;
+                        }
                         app.refresh_active_repo_with_recount(false, cx);
                         app.notify_toast(ToastKind::Error, err.to_string(), cx);
                     });

@@ -49,23 +49,22 @@ fn source_without_english_has_no_active_directory() {
 
 #[test]
 fn search_dirs_put_explicit_overrides_first_and_include_portable_locations() {
-    let override_dir = PathBuf::from("/tmp/override-locales");
-    let appdir = PathBuf::from("/tmp/AppDir");
-    let exe = PathBuf::from("/tmp/app/bin/pathfinder");
-    let cwd = PathBuf::from("/tmp/work");
-    let config = PathBuf::from("/tmp/config");
+    let override_dir = PathBuf::from(if cfg!(windows) { "C:/" } else { "/" }).join("tmp/override-locales");
+    let appdir = PathBuf::from(if cfg!(windows) { "C:/" } else { "/" }).join("tmp/AppDir");
+    let exe = PathBuf::from(if cfg!(windows) { "C:/" } else { "/" }).join("tmp/app/bin/pathfinder");
+    let cwd = PathBuf::from(if cfg!(windows) { "C:/" } else { "/" }).join("tmp/work");
+    let config = PathBuf::from(if cfg!(windows) { "C:/" } else { "/" }).join("tmp/config");
 
     let dirs = FilesystemLocaleSource::build_search_dirs(
         Some(override_dir.clone()),
         Some(appdir.clone()),
         Some(exe.clone()),
-        Some(cwd.clone()),
         config.clone(),
     );
 
     assert_eq!(dirs.first(), Some(&override_dir));
     assert!(dirs.contains(&appdir.join("usr/share/pathfinder/locales")));
     assert!(dirs.contains(&exe.parent().unwrap().join("locales")));
-    assert!(dirs.contains(&cwd.join("locales")));
+    assert!(!dirs.contains(&cwd.join("locales")));
     assert!(dirs.contains(&config.join("locales")));
 }

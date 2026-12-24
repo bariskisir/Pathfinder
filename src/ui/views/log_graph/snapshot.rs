@@ -72,3 +72,31 @@ pub(super) fn extract(app: &PathFinderApp) -> LogSnapshot {
             ref_scope: LogRefScope::AllRefs,
         })
 }
+
+pub(super) fn diff_title(
+    active_diff: Option<&FileDiff>,
+    selected_cf: Option<&CommitFileChange>,
+    cat: &crate::foundation::Catalog,
+) -> String {
+    use crate::ui::views::truncate_header_path;
+    match (active_diff, selected_cf) {
+        (Some(fd), Some(cf)) => {
+            let short = truncate_header_path(fd.display_path(), 48);
+            cat.tf("changes.of_file", &[("file", &short), ("state", cf.status.label())])
+        }
+        (Some(fd), None) => {
+            let short = truncate_header_path(fd.display_path(), 48);
+            let st = if fd.is_new_file {
+                "Added"
+            } else if fd.is_deleted_file {
+                "Deleted"
+            } else if fd.is_renamed {
+                "Renamed"
+            } else {
+                "Modified"
+            };
+            cat.tf("changes.of_file", &[("file", &short), ("state", st)])
+        }
+        _ => cat.t("pane.changes").to_string(),
+    }
+}

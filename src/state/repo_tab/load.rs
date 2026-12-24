@@ -47,6 +47,7 @@ impl RepoTabState {
         let (status, dir_tree) = status_res?;
 
         Ok(FastRepoLoadSnapshot {
+            worktrees: repo.list_worktrees().unwrap_or_default(),
             repo,
             status,
             dir_tree,
@@ -77,6 +78,11 @@ impl RepoTabState {
 
         let mut tab = Self {
             repo: snap.repo,
+            session_id: uuid::Uuid::new_v4(),
+            needs_refresh: false,
+            tree_request: 0,
+            reflog_request: 0,
+            editor_request: 0,
             status: snap.status,
             status_revision: 1,
             status_counts,
@@ -113,7 +119,9 @@ impl RepoTabState {
             stashes: Rc::new(snap.stashes),
             reflog_entries: Rc::new(Vec::new()),
             submodules: Vec::new(),
-            worktrees: Vec::new(),
+            worktrees: snap.worktrees,
+            worktrees_expanded: true,
+            checked_worktrees: Default::default(),
             git_flow_cfg: snap.git_flow_cfg,
             journal_row_sizes: Rc::new(vec![size(px(0.0), px(JOURNAL_ROW_HEIGHT)); snap.journal.len()]),
             journal: Rc::new(snap.journal),

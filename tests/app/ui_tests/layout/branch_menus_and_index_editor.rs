@@ -161,7 +161,7 @@ fn test_branch_and_remote_context_menu_layouts(cx: &mut TestAppContext) {
     vcx.update(|w, cx| w.draw(cx).clear(cx));
     assert!(vcx.debug_bounds("ctx-sub-rem-providers").is_some());
     assert!(vcx.debug_bounds("ctx-rem-prov-open").is_some());
-    assert!(vcx.debug_bounds("ctx-rem-prov-prs").is_some());
+    assert!(vcx.debug_bounds("ctx-rem-prov-prs").is_none());
 
     click_sel(vcx, "ctx-rem-rename");
     app_entity.read_with(vcx, |app, _| {

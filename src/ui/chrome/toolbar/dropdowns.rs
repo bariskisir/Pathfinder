@@ -54,7 +54,10 @@ fn dd_item(
     }
 }
 
-fn shortcut_hint(id: &str) -> String {
+fn shortcut_hint(app: &PathFinderApp, id: &str) -> String {
+    if let Some(binding) = app.settings.custom_shortcuts.get(id) {
+        return binding.clone();
+    }
     ShortcutRegistry::by_id(id).map(|s| s.display_for_platform(current_platform())).unwrap_or_default()
 }
 
@@ -67,7 +70,7 @@ fn build_entries(app: &PathFinderApp, kind: ToolbarDropdown) -> Vec<ToolbarDropd
             dd_item(
                 "tbdd-fetch",
                 t("toolbar.fetch"),
-                shortcut_hint("remote.fetch"),
+                shortcut_hint(app, "remote.fetch"),
                 has_repo,
                 None,
                 Box::new(|a, _, cx| {
@@ -131,7 +134,7 @@ fn build_entries(app: &PathFinderApp, kind: ToolbarDropdown) -> Vec<ToolbarDropd
         ToolbarDropdown::Push => vec![dd_item(
             "tbdd-push-to",
             t("menu.remote.push_to"),
-            shortcut_hint("remote.push_to"),
+            shortcut_hint(app, "remote.push_to"),
             has_repo,
             None,
             Box::new(|a, w, cx| {

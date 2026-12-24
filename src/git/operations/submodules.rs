@@ -61,20 +61,18 @@ impl GitRepository {
     }
 
     pub fn add_submodule(&self, url: &str, path: &str) -> GitResult<()> {
-        self.runner().run(&GitCommandSpec::new(
-            self.root(),
-            ["-c", "protocol.file.allow=always", "submodule", "add", url, path],
-        ))?;
+        let source = std::path::Path::new(url);
+        let mut args = Vec::new();
+        if source.is_absolute() && source.is_dir() {
+            args.extend(["-c", "protocol.file.allow=always"]);
+        }
+        args.extend(["submodule", "add", "--", url, path]);
+        self.runner().run(&GitCommandSpec::new(self.root(), args))?;
         Ok(())
     }
 
     pub fn update_submodules(&self, init: bool, recursive: bool) -> GitResult<()> {
-        let mut args = vec![
-            "-c".to_string(),
-            "protocol.file.allow=always".to_string(),
-            "submodule".to_string(),
-            "update".to_string(),
-        ];
+        let mut args = vec!["submodule".to_string(), "update".to_string()];
         if init {
             args.push("--init".to_string());
         }
@@ -106,10 +104,8 @@ impl GitRepository {
     }
 
     pub fn reset_submodules(&self) -> GitResult<()> {
-        self.runner().run(&GitCommandSpec::new(
-            self.root(),
-            ["-c", "protocol.file.allow=always", "submodule", "update", "--init", "--force", "--recursive"],
-        ))?;
+        self.runner()
+            .run(&GitCommandSpec::new(self.root(), ["submodule", "update", "--init", "--force", "--recursive"]))?;
         Ok(())
     }
 

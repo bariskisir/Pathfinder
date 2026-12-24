@@ -1,7 +1,7 @@
 use crate::foundation::PathFinderPalette;
-use crate::foundation::ShortcutRegistry;
 use crate::state::{ColumnResizeTarget, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::chrome::configurable_shortcuts;
 use crate::ui::widgets::col_resize_handle;
 use crate::ui::widgets::modal_field;
 use crate::ui::widgets::primary_btn;
@@ -31,7 +31,7 @@ pub(super) fn render(app: &PathFinderApp, p: &PathFinderPalette, cx: &mut Contex
     let hover = color_to_hsla(p.list_hover_bg);
 
     let filter = app.prefs_shortcuts_filter_input.read(cx).value().trim().to_lowercase();
-    let all = ShortcutRegistry::all();
+    let all = configurable_shortcuts();
     let total_count = all.len();
     let sel_idx = app.prefs_selected_shortcut_idx;
 
@@ -176,12 +176,13 @@ pub(super) fn render(app: &PathFinderApp, p: &PathFinderPalette, cx: &mut Contex
             cx,
             Box::new(|a, _, cx| {
                 if let Some(idx) = a.prefs_selected_shortcut_idx
-                    && let Some(sc) = ShortcutRegistry::all().get(idx)
+                    && let Some(sc) = configurable_shortcuts().get(idx)
                 {
                     let binding = a.prefs_shortcuts_assign_input.read(cx).value().trim().to_string();
                     if binding.is_empty() {
                         a.settings.custom_shortcuts.remove(sc.id);
                     } else {
+                        a.settings.custom_shortcuts.retain(|_, key| !key.eq_ignore_ascii_case(&binding));
                         a.settings.custom_shortcuts.insert(sc.id.to_string(), binding);
                     }
                     a.persist_settings();
@@ -196,7 +197,7 @@ pub(super) fn render(app: &PathFinderApp, p: &PathFinderPalette, cx: &mut Contex
             cx,
             Box::new(|a, w, cx| {
                 if let Some(idx) = a.prefs_selected_shortcut_idx
-                    && let Some(sc) = ShortcutRegistry::all().get(idx)
+                    && let Some(sc) = configurable_shortcuts().get(idx)
                 {
                     a.settings.custom_shortcuts.remove(sc.id);
                     a.prefs_shortcuts_assign_input.update(cx, |s, cx| s.set_value("", w, cx));

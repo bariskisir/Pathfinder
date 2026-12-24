@@ -69,7 +69,6 @@ impl Default for AppSettings {
             editor_behavior: EditorBehaviorSettings::default(),
             diff_tools: DiffToolRule::default_diff_tools(),
             conflict_solvers: DiffToolRule::default_conflict_solvers(),
-            proxy: ProxySettings::default(),
             custom_shortcuts: BTreeMap::new(),
             low_level_properties: BTreeMap::new(),
             pane_visibility: PaneVisibility::default(),
@@ -81,7 +80,7 @@ impl Default for AppSettings {
             active_repo_dirs_expanded: false,
             file_filters: FileFilterSettings::default(),
             updates: UpdateSettings::default(),
-            telemetry_enabled: true,
+            telemetry_enabled: false,
             external_tools: ExternalTool::defaults(),
             window_bounds: None,
             inspector_window_bounds: None,
@@ -90,7 +89,6 @@ impl Default for AppSettings {
             recent_repos: Vec::new(),
             repo_groups: vec![RepoGroup { name: "Repositories".to_string(), expanded: true }],
             recent_commit_messages: Vec::new(),
-            review_configs: Vec::new(),
         }
     }
 }

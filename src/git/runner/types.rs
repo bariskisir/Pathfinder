@@ -37,6 +37,10 @@ impl GitCommandSpec {
         self
     }
 
+    pub(crate) fn literal_paths(self) -> Self {
+        self.with_env("GIT_LITERAL_PATHSPECS", "1")
+    }
+
     pub fn silent(mut self) -> Self {
         self.record_output = false;
         self

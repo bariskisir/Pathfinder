@@ -50,7 +50,7 @@ impl GitRepository {
         }
         if !opts.paths.is_empty() {
             args.push("--".to_string());
-            args.extend(opts.paths.iter().cloned());
+            args.extend(opts.paths.iter().map(|path| format!(":(literal){path}")));
         }
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;
         Ok(())

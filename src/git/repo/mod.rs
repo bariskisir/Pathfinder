@@ -1,6 +1,8 @@
 #[path = "history/blame.rs"]
 mod blame;
 mod branches;
+#[path = "files/clean.rs"]
+mod clean;
 #[path = "files/clean_ignore.rs"]
 mod clean_ignore;
 mod clone;

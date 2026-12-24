@@ -90,7 +90,8 @@ fn test_stash_lifecycle_save_diff_apply_pop_drop_and_branch() {
     assert_eq!(repo.list_stashes().unwrap().len(), 1);
 
     repo.reset("HEAD", ResetMode::Hard).unwrap();
-    repo.clean_working_tree(true, false).unwrap();
+    let preview = repo.clean_preview(true, false).unwrap();
+    assert!(repo.clean_working_tree(true, false, &preview).unwrap());
     repo.branch_from_stash("from-stash", "stash@{0}").unwrap();
     assert_eq!(repo.status(false).unwrap().branch.head_name.as_deref(), Some("from-stash"));
     assert!(repo.list_stashes().unwrap().is_empty());

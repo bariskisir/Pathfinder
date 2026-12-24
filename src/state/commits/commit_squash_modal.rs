@@ -18,6 +18,7 @@ impl PathFinderApp {
         let wh = window.window_handle();
         let h_bg = hash.clone();
         self.begin_job(self.t("busy.loading_commit").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
             let combined = cx
                 .background_executor()
@@ -35,7 +36,9 @@ impl PathFinderApp {
                 .await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     app.code_editor_input.update(cx, |s, cx| {
                         s.set_highlighter("", cx);
                         s.set_value(combined, window, cx);
@@ -76,6 +79,7 @@ impl PathFinderApp {
         let primary_hash = selected_hashes.first().cloned().unwrap_or_default();
         let primary_short = crate::foundation::truncate_chars(&primary_hash, 7).to_string();
         self.begin_job(self.t("busy.loading_commit").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
             let combined = cx
                 .background_executor()
@@ -83,7 +87,9 @@ impl PathFinderApp {
                 .await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     app.code_editor_input.update(cx, |s, cx| {
                         s.set_highlighter("", cx);
                         s.set_value(combined, window, cx);
@@ -119,10 +125,16 @@ impl PathFinderApp {
         }
         let busy = self.t("busy.squashing_commits").to_string();
         let ok = self.t("toast.squashed_commits").to_string();
+        let allow = self.settings.allow_modifying_pushed_commits;
         self.run_async_git_op(
             busy,
             ok,
-            move |repo| repo.squash_selected_commits(&selected_hashes, &new_message),
+            move |repo| {
+                for hash in &selected_hashes {
+                    repo.ensure_rewrite_allowed(hash, allow)?;
+                }
+                repo.squash_selected_commits(&selected_hashes, &new_message)
+            },
             cx,
         );
     }

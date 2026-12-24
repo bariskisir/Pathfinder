@@ -81,11 +81,8 @@ pub fn check_for_updates(config: &UpdateConfig) -> UpdateResult<UpdateCheckResul
     } else {
         asset
     };
-    let checksums_url = release
-        .assets
-        .iter()
-        .find(|a| a.name.eq_ignore_ascii_case("SHA256SUMS.txt"))
-        .map(|a| a.browser_download_url.clone());
+    let checksums_url =
+        release.assets.iter().find(|a| a.name == "SHA256SUMS.txt").map(|a| a.browser_download_url.clone());
 
     Ok(UpdateCheckResult::UpdateAvailable(ReleaseInfo {
         version: latest.to_string(),
@@ -123,6 +120,11 @@ fn select_platform_asset(assets: &[GithubAsset], platform: TargetPlatform) -> Op
 
 #[tracing::instrument(name = "updater.download_asset", level = "info", skip_all, fields(asset = %release.asset_name))]
 pub fn download_verified_asset_bytes(release: &ReleaseInfo, config: &UpdateConfig) -> UpdateResult<Vec<u8>> {
+    let sums_url = release
+        .checksums_url
+        .as_deref()
+        .filter(|url| !url.trim().is_empty())
+        .ok_or_else(|| UpdateError::ChecksumMissing(release.asset_name.clone()))?;
     let agent = make_agent(Duration::from_secs(120));
     let ua = format!("Pathfinder/{}", config.current_version);
 
@@ -138,17 +140,12 @@ pub fn download_verified_asset_bytes(release: &ReleaseInfo, config: &UpdateConfi
         return Err(UpdateError::Network("release asset exceeds maximum allowed download size".to_string()));
     }
 
-    if let Some(sums_url) = &release.checksums_url {
-        let mut sums_resp = agent
-            .get(sums_url)
-            .header("User-Agent", &ua)
-            .call()
-            .map_err(|e| UpdateError::Network(e.to_string()))?;
-        let sums_text = sums_resp.body_mut().read_to_string().map_err(|e| UpdateError::Network(e.to_string()))?;
-        let expected = parse_sha256sums(&sums_text, &release.asset_name)
-            .ok_or_else(|| UpdateError::ChecksumMissing(release.asset_name.clone()))?;
-        verify_sha256(&asset_bytes, &expected)?;
-    }
+    let mut sums_resp =
+        agent.get(sums_url).header("User-Agent", &ua).call().map_err(|e| UpdateError::Network(e.to_string()))?;
+    let sums_text = sums_resp.body_mut().read_to_string().map_err(|e| UpdateError::Network(e.to_string()))?;
+    let expected = parse_sha256sums(&sums_text, &release.asset_name)
+        .ok_or_else(|| UpdateError::ChecksumMissing(release.asset_name.clone()))?;
+    verify_sha256(&asset_bytes, &expected)?;
 
     Ok(asset_bytes)
 }

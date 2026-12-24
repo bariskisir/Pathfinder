@@ -1,3 +1,4 @@
+pub(crate) use ref_check::render_history_checkbox;
 mod list_rows;
 mod local_row;
 mod ref_check;

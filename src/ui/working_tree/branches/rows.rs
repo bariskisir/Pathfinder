@@ -54,6 +54,7 @@ pub(super) fn render_section_header_row(
     let accent = color_to_hsla(p.accent_blue);
 
     let (sec_id, icon_name, icon_color) = match kind {
+        BranchSectionKind::Worktrees => ("br-sec-worktrees".to_string(), IconName::GitBranch, accent),
         BranchSectionKind::Local => ("br-sec-local".to_string(), IconName::GitBranch, accent),
         BranchSectionKind::Remote(r) => (format!("br-sec-remote-{r}"), IconName::Cloud, muted),
         BranchSectionKind::Tags => ("br-sec-tags".to_string(), IconName::Tags, color_to_hsla(p.warning_fg)),

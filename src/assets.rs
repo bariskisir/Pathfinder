@@ -44,7 +44,7 @@ pub enum PathfinderIcon {
     GitLab,
     GitMerge,
     GitPullRequest,
-    GitPullRequestClosed,
+    Robot,
     Globe,
     ImageFile,
     Info,
@@ -105,7 +105,7 @@ impl PathfinderIcon {
         Self::GitLab,
         Self::GitMerge,
         Self::GitPullRequest,
-        Self::GitPullRequestClosed,
+        Self::Robot,
         Self::Globe,
         Self::ImageFile,
         Self::Info,
@@ -170,9 +170,7 @@ impl PathfinderIcon {
             Self::GitLab => include_bytes!("../assets/icons/providers/gitlab.svg"),
             Self::GitMerge => include_bytes!("../assets/icons/history/git-merge.svg"),
             Self::GitPullRequest => include_bytes!("../assets/icons/history/git-pull-request.svg"),
-            Self::GitPullRequestClosed => {
-                include_bytes!("../assets/icons/history/git-pull-request-closed.svg")
-            }
+            Self::Robot => include_bytes!("../assets/icons/history/robot.svg"),
             Self::Globe => include_bytes!("../assets/icons/providers/globe.svg"),
             Self::ImageFile => include_bytes!("../assets/icons/files/image-file.svg"),
             Self::Info => include_bytes!("../assets/icons/controls/info.svg"),

@@ -18,7 +18,7 @@ Pathfinder is a desktop Git client for Windows, macOS, and Linux. It builds as o
 | `src/git/` | Git commands, parsing, repository operations, and history graphs |
 | `src/state/` | Application state, selections, commands, and asynchronous work |
 | `src/ui/` | GPUI views, dialogs, menus, toolbars, and reusable widgets |
-| `src/review/`, `src/updates/` | Review providers and application updates |
+| `src/updates/` | Release discovery, checksum verification, and installation |
 | `tests/` | Unit, integration, snapshot, and headless GPUI tests |
 
 Follow a command from its UI entry point through state to the repository operation. Keep rendering free of Git subprocesses. Share one state method across toolbar, menu, keyboard, and context-menu entry points when they perform the same action. Pass the clicked target explicitly when context matters.
@@ -59,11 +59,11 @@ Run these checks before handing off code changes.
 ```sh
 cargo fmt --check
 cargo clippy --locked --all-targets --no-deps -- -D warnings
-cargo test --locked -- --skip test_live_bitbucket
+cargo test --locked
 git diff --check
 ```
 
-Keep `LIVE_TESTS` unset for local verification. Live tests can push, force-push, and delete remote refs. Run them only when explicitly requested against a designated test repository. For dependency changes, also run `cargo deny check` and `cargo shear`.
+For dependency changes, also run `cargo deny check` and `cargo shear`.
 
 ## Before sharing changes
 

@@ -22,22 +22,6 @@ fn remote_providers_submenu(t: &dyn Fn(&str) -> String, web_url: Option<String>)
                     }
                 }),
             ),
-            citem_ext(
-                "rem-prov-prs",
-                t("menu.review.pull_requests"),
-                "",
-                true,
-                false,
-                Box::new(|a, w, cx| a.open_review_board(false, w, cx)),
-            ),
-            citem_ext(
-                "rem-prov-cfg",
-                t("menu.review.configure"),
-                "",
-                true,
-                false,
-                Box::new(PathFinderApp::open_review_configure_modal),
-            ),
             CtxEntry::Separator,
             citem_ext(
                 "rem-prov-manage",
@@ -60,6 +44,7 @@ pub(super) fn build_branch_section_entries(
     let t = |k: &str| cat.t(k).to_string();
 
     match kind {
+        BranchSectionKind::Worktrees => Vec::new(),
         BranchSectionKind::Local => vec![
             citem_ext(
                 "sec-add-branch",

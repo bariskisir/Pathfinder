@@ -57,7 +57,6 @@ pub(crate) fn special_view_window_title(app: &PathFinderApp) -> String {
             format!("{} — {base_ref} ↔ {target_ref}", app.t("view.compare_title"))
         }
         ActiveSpecialView::Investigate { .. } => app.t("view.investigate_title").to_string(),
-        ActiveSpecialView::ReviewBoard { .. } => app.t("view.review_board_title").to_string(),
         ActiveSpecialView::None => return APP_NAME.to_string(),
     };
     format!("{prefix} - {APP_NAME}")

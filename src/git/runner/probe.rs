@@ -78,7 +78,7 @@ fn probe_git_binary(executable: &Path) -> GitResult<String> {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    let out = cmd.output()?;
+    let out = super::process::run_bounded(&mut cmd, None, std::time::Duration::from_secs(5), "git --version")?;
     if out.status.success() {
         let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
         if !version.is_empty() {

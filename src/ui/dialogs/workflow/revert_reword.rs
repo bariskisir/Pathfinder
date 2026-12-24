@@ -12,7 +12,7 @@ pub(super) struct RevertDialogArgs {
     pub subject: String,
     pub no_commit: bool,
     pub mainline: u32,
-    pub parent_hashes: Vec<String>,
+    pub parent_hashes: Option<Vec<String>>,
 }
 
 pub(super) fn render_revert(
@@ -32,6 +32,8 @@ pub(super) fn render_revert(
     let s1 = subject.clone();
     let parents_chk = parent_hashes.clone();
     let h_run = hash.clone();
+    let loaded = parent_hashes.is_some();
+    let parent_hashes = parent_hashes.unwrap_or_default();
     let is_merge = parent_hashes.len() >= 2;
 
     let mut parent_picker = div().flex().flex_col().gap(px(4.0));
@@ -61,7 +63,7 @@ pub(super) fn render_revert(
                             subject: s_p.clone(),
                             no_commit,
                             mainline: m_idx,
-                            parent_hashes: parents_p.clone(),
+                            parent_hashes: Some(parents_p.clone()),
                         };
                         cx.notify();
                     }))
@@ -124,20 +126,22 @@ pub(super) fn render_revert(
                             cx.notify();
                         }),
                     ))
-                    .child(primary_btn(
-                        "m-rv-ok",
-                        t("dialog.revert_title"),
-                        p,
-                        cx,
-                        Box::new(move |a, _, cx| {
-                            a.modal = ActiveModal::None;
-                            if is_merge {
-                                a.revert_commit_with_mainline_async(&h_run, mainline.max(1), no_commit, cx);
-                            } else {
-                                a.revert_commit_with_options(&h_run, no_commit, cx);
-                            }
-                        }),
-                    )),
+                    .when(loaded && (!is_merge || mainline > 0), |el| {
+                        el.child(primary_btn(
+                            "m-rv-ok",
+                            t("dialog.revert_title"),
+                            p,
+                            cx,
+                            Box::new(move |a, _, cx| {
+                                a.modal = ActiveModal::None;
+                                if is_merge {
+                                    a.revert_commit_with_mainline_async(&h_run, mainline, no_commit, cx);
+                                } else {
+                                    a.revert_commit_with_options(&h_run, no_commit, cx);
+                                }
+                            }),
+                        ))
+                    }),
             )
             .into_any_element(),
     )

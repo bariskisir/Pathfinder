@@ -12,7 +12,7 @@ impl GitRepository {
         if rev.is_empty() || rel.is_empty() {
             return Err(GitError::InvalidInput("commit hash and file path cannot be empty".to_string()));
         }
-        self.runner.run(&GitCommandSpec::new(&self.root, ["checkout", rev, "--", rel]))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, ["checkout", rev, "--", rel]).literal_paths())?;
         Ok(())
     }
 

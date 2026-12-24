@@ -69,12 +69,12 @@ impl GitRepository {
             .success;
 
         if !stage_exists {
-            self.runner.run(&GitCommandSpec::new(&self.root, ["rm", "-f", "--", rel_path]))?;
+            self.runner.run(&GitCommandSpec::new(&self.root, ["rm", "-f", "--", rel_path]).literal_paths())?;
             return Ok(());
         }
 
         let flag = if use_theirs { "--theirs" } else { "--ours" };
-        self.runner.run(&GitCommandSpec::new(&self.root, ["checkout", flag, "--", rel_path]))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, ["checkout", flag, "--", rel_path]).literal_paths())?;
         self.stage_files(&[rel_path.to_string()])?;
         Ok(())
     }

@@ -82,3 +82,14 @@ fn repeated_saves_replace_existing_file_contents_atomically() {
     let entries: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().collect();
     assert_eq!(entries.len(), 1, "only preferences.json should remain");
 }
+
+#[test]
+fn agent_visibility_and_telemetry_support_explicit_preferences() {
+    let settings: AppSettings =
+        serde_json::from_str(r#"{"telemetry_enabled":true,"toolbar_buttons":{"agents":false}}"#).unwrap();
+    assert!(settings.telemetry_enabled);
+    assert!(!settings.toolbar_buttons.agents);
+    let defaults: AppSettings = serde_json::from_str("{}").unwrap();
+    assert!(!defaults.telemetry_enabled);
+    assert!(defaults.toolbar_buttons.agents);
+}

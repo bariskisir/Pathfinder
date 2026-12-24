@@ -11,7 +11,8 @@ pub(super) fn render_clean_working_tree(
     app: &mut PathFinderApp,
     include_dirs: bool,
     include_ignored: bool,
-    preview: Vec<String>,
+    preview: Option<Vec<String>>,
+    request: uuid::Uuid,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> (String, f32, gpui_kit::AnyElement) {
@@ -20,6 +21,8 @@ pub(super) fn render_clean_working_tree(
     let fg = color_to_hsla(p.editor_fg);
     let muted = color_to_hsla(p.muted_fg);
     let btn_bg = color_to_hsla(p.sidebar_bg);
+    let loading = preview.is_none();
+    let preview = preview.unwrap_or_default();
     let count_s = preview.len().to_string();
 
     (
@@ -72,7 +75,13 @@ pub(super) fn render_clean_working_tree(
                     .bg(btn_bg)
                     .text_xs()
                     .text_color(muted)
-                    .child(if preview.is_empty() { t("clean.no_items") } else { preview.join("\n") }),
+                    .child(if loading {
+                        t("busy.scanning_untracked")
+                    } else if preview.is_empty() {
+                        t("clean.no_items")
+                    } else {
+                        preview.join("\n")
+                    }),
             )
             .child(
                 div()
@@ -89,15 +98,17 @@ pub(super) fn render_clean_working_tree(
                             cx.notify();
                         }),
                     ))
-                    .child(danger_btn(
-                        "cln-exec",
-                        cat.tf("clean.execute_btn", &[("count", &count_s)]),
-                        p,
-                        cx,
-                        Box::new(move |a, _, cx| {
-                            a.execute_clean(include_dirs, include_ignored, cx);
-                        }),
-                    )),
+                    .children((!preview.is_empty()).then(|| {
+                        danger_btn(
+                            "cln-exec",
+                            cat.tf("clean.execute_btn", &[("count", &count_s)]),
+                            p,
+                            cx,
+                            Box::new(move |a, _, cx| {
+                                a.execute_clean(request, cx);
+                            }),
+                        )
+                    })),
             )
             .into_any_element(),
     )

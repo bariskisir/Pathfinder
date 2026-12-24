@@ -8,7 +8,7 @@ feature-depth = 1
 [advisories]
 ignore = [
     # Reviewed 2026-12-07. Every exception documents ID, dependency path, reachability, removal condition, and review date.
-    { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 is marked unmaintained; pulled in via gpui-pre 0.3.14, pathfinder-git, and pathfinder-app for UTC/local timestamp formatting (no vulnerability); remove when gpui-pre and workspace crates migrate to jiff/time (reviewed 2026-12-07)" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 is marked unmaintained; pulled in via gpui-pre 0.3.14, pathfinder for UTC/local timestamp formatting (no vulnerability); remove when gpui-pre and pathfinder migrate to jiff/time (reviewed 2026-12-07)" },
 ]
 
 [licenses]
@@ -30,6 +30,7 @@ allow = [
 ]
 confidence-threshold = 0.8
 exceptions = [
+    { allow = ["NCSA"], crate = "libfuzzer-sys@0.4.13" },
     # OSI-approved Zero-Clause BSD transitive UI enum helper used by gpui-component.
     { allow = ["0BSD"], crate = "enum-iterator@2.3.0" },
     { allow = ["0BSD"], crate = "enum-iterator-derive@1.5.0" },

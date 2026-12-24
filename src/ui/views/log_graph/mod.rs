@@ -1,3 +1,4 @@
+mod agents;
 mod canvas;
 mod commit_card;
 mod commit_row;
@@ -12,7 +13,6 @@ pub(crate) use commit_row::{CommitGraphRowParams, render_commit_graph_row};
 use crate::state::layout_persist::{on_split_resize, update_clamped};
 use crate::state::{ColumnResizeTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::views::truncate_header_path;
 use crate::ui::working_tree::changes::underlined_toggle;
 use crate::ui::working_tree::{
     PaneTabSpec, render_branches_pane, render_diff_body, render_pane_tab_header, render_repositories_pane,
@@ -92,29 +92,7 @@ pub fn render_log_graph_perspective(
 
     let empty_sel = HashSet::new();
     let active_diff = snap.commit_diffs.first();
-    let selected_cf = snap.commit_files.get(snap.selected_file_idx);
-
-    let diff_title = match (active_diff, selected_cf) {
-        (Some(fd), Some(cf)) => {
-            let short = truncate_header_path(fd.display_path(), 48);
-            cat.tf("changes.of_file", &[("file", &short), ("state", cf.status.label())])
-        }
-        (Some(fd), None) => {
-            let short = truncate_header_path(fd.display_path(), 48);
-            let st = if fd.is_new_file {
-                "Added"
-            } else if fd.is_deleted_file {
-                "Deleted"
-            } else if fd.is_renamed {
-                "Renamed"
-            } else {
-                "Modified"
-            };
-            cat.tf("changes.of_file", &[("file", &short), ("state", st)])
-        }
-        _ => cat.t("pane.changes").to_string(),
-    };
-
+    let diff_title = snapshot::diff_title(active_diff, snap.commit_files.get(snap.selected_file_idx), &cat);
     let diff_mode = app.settings.diff_mode;
     let diff_compact = app.settings.diff_compact;
     let word_wrap = app.settings.diff_word_wrap;
@@ -215,12 +193,12 @@ pub fn render_log_graph_perspective(
 
     let top_right_stack = v_resizable(SharedString::from(format!("lg-top-right-{mask}-{epoch}")))
         .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
-            sizes.first().is_some_and(|h| update_clamped(&mut lr.lg_details_top_px, f32::from(*h), 120.0, 460.0))
+            sizes.first().is_some_and(|h| update_clamped(&mut lr.lg_details_top_px, f32::from(*h), 72.0, 460.0))
         }))
         .child(
             resizable_panel()
-                .size(px(lr.lg_details_top_px.clamp(120.0, 460.0)))
-                .size_range(px(120.0)..px(460.0))
+                .size(px(lr.lg_details_top_px.clamp(72.0, 460.0)))
+                .size_range(px(72.0)..px(460.0))
                 .child(commit_card_el),
         )
         .child(resizable_panel().child(files_panel));
@@ -268,26 +246,29 @@ pub fn render_log_graph_perspective(
                 ),
         );
 
-    let show_left = pv.repositories || pv.branches;
+    let agents = app.perspective == crate::foundation::Perspective::Agents;
+    let show_left = agents || pv.repositories || pv.branches;
     let mut main_cols = h_resizable(SharedString::from(format!("lg-main-{mask}-{epoch}")));
     if show_left {
         main_cols = main_cols.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
             sizes.first().is_some_and(|w| update_clamped(&mut lr.left_sidebar_px, f32::from(*w), 170.0, 440.0))
         }));
         let mut left_stack = v_resizable(SharedString::from(format!("lg-left-{mask}-{epoch}")));
-        if pv.repositories && pv.branches {
+        if agents {
+            left_stack = left_stack.child(resizable_panel().child(agents::sidebar(app, cx)));
+        } else if pv.repositories && pv.branches {
             left_stack = left_stack.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
                 sizes.first().is_some_and(|h| update_clamped(&mut lr.wt_left_top_px, f32::from(*h), 100.0, 620.0))
             }));
         }
-        if pv.repositories {
+        if !agents && pv.repositories {
             left_stack = left_stack.child(
                 resizable_panel()
                     .size(px(lr.wt_left_top_px.clamp(100.0, 620.0)))
                     .child(render_repositories_pane(app, window, cx)),
             );
         }
-        if pv.branches {
+        if !agents && pv.branches {
             left_stack = left_stack.child(resizable_panel().child(render_branches_pane(app, window, cx)));
         }
         let sidebar_w = lr.left_sidebar_px.clamp(170.0, 440.0);

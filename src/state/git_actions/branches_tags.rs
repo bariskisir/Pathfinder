@@ -71,16 +71,7 @@ impl PathFinderApp {
         append_sha: bool,
         cx: &mut Context<Self>,
     ) {
-        let h = hash.to_string();
-        let short = crate::foundation::truncate_chars(&h, 7).to_string();
-        let busy = self.tf("busy.cherry_picking", &[("hash", &short)]);
-        let ok = self.tf("toast.cherry_picked", &[("hash", &short)]);
-        self.run_async_git_op(
-            busy,
-            ok,
-            move |repo| repo.cherry_pick_with_options(&[h], no_commit, append_sha),
-            cx,
-        );
+        self.prepare_transfer(vec![hash.to_owned()], false, no_commit, append_sha, cx);
     }
 
     pub fn revert_commit(&mut self, hash: &str, cx: &mut Context<Self>) {
@@ -98,13 +89,14 @@ impl PathFinderApp {
     pub fn open_revert_commit_modal(&mut self, hash: String, subject: String, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.context_menu = None;
+        let origin = self.active_session();
         let hash_match = hash.clone();
         self.modal = crate::state::ActiveModal::RevertOptions {
             hash: hash.clone(),
             subject,
             no_commit: false,
-            mainline: 1,
-            parent_hashes: Vec::new(),
+            mainline: 0,
+            parent_hashes: None,
         };
         cx.notify();
 
@@ -112,21 +104,23 @@ impl PathFinderApp {
             return;
         };
         cx.spawn(async move |this: gpui_kit::WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
-            let parents = cx
-                .background_executor()
-                .spawn(async move { repo.commit_parent_hashes(&hash).unwrap_or_default() })
-                .await;
-            if parents.len() >= 2 {
-                let _ = this.update(cx, |app, cx| {
-                    if let crate::state::ActiveModal::RevertOptions { hash: cur, parent_hashes, .. } =
+            let parents = cx.background_executor().spawn(async move { repo.commit_parent_hashes(&hash) }).await;
+            let _ = this.update(cx, |app, cx| {
+                if app.active_session() == origin
+                    && let crate::state::ActiveModal::RevertOptions { hash: cur, parent_hashes, .. } =
                         &mut app.modal
-                        && *cur == hash_match
-                    {
-                        *parent_hashes = parents;
-                        cx.notify();
+                    && *cur == hash_match
+                {
+                    match parents {
+                        Ok(result) => *parent_hashes = Some(result),
+                        Err(e) => {
+                            app.modal = crate::state::ActiveModal::None;
+                            app.notify_toast(crate::state::ToastKind::Error, e.to_string(), cx);
+                        }
                     }
-                });
-            }
+                    cx.notify();
+                }
+            });
         })
         .detach();
     }
@@ -178,10 +172,7 @@ impl PathFinderApp {
             return;
         }
         let ordered = self.order_selected_commits_chronological(&hashes);
-        let cnt = ordered.len().to_string();
-        let busy = self.tf("busy.cherry_picking", &[("hash", &cnt)]);
-        let ok = self.tf("toast.cherry_picked", &[("hash", &cnt)]);
-        self.run_async_git_op(busy, ok, move |repo| repo.cherry_pick_with_options(&ordered, false, false), cx);
+        self.prepare_transfer(ordered, false, false, false, cx);
     }
 
     pub fn revert_commits_async(&mut self, hashes: Vec<String>, cx: &mut Context<Self>) {
@@ -190,20 +181,7 @@ impl PathFinderApp {
         }
         let mut ordered = self.order_selected_commits_chronological(&hashes);
         ordered.reverse();
-        let cnt = ordered.len().to_string();
-        let busy = self.tf("busy.reverting", &[("hash", &cnt)]);
-        let ok = self.tf("toast.reverted", &[("hash", &cnt)]);
-        self.run_async_git_op(
-            busy,
-            ok,
-            move |repo| {
-                for h in &ordered {
-                    repo.revert_commit(h, false)?;
-                }
-                Ok(())
-            },
-            cx,
-        );
+        self.prepare_transfer(ordered, true, false, false, cx);
     }
 
     pub(crate) fn order_selected_commits_chronological(&self, hashes: &[String]) -> Vec<String> {

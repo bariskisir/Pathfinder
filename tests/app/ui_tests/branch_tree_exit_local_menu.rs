@@ -149,3 +149,62 @@ fn test_branch_tree_exit_confirm_local_menu_and_inspector_cleanup(cx: &mut TestA
         assert!(a.settings.confirm_before_exit);
     });
 }
+
+#[gpui_kit::test]
+fn clean_preview_is_bound_to_request_and_tab(cx: &mut TestAppContext) {
+    let (first, repo) = create_temp_git_repo();
+    let (second, other) = create_temp_git_repo();
+    let settings_dir = TempDir::new().unwrap();
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        crate::actions::bind_shortcuts(cx);
+    });
+    let (app, vcx) = cx.add_window_view(|window, cx| {
+        let mut settings = AppSettings::default();
+        settings.updates.auto_check_on_startup = false;
+        PathFinderApp::new(
+            settings,
+            settings_dir.path().join("preferences.json"),
+            Some(first.path().to_path_buf()),
+            window,
+            cx,
+        )
+    });
+    vcx.run_until_parked();
+    click_sel(vcx, "menu-btn-Local");
+    click_sel(vcx, "mi-clean");
+    assert!(vcx.debug_bounds("cln-exec").is_none());
+    click_sel(vcx, "m-cancel");
+    for target in [&repo, &other] {
+        fs::write(target.root().join("draft"), "keep").unwrap();
+    }
+    click_sel(vcx, "menu-btn-Local");
+    click_sel(vcx, "mi-clean");
+    let request = app.read_with(vcx, |app, _| {
+        let ActiveModal::CleanWorkingTree { request, preview: Some(_), .. } = app.modal else { panic!() };
+        request
+    });
+    app.update(vcx, |app, cx| {
+        app.open_repository_path(second.path().to_path_buf(), cx).unwrap();
+    });
+    vcx.run_until_parked();
+    app.update(vcx, |app, cx| {
+        assert_eq!(app.modal, ActiveModal::None);
+        assert_eq!(
+            app.active_tab().unwrap().repo.root().canonicalize().unwrap(),
+            second.path().canonicalize().unwrap()
+        );
+        app.execute_clean(request, cx);
+        app.open_clean_dialog(true, false, cx);
+        app.modal = ActiveModal::None;
+    });
+    vcx.run_until_parked();
+    app.read_with(vcx, |app, _| assert_eq!(app.modal, ActiveModal::None));
+    click_sel(vcx, "menu-btn-Local");
+    click_sel(vcx, "mi-clean");
+    fs::write(other.root().join("late"), "keep").unwrap();
+    click_sel(vcx, "cln-exec");
+    assert!(other.root().join("late").exists());
+    assert!(repo.root().join("draft").exists());
+    assert!(other.root().join("draft").exists());
+}

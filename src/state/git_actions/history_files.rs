@@ -11,7 +11,16 @@ impl PathFinderApp {
         self.modal = ActiveModal::None;
         let busy = self.t("busy.editing_commit_msg").to_string();
         let ok = self.t("toast.edited_commit_msg").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.edit_commit_message(&hash, &new_message), cx);
+        let allow = self.settings.allow_modifying_pushed_commits;
+        self.run_async_git_op(
+            busy,
+            ok,
+            move |repo| {
+                repo.ensure_rewrite_allowed(&hash, allow)?;
+                repo.edit_commit_message(&hash, &new_message)
+            },
+            cx,
+        );
     }
 
     pub fn edit_commit_author_async(&mut self, hash: String, name: String, email: String, cx: &mut Context<Self>) {
@@ -23,7 +32,16 @@ impl PathFinderApp {
         self.modal = ActiveModal::None;
         let busy = self.t("busy.editing_commit_author").to_string();
         let ok = self.t("toast.edited_commit_author").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.edit_commit_author(&hash, &name, &email), cx);
+        let allow = self.settings.allow_modifying_pushed_commits;
+        self.run_async_git_op(
+            busy,
+            ok,
+            move |repo| {
+                repo.ensure_rewrite_allowed(&hash, allow)?;
+                repo.edit_commit_author(&hash, &name, &email)
+            },
+            cx,
+        );
     }
 
     pub fn squash_commit_async(
@@ -43,15 +61,18 @@ impl PathFinderApp {
             tab.selected_commit_hashes.clear();
             tab.commit_selection_anchor = None;
         }
+        let allow = self.settings.allow_modifying_pushed_commits;
         let busy = self.t("busy.squashing_commits").to_string();
         let ok = self.t("toast.squashed_commits").to_string();
         self.run_async_git_op(
             busy,
             ok,
             move |repo| {
+                repo.ensure_rewrite_allowed(&hash, allow)?;
                 if squash_to_head {
                     repo.squash_commits_to_head(&hash, &new_message)
                 } else {
+                    repo.ensure_rewrite_allowed(&format!("{hash}^"), allow)?;
                     repo.squash_commit_into_parent(&hash, &new_message)
                 }
             },

@@ -1,3 +1,4 @@
+pub(crate) mod agents;
 mod branch_tree;
 mod cache;
 mod lifecycle;
@@ -70,6 +71,11 @@ pub(super) fn compute_status_counts(status: &RepoStatusSnapshot) -> (usize, usiz
 }
 
 pub struct RepoTabState {
+    pub(crate) session_id: uuid::Uuid,
+    pub(crate) needs_refresh: bool,
+    pub(crate) tree_request: u64,
+    pub(crate) reflog_request: u64,
+    pub(crate) editor_request: u64,
     pub repo: GitRepository,
     pub status: RepoStatusSnapshot,
     pub status_revision: u64,
@@ -110,6 +116,8 @@ pub struct RepoTabState {
     pub reflog_entries: Rc<Vec<ReflogEntry>>,
     pub submodules: Vec<SubmoduleInfo>,
     pub worktrees: Vec<WorktreeInfo>,
+    pub(crate) checked_worktrees: Option<HashSet<std::path::PathBuf>>,
+    pub(crate) worktrees_expanded: bool,
     pub git_flow_cfg: Option<GitFlowConfig>,
     pub journal: Rc<Vec<GraphRow>>,
     pub journal_row_sizes: Rc<Vec<Size<Pixels>>>,

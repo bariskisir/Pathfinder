@@ -10,9 +10,6 @@ pub enum Error {
 
     #[error("invalid input: {0}")]
     InvalidInput(String),
-
-    #[error("secret store error: {0}")]
-    SecretStore(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

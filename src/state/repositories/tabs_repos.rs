@@ -5,6 +5,20 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 impl PathFinderApp {
+    pub(crate) fn active_session(&self) -> Option<uuid::Uuid> {
+        self.active_tab().map(|tab| tab.session_id)
+    }
+    pub(crate) fn finish_repo_job(&mut self, origin: Option<uuid::Uuid>, cx: &mut Context<Self>) -> bool {
+        self.end_job(cx);
+        if self.active_session() == origin {
+            return true;
+        }
+        if let Some(tab) = self.tabs.iter_mut().find(|tab| Some(tab.session_id) == origin) {
+            tab.needs_refresh = true;
+        }
+        false
+    }
+
     pub fn open_repo_bookmark(&mut self, path: &Path, cx: &mut Context<Self>) {
         if let Err(e) = self.open_repository_path(path.to_path_buf(), cx) {
             self.notify_toast(crate::state::ToastKind::Error, e.to_string(), cx);
@@ -18,6 +32,13 @@ impl PathFinderApp {
     }
 
     pub fn select_repo_bookmark(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if self.settings.reopen_last_repos
+            && self.settings.open_tabs.last() != Some(&path)
+            && self.settings.recent_repos.iter().any(|bookmark| bookmark.path == path)
+        {
+            self.settings.set_active_open_repo(path.clone());
+            self.persist_settings();
+        }
         self.selected_repo_path = Some(path);
         cx.notify();
     }
@@ -74,14 +95,12 @@ impl PathFinderApp {
 
     pub fn close_other_tabs(&mut self, keep_path: &Path, cx: &mut Context<Self>) {
         if let Some(keep_idx) = self.tabs.iter().position(|t| t.repo.root() == keep_path) {
-            let kept = self.tabs.remove(keep_idx);
-            let root = kept.repo.root().to_path_buf();
-            self.tabs = vec![kept];
-            self.active_tab_idx = 0;
-            self.selected_repo_path = Some(root.clone());
-            self.settings.open_tabs = vec![root];
-            self.persist_settings();
-            cx.notify();
+            for idx in (0..self.tabs.len()).rev() {
+                if idx != keep_idx {
+                    self.close_tab(idx, cx);
+                }
+            }
+            self.switch_tab(0, cx);
         }
     }
 
@@ -91,6 +110,7 @@ impl PathFinderApp {
         }
         let closing_active = idx == self.active_tab_idx;
         if closing_active {
+            self.dismiss_clean_dialog();
             if matches!(
                 self.modal,
                 crate::state::ActiveModal::CommitInspector { .. }
@@ -107,7 +127,9 @@ impl PathFinderApp {
         let closed_root = self.tabs[idx].repo.root().to_path_buf();
         self.tabs.remove(idx);
         self.settings.open_tabs.retain(|p| p != &closed_root);
-        if self.tabs.is_empty() {
+        if idx < self.active_tab_idx {
+            self.active_tab_idx -= 1;
+        } else if self.tabs.is_empty() {
             self.active_tab_idx = 0;
         } else if self.active_tab_idx >= self.tabs.len() {
             self.active_tab_idx = self.tabs.len() - 1;
@@ -123,8 +145,12 @@ impl PathFinderApp {
                 && let Some(prev) = self.tabs.get_mut(self.active_tab_idx)
             {
                 prev.release_background_tab_buffers();
+                self.dismiss_clean_dialog();
             }
             self.active_tab_idx = idx;
+            if std::mem::take(&mut self.tabs[idx].needs_refresh) {
+                self.refresh_active_repo_with_recount(true, cx);
+            }
             self.selected_repo_path = Some(self.tabs[idx].repo.root().to_path_buf());
             self.open_menu = None;
             self.menu_scroll_offset = 0;
@@ -133,7 +159,7 @@ impl PathFinderApp {
                     self.reload_active_diff_async(cx);
                     self.refresh_active_repo_with_recount(false, cx);
                 }
-                Perspective::LogGraph => {
+                Perspective::LogGraph | Perspective::Agents => {
                     self.load_log_page_async(0, cx);
                 }
                 Perspective::Workflow => {

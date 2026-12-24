@@ -111,6 +111,7 @@ impl PathFinderApp {
         let busy = self.t("common.save").to_string();
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res: anyhow::Result<()> = cx
                 .background_executor()
@@ -129,7 +130,9 @@ impl PathFinderApp {
                 })
                 .await;
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match res {
                     Ok(()) => {
                         if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == root)

@@ -26,8 +26,6 @@ mod low_level_props;
 mod main_window;
 #[path = "appearance/main_window_filters.rs"]
 mod main_window_filters;
-#[path = "advanced/proxy.rs"]
-mod proxy;
 mod shortcuts;
 #[path = "advanced/telemetry.rs"]
 mod telemetry;
@@ -76,7 +74,6 @@ pub fn render(
         PrefsTab::ExternalTools => external_tools::render(app, p, cx),
         PrefsTab::DiffTools => diff_conflict_tools::render_diff_tools(app, p, cx),
         PrefsTab::ConflictSolvers => diff_conflict_tools::render_conflict_solvers(app, p, cx),
-        PrefsTab::Proxy => proxy::render(app, p, cx),
         PrefsTab::Telemetry => telemetry::render(app, p, cx),
         PrefsTab::Updates => updates::render(app, p, cx),
         PrefsTab::LowLevel => low_level::render(app, p, cx),

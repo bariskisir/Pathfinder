@@ -99,7 +99,8 @@ expression: settings
     "working_tree": true,
     "review": true,
     "workflow": true,
-    "log_graph": true
+    "log_graph": true,
+    "agents": true
   },
   "double_click_stages": false,
   "file_filter_regex": false,
@@ -123,12 +124,6 @@ expression: settings
       "builtin": true
     }
   ],
-  "proxy": {
-    "mode": "system",
-    "host": "",
-    "port": 0,
-    "username": ""
-  },
   "custom_shortcuts": {},
   "low_level_properties": {},
   "pane_visibility": {
@@ -153,7 +148,7 @@ expression: settings
     "wf_right_px": 280.0,
     "wf_right_top_px": 280.0,
     "lg_right_px": 380.0,
-    "lg_details_top_px": 210.0,
+    "lg_details_top_px": 100.0,
     "lg_bottom_px": 260.0,
     "inspector_files_px": 240.0
   },
@@ -187,7 +182,7 @@ expression: settings
     "repo_owner": "bariskisir",
     "repo_name": "pathfinder"
   },
-  "telemetry_enabled": true,
+  "telemetry_enabled": false,
   "external_tools": [],
   "window_bounds": null,
   "inspector_window_bounds": null,
@@ -200,6 +195,5 @@ expression: settings
       "expanded": true
     }
   ],
-  "recent_commit_messages": [],
-  "review_configs": []
+  "recent_commit_messages": []
 }

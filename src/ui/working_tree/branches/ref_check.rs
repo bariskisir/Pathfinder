@@ -12,9 +12,19 @@ pub(super) fn render_ref_checkbox(
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
+    let name = ref_name.to_string();
+    render_history_checkbox(id, checked, p, cx, move |app, cx| app.toggle_log_checked_ref(&name, cx))
+}
+
+pub(crate) fn render_history_checkbox(
+    id: String,
+    checked: bool,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+    toggle: impl Fn(&mut PathFinderApp, &mut Context<PathFinderApp>) + 'static,
+) -> gpui_kit::AnyElement {
     let accent = color_to_hsla(p.accent_blue);
     let border = color_to_hsla(p.input_border);
-    let name = ref_name.to_string();
     let dbg = id.clone();
     div()
         .id(SharedString::from(id))
@@ -36,8 +46,9 @@ pub(super) fn render_ref_checkbox(
             MouseButton::Left,
             cx.listener(move |this, _, _, cx| {
                 cx.stop_propagation();
-                this.toggle_log_checked_ref(&name, cx);
+                toggle(this, cx);
             }),
         )
         .child(if checked { "✓" } else { "" })
+        .into_any_element()
 }

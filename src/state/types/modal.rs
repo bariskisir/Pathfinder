@@ -43,12 +43,13 @@ pub enum ActiveModal {
     SelectCommitMessageFromLog,
     SaveCommitFileAs { hash: String, path: String },
     CherryPickOptions { hash: String, subject: String, no_commit: bool, append_sha: bool },
+    SelectMainline(Box<TransferPlan>),
     RevertOptions {
         hash: String,
         subject: String,
         no_commit: bool,
         mainline: u32,
-        parent_hashes: Vec<String>,
+        parent_hashes: Option<Vec<String>>,
     },
     CommitInspector { hash: String, selected_file_idx: usize },
     StashInspector { selector: String, message: String, selected_file_idx: usize },
@@ -71,7 +72,13 @@ pub enum ActiveModal {
     SparseCheckoutManager { info: SparseCheckoutInfo, cone: bool },
     RerereManager { status: RerereStatus, diff_preview: String },
     HooksManager { hooks: Vec<GitHookInfo> },
-    CleanWorkingTree { include_dirs: bool, include_ignored: bool, preview: Vec<String> },
+    CleanWorkingTree {
+        origin: uuid::Uuid,
+        request: uuid::Uuid,
+        include_dirs: bool,
+        include_ignored: bool,
+        preview: Option<Vec<String>>,
+    },
     BundleDialog,
     BisectDialog,
     CompareRefs,
@@ -106,15 +113,19 @@ pub enum ActiveModal {
         short_hash: String,
         subject: String,
         split: bool,
-        is_published: bool,
-    },
-    ReviewConfigure {
-        provider: crate::review::ReviewProviderKind,
-        host: String,
-        has_saved_token: bool,
+        is_published: Option<bool>,
     },
     MessageDialog { kind: ToastKind, message: String },
     UpdaterDialog,
     DiagnosticsDialog,
     AboutDialog,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferPlan {
+    pub origin: uuid::Uuid,
+    pub commits: Vec<(String, Vec<String>, Option<u32>)>,
+    pub revert: bool,
+    pub no_commit: bool,
+    pub append_sha: bool,
 }

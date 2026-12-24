@@ -26,6 +26,7 @@ impl PathFinderApp {
         let busy = self.tf("busy.fetching_open_repos", &[("count", &count_s)]);
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let (ok_count, fail_count) = cx
                 .background_executor()
@@ -48,7 +49,9 @@ impl PathFinderApp {
                 .await;
 
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 app.refresh_active_repo(cx);
                 let kind = if fail_count == 0 { ToastKind::Success } else { ToastKind::Warning };
                 let ok_s = ok_count.to_string();

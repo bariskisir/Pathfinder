@@ -58,6 +58,7 @@ impl PathFinderApp {
         let busy = self.t("busy.verifying_ssh_host").to_string();
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let probe_res = cx
                 .background_executor()
@@ -65,7 +66,9 @@ impl PathFinderApp {
                 .await;
 
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match probe_res {
                     Ok(prompt) => {
                         app.open_ssh_host_verification_modal(prompt, return_modal, Some(retry), cx);
@@ -98,11 +101,14 @@ impl PathFinderApp {
         let busy = self.tf("busy.saving_ssh_host", &[("server", &server)]);
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx.background_executor().spawn(async move { accept_ssh_host_key(&prompt, &runner) }).await;
 
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match res {
                     Ok(()) => {
                         if let Some(cb) = retry {
@@ -201,6 +207,7 @@ impl PathFinderApp {
         let busy_for_retry = busy_label.clone();
         self.begin_job(busy_label, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx
                 .background_executor()
@@ -224,7 +231,9 @@ impl PathFinderApp {
                 .await;
 
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match res {
                     Ok(()) => {
                         if let Some(cb) = on_success {

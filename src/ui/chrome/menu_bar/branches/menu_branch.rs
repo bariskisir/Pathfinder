@@ -94,7 +94,7 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
                 };
                 let is_remote = br.contains('/')
                     && a.active_tab().is_some_and(|t| t.branches.iter().any(|b| b.name == br && b.is_remote));
-                a.modal = ActiveModal::DeleteBranchConfirm { name: br, is_remote, force: !is_remote };
+                a.modal = ActiveModal::DeleteBranchConfirm { name: br, is_remote, force: false };
                 cx.notify();
             }),
         ),

@@ -2,7 +2,6 @@ use crate::git::{
     BlameLine, CommitEntry, ConflictDocument, DiffScope, FileDiff, GrepMatch, InvestigateEntry, InvestigateQuery,
     RebaseTodoItem, ReflogEntry,
 };
-use crate::review::{PullRequestDetail, PullRequestState, PullRequestSummary, ReviewTarget};
 use crate::ui::views::index_editor::IndexEditorDoc;
 use crate::ui::views::overview_ruler::OverviewRulerModel;
 use std::rc::Rc;
@@ -83,15 +82,5 @@ pub enum ActiveSpecialView {
         entries: Vec<InvestigateEntry>,
         selected_idx: Option<usize>,
         error: Option<String>,
-    },
-    ReviewBoard {
-        target: Option<ReviewTarget>,
-        state_filter: PullRequestState,
-        pull_requests: Vec<PullRequestSummary>,
-        selected_number: Option<u64>,
-        detail: Option<Box<PullRequestDetail>>,
-        loading: bool,
-        error: Option<String>,
-        creating_pr: bool,
     },
 }

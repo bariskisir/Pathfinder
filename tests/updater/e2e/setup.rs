@@ -6,7 +6,7 @@ use std::thread;
 use std::time::Duration;
 
 #[test]
-fn setup_exe_asset_selected_without_checksums_and_downloaded_cleanly() {
+fn setup_without_checksums_is_never_downloaded() {
     let setup_bytes = b"MOCK_NSIS_SETUP_EXECUTABLE".to_vec();
     let asset_name = "pathfinder-0.3.0-windows-x86_64-setup.exe";
 
@@ -35,30 +35,28 @@ fn setup_exe_asset_selected_without_checksums_and_downloaded_cleanly() {
 
     let routes = [
         ("/repos/bariskisir/pathfinder/releases/latest".to_string(), "application/json".to_string(), release_json),
-        (format!("/download/{asset_name}"), "application/octet-stream".to_string(), setup_bytes.clone()),
+        (format!("/download/{asset_name}"), "application/octet-stream".to_string(), setup_bytes),
     ];
 
     let server = thread::spawn(move || {
-        for _ in 0..2 {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut reader = BufReader::new(stream.try_clone().unwrap());
-            let mut req_line = String::new();
-            reader.read_line(&mut req_line).unwrap();
-            loop {
-                let mut h = String::new();
-                if reader.read_line(&mut h).unwrap_or(0) == 0 || h.trim().is_empty() {
-                    break;
-                }
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut req_line = String::new();
+        reader.read_line(&mut req_line).unwrap();
+        loop {
+            let mut h = String::new();
+            if reader.read_line(&mut h).unwrap_or(0) == 0 || h.trim().is_empty() {
+                break;
             }
-            let path = req_line.split_whitespace().nth(1).unwrap_or("/");
-            let (_, ctype, body) = routes.iter().find(|(p, _, _)| p == path).unwrap();
-            let header = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                body.len()
-            );
-            stream.write_all(header.as_bytes()).unwrap();
-            stream.write_all(body).unwrap();
         }
+        let path = req_line.split_whitespace().nth(1).unwrap_or("/");
+        let (_, ctype, body) = routes.iter().find(|(p, _, _)| p == path).unwrap();
+        let header = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        );
+        stream.write_all(header.as_bytes()).unwrap();
+        stream.write_all(body).unwrap();
     });
 
     let cfg = UpdateConfig {
@@ -77,8 +75,7 @@ fn setup_exe_asset_selected_without_checksums_and_downloaded_cleanly() {
     assert_eq!(info.asset_name, asset_name);
     assert!(info.checksums_url.is_none());
 
-    let downloaded = download_and_verify_release(&info, &cfg).unwrap();
-    assert_eq!(downloaded, setup_bytes);
+    assert!(matches!(download_and_verify_release(&info, &cfg), Err(UpdateError::ChecksumMissing(_))));
     server.join().unwrap();
 }
 

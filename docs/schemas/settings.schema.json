@@ -262,7 +262,7 @@
           "type": "number"
         },
         "lg_details_top_px": {
-          "default": 210.0,
+          "default": 100.0,
           "format": "float",
           "type": "number"
         },
@@ -356,6 +356,12 @@
       "description": "Main window workspace perspective.",
       "oneOf": [
         {
+          "enum": [
+            "agents"
+          ],
+          "type": "string"
+        },
+        {
           "const": "working_tree",
           "description": "File-oriented Working Tree perspective (Repositories, Branches, Files, Changes, Journal).",
           "type": "string"
@@ -376,55 +382,6 @@
           "type": "string"
         }
       ]
-    },
-    "ProxyMode": {
-      "description": "Network proxy selection for Git HTTP(S) and update checks.",
-      "oneOf": [
-        {
-          "const": "none",
-          "description": "Connect directly without any proxy.",
-          "type": "string"
-        },
-        {
-          "const": "system",
-          "description": "Respect OS / environment proxy configuration.",
-          "type": "string"
-        },
-        {
-          "const": "manual",
-          "description": "Route requests through an explicit manual proxy host and port.",
-          "type": "string"
-        }
-      ]
-    },
-    "ProxySettings": {
-      "description": "Network proxy settings persisted in `AppSettings`.",
-      "properties": {
-        "host": {
-          "default": "",
-          "description": "Manual proxy host (used only when `mode == ProxyMode::Manual`).",
-          "type": "string"
-        },
-        "mode": {
-          "$ref": "#/$defs/ProxyMode",
-          "default": "system",
-          "description": "Active proxy resolution mode."
-        },
-        "port": {
-          "default": 0,
-          "description": "Manual proxy port (used only when `mode == ProxyMode::Manual`).",
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "username": {
-          "default": "",
-          "description": "Optional proxy username (passwords are never stored in settings JSON).",
-          "type": "string"
-        }
-      },
-      "type": "object"
     },
     "RepoBookmark": {
       "description": "Persisted repository bookmark shown in the Repositories sidebar.",
@@ -472,40 +429,6 @@
       },
       "required": [
         "name"
-      ],
-      "type": "object"
-    },
-    "ReviewProviderConfig": {
-      "description": "Non-secret remote code-review provider configuration (`provider` + host + optional custom API base).\nAccess tokens are never serialized to `settings.json`; they live in the OS keychain.",
-      "properties": {
-        "api_base_url": {
-          "default": null,
-          "description": "Optional custom REST API base URL for self-hosted instances.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "host": {
-          "description": "Hostname (e.g. `\"github.com\"`, `\"gitlab.com\"`, or self-hosted domain).",
-          "type": "string"
-        },
-        "provider": {
-          "description": "Provider slug (`\"github\"` or `\"gitlab\"`).",
-          "type": "string"
-        },
-        "remote_name": {
-          "default": null,
-          "description": "Optional matching remote name (e.g. `\"origin\"`).",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "provider",
-        "host"
       ],
       "type": "object"
     },
@@ -577,6 +500,11 @@
     "ToolbarButtonsVisibility": {
       "description": "Per-button toolbar visibility switches configurable via `Configure Toolbar...`.",
       "properties": {
+        "agents": {
+          "default": true,
+          "description": "Show Agents in the Perspectives group.",
+          "type": "boolean"
+        },
         "apply_stash": {
           "default": true,
           "description": "Show Apply Stash button in the Stash group.",
@@ -720,7 +648,7 @@
         },
         "perspectives": {
           "default": true,
-          "description": "Show right-side perspective switcher buttons (Working Tree / Review / Workflow / Log Graph).",
+          "description": "Show right-side perspective switcher buttons (Working Tree / Review / Workflow / Log Graph / Agents).",
           "type": "boolean"
         },
         "stash": {
@@ -1109,7 +1037,7 @@
         "inspector_files_px": 240.0,
         "left_sidebar_px": 195.0,
         "lg_bottom_px": 260.0,
-        "lg_details_top_px": 210.0,
+        "lg_details_top_px": 100.0,
         "lg_right_px": 380.0,
         "output_pane_px": 120.0,
         "review_top_px": 0.0,
@@ -1158,15 +1086,6 @@
         "repositories": true
       }
     },
-    "proxy": {
-      "$ref": "#/$defs/ProxySettings",
-      "default": {
-        "host": "",
-        "mode": "system",
-        "port": 0,
-        "username": ""
-      }
-    },
     "pull_autostash": {
       "default": true,
       "type": "boolean"
@@ -1206,14 +1125,6 @@
       ],
       "items": {
         "$ref": "#/$defs/RepoGroup"
-      },
-      "type": "array"
-    },
-    "review_configs": {
-      "default": [],
-      "description": "Non-secret remote review provider endpoints (tokens are stored solely in OS keychain).",
-      "items": {
-        "$ref": "#/$defs/ReviewProviderConfig"
       },
       "type": "array"
     },
@@ -1268,7 +1179,7 @@
       "default": "push_then_pull"
     },
     "telemetry_enabled": {
-      "default": true,
+      "default": false,
       "description": "Share anonymous startup telemetry with Microsoft Application Insights.",
       "type": "boolean"
     },
@@ -1283,6 +1194,7 @@
     "toolbar_buttons": {
       "$ref": "#/$defs/ToolbarButtonsVisibility",
       "default": {
+        "agents": true,
         "apply_stash": true,
         "blame": true,
         "branch": true,

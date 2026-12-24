@@ -47,7 +47,7 @@ pub fn verify_context_menus_and_modals(
             subject: "side commit".into(),
             no_commit: false,
             mainline: 1,
-            parent_hashes: Vec::new(),
+            parent_hashes: Some(Vec::new()),
         },
         ActiveModal::SetUpstream { branch: "main".into() },
         ActiveModal::ResetToRef { target: "HEAD".into(), mode: ResetMode::Mixed },

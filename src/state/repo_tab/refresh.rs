@@ -27,7 +27,7 @@ impl RepoTabState {
     ) -> FullRefreshSnapshot {
         let is_wt_like = matches!(perspective, Perspective::WorkingTree | Perspective::Review);
         let needs_log = !is_wt_like;
-        let needs_diff = perspective != Perspective::LogGraph;
+        let needs_diff = !matches!(perspective, Perspective::LogGraph | Perspective::Agents);
         let journal_count = journal_limit.max(JOURNAL_PAGE_SIZE);
         log_query.first_parent = first_parent;
         log_query.skip = log_page_offset;
@@ -66,6 +66,9 @@ impl RepoTabState {
                 let h_log = s.spawn(|| {
                     if !needs_log {
                         return None;
+                    }
+                    if perspective == Perspective::Agents && log_query.extra_refs.is_empty() {
+                        return Some((0, vec![], vec![], false));
                     }
                     let (commits, has_more) =
                         repo.log_page(&log_query, LOG_PAGE_SIZE).unwrap_or_else(|_| (Vec::new(), false));

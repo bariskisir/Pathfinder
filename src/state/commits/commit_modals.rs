@@ -40,11 +40,14 @@ impl PathFinderApp {
         let wh = window.window_handle();
         let h_bg = hash.clone();
         self.begin_job(self.t("busy.loading_commit").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
             let msg = cx.background_executor().spawn(async move { repo.commit_full_message(&h_bg) }).await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     match msg {
                         Ok(full_msg) => {
                             app.code_editor_input.update(cx, |s, cx| {
@@ -77,11 +80,14 @@ impl PathFinderApp {
         let wh = window.window_handle();
         let h_bg = hash.clone();
         self.begin_job(self.t("busy.loading_commit").to_string(), cx);
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut gpui_kit::AsyncApp| {
             let info = cx.background_executor().spawn(async move { repo.commit_author(&h_bg) }).await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     match info {
                         Ok((name, email)) => {
                             app.open_modal(

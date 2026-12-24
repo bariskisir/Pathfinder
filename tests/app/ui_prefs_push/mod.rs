@@ -1,6 +1,7 @@
 mod commit_shortcuts;
 mod helpers;
 mod ssh_host;
+mod worktree_shortcuts;
 
 use crate::foundation::AppSettings;
 use crate::state::ActiveModal;
@@ -77,17 +78,17 @@ fn test_allow_force_push_preference_default_off_toggle_and_persistence(cx: &mut 
 }
 
 #[gpui_kit::test]
-fn test_telemetry_preference_defaults_on_and_persists(cx: &mut TestAppContext) {
+fn test_telemetry_preference_defaults_off_and_persists(cx: &mut TestAppContext) {
     let (_dir, settings_path, app, vcx) = init_app(cx, None, false);
 
-    app.read_with(vcx, |a, _| assert!(a.settings.telemetry_enabled));
+    app.read_with(vcx, |a, _| assert!(!a.settings.telemetry_enabled));
     app.update_in(vcx, |a, w, cx| a.open_preferences_modal(PrefsTab::Telemetry, w, cx));
     draw(vcx);
     click_selector(vcx, "pr-telemetry-enabled");
 
-    app.read_with(vcx, |a, _| assert!(!a.settings.telemetry_enabled));
+    app.read_with(vcx, |a, _| assert!(a.settings.telemetry_enabled));
     let persisted = AppSettings::load_from_path(&settings_path);
-    assert!(!persisted.telemetry_enabled);
+    assert!(persisted.telemetry_enabled);
 }
 
 #[gpui_kit::test]

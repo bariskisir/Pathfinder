@@ -1,3 +1,5 @@
+mod shortcut_ids;
+pub(crate) use shortcut_ids::configurable_shortcuts;
 mod shortcuts;
 pub(crate) use shortcuts::subscribe;
 mod banners;

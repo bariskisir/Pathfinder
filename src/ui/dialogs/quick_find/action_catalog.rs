@@ -177,6 +177,13 @@ pub(super) fn all_palette_commands(app: &PathFinderApp) -> Vec<PaletteCommand> {
             "Alt+4",
             Box::new(|a, _, cx| a.set_perspective(Perspective::LogGraph, cx)),
         ),
+        cmd(
+            "persp-agents",
+            "Window",
+            t("perspective.agents"),
+            "Alt+5",
+            Box::new(|a, _, cx| a.set_perspective(Perspective::Agents, cx)),
+        ),
     ];
     out.extend(remote_local_commands(app, m));
     out.extend(branch_query_help_commands(app, m));

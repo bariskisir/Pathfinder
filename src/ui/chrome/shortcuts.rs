@@ -1,5 +1,7 @@
 use super::context_menu::{CtxEntry, build_context_entries};
 use super::menu_bar::{MenuEntry, build_menu_entries};
+use super::shortcut_ids::{bound_action, command_id};
+use crate::foundation::ShortcutRegistry;
 use crate::state::{PathFinderApp, TopMenu};
 use crate::ui::widgets::AppActionFn;
 use gpui_kit::{Context, Keystroke, Subscription};
@@ -17,20 +19,21 @@ pub(crate) fn matches_shortcut(label: &str, key: &Keystroke) -> bool {
     if label.is_empty() {
         return false;
     }
-    let mut parts = label.trim_start_matches('⌘').split('+').filter(|p| !p.is_empty());
+    let normalized = label.trim().replace('⌘', "Cmd+").replace('⌥', "Alt+").replace('⇧', "Shift+");
+    let mut parts = normalized.split('+').map(str::trim).filter(|p| !p.is_empty());
     let Some(name) = parts.next_back() else {
         return false;
     };
     let mut control = false;
-    let mut platform = label.starts_with('⌘');
+    let mut platform = false;
     let mut alt = false;
     let mut shift = false;
     for part in parts {
-        match part {
-            "Ctrl" => control = true,
-            "Cmd" => platform = true,
-            "Shift" => shift = true,
-            "Alt" => alt = true,
+        match part.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => control = true,
+            "cmd" | "command" => platform = true,
+            "shift" => shift = true,
+            "alt" | "option" => alt = true,
             _ => return false,
         }
     }
@@ -52,12 +55,14 @@ fn context_command(entries: Vec<CtxEntry>, key: &Keystroke) -> Option<Command> {
     })
 }
 
-fn menu_command(entries: Vec<MenuEntry>, key: &Keystroke) -> Option<Command> {
+fn menu_command(entries: Vec<MenuEntry>, key: &Keystroke, custom: Option<&str>) -> Option<Command> {
     entries.into_iter().find_map(|entry| match entry {
-        MenuEntry::Item { shortcut, enabled, action, .. } if matches_shortcut(&shortcut, key) => {
+        MenuEntry::Item { id, shortcut, enabled, action, .. }
+            if matches_shortcut(&shortcut, key) && custom.is_none_or(|name| command_id(&id) == Some(name)) =>
+        {
             Some(command(enabled, action))
         }
-        MenuEntry::Submenu { children, .. } => menu_command(children, key),
+        MenuEntry::Submenu { children, .. } => menu_command(children, key, custom),
         _ => None,
     })
 }
@@ -71,15 +76,40 @@ fn resolve(app: &PathFinderApp, key: &Keystroke) -> Option<Command> {
     if app.has_blocking_main_modal() {
         return None;
     }
+    let bindings = &app.settings.custom_shortcuts;
+    for (id, label) in bindings {
+        if matches_shortcut(label, key) {
+            if let Some(cmd) = TopMenu::ALL
+                .into_iter()
+                .find_map(|menu| menu_command(build_menu_entries(app, menu), key, Some(id)))
+            {
+                return Some(cmd);
+            }
+            if let Some(action) = bound_action(id) {
+                return Some(Command::Run(Box::new(move |_, window, cx| {
+                    window.dispatch_action(action.boxed_clone(), cx)
+                })));
+            }
+        }
+    }
+    let rebound = || {
+        !bindings.is_empty()
+            && ShortcutRegistry::all()
+                .iter()
+                .any(|sc| bindings.contains_key(sc.id) && matches_shortcut(&sc.display(), key))
+    };
     if let Some(menu) = app.open_menu
-        && let Some(action) = menu_command(build_menu_entries(app, menu), key)
+        && let Some(action) = menu_command(build_menu_entries(app, menu), key, None)
     {
         return Some(action);
     }
     if key.key == "f2" {
-        return None;
+        return rebound().then_some(Command::Disabled);
     }
-    TopMenu::ALL.into_iter().find_map(|menu| menu_command(build_menu_entries(app, menu), key))
+    TopMenu::ALL
+        .into_iter()
+        .find_map(|menu| menu_command(build_menu_entries(app, menu), key, None))
+        .or_else(|| rebound().then_some(Command::Disabled))
 }
 
 pub(crate) fn subscribe(cx: &mut Context<PathFinderApp>) -> Subscription {
@@ -87,13 +117,10 @@ pub(crate) fn subscribe(cx: &mut Context<PathFinderApp>) -> Subscription {
     cx.intercept_keystrokes(move |event, window, cx| {
         let key = &event.keystroke;
         let mods = key.modifiers;
-        if !(mods.control
+        let shortcut_key = mods.control
             || mods.platform
             || mods.alt
-            || key.key.strip_prefix('f').is_some_and(|n| n.parse::<u8>().is_ok()))
-        {
-            return;
-        }
+            || key.key.strip_prefix('f').is_some_and(|n| n.parse::<u8>().is_ok());
         if event
             .context_stack
             .iter()
@@ -102,6 +129,16 @@ pub(crate) fn subscribe(cx: &mut Context<PathFinderApp>) -> Subscription {
             return;
         }
         let _ = owner.update(cx, |app, cx| {
+            if !shortcut_key
+                && (app.settings.custom_shortcuts.is_empty()
+                    || !(app.settings.custom_shortcuts.values().any(|label| matches_shortcut(label, key))
+                        || matches!(
+                            key.key.as_str(),
+                            "up" | "down" | "pageup" | "pagedown" | "home" | "end" | "enter" | "delete"
+                        )))
+            {
+                return;
+            }
             let windows = &app.detail_windows;
             if ![windows.main_window, windows.special_view.handle, windows.inspector.handle]
                 .into_iter()

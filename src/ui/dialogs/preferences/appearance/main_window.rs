@@ -108,6 +108,13 @@ pub(super) fn render(
                     cx,
                 ))
                 .child(mode_card(
+                    "pr-mw-agents",
+                    t("perspective.agents"),
+                    t("prefs.mode_agents_desc"),
+                    Perspective::Agents,
+                    cx,
+                ))
+                .child(mode_card(
                     "pr-mw-wt",
                     t("prefs.mode_working_tree"),
                     t("prefs.mode_working_tree_desc"),

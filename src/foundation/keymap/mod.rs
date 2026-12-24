@@ -16,7 +16,6 @@ pub enum ActionCategory {
     Remote,
     Local,
     Branch,
-    Review,
     Query,
     Tools,
     Window,
@@ -49,7 +48,6 @@ impl ActionCategory {
             ActionCategory::Remote => "Remote",
             ActionCategory::Local => "Local",
             ActionCategory::Branch => "Branch",
-            ActionCategory::Review => "Review",
             ActionCategory::Query => "Query",
             ActionCategory::Tools => "Tools",
             ActionCategory::Window => "Window",
@@ -71,7 +69,6 @@ impl ActionCategory {
             | ActionCategory::Remote
             | ActionCategory::Local
             | ActionCategory::Branch
-            | ActionCategory::Review
             | ActionCategory::Query
             | ActionCategory::Tools
             | ActionCategory::Window

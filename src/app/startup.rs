@@ -18,7 +18,7 @@ impl Startup {
     }
 
     pub fn open(self, cx: &mut App) -> anyhow::Result<()> {
-        let bounds = resolve_saved_window_bounds(self.settings.window_bounds, false, 1260.0, 780.0, cx);
+        let bounds = resolve_saved_window_bounds(self.settings.window_bounds, true, 1260.0, 780.0, cx);
         let minimum = size(px(WindowBoundsState::MIN_WIDTH), px(WindowBoundsState::MIN_HEIGHT));
         let options = build_os_window_options(format!("{APP_NAME} v{APP_VERSION}"), bounds, minimum);
         gpui_kit::open_window(options, cx, move |window, cx| {

@@ -1,7 +1,7 @@
 use crate::foundation::platform;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub trait LocaleSource {
     fn load_strings(&self, locale_code: &str) -> Option<BTreeMap<String, String>>;
@@ -14,18 +14,18 @@ pub trait LocaleSource {
 #[derive(Debug, Clone)]
 pub struct FilesystemLocaleSource {
     search_dirs: Vec<PathBuf>,
+    bundled: bool,
 }
 
 impl FilesystemLocaleSource {
     pub fn from_dir(dir: PathBuf) -> Self {
-        Self { search_dirs: vec![dir] }
+        Self { search_dirs: vec![dir], bundled: false }
     }
 
     pub fn build_search_dirs(
         env_override: Option<PathBuf>,
         appdir: Option<PathBuf>,
         exe_path: Option<PathBuf>,
-        cwd: Option<PathBuf>,
         config_dir: PathBuf,
     ) -> Vec<PathBuf> {
         let mut dirs = Vec::new();
@@ -47,11 +47,8 @@ impl FilesystemLocaleSource {
             dirs.push(PathBuf::from("/usr/share/pathfinder/locales"));
             dirs.push(PathBuf::from("/usr/local/share/pathfinder/locales"));
         }
-        if let Some(cur) = cwd {
-            dirs.push(cur.join("locales"));
-        }
         dirs.push(config_dir.join("locales"));
-        dirs.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("locales"));
+        dirs.retain(|dir| dir.is_absolute());
         dirs
     }
 
@@ -59,14 +56,9 @@ impl FilesystemLocaleSource {
         let env_override =
             std::env::var("PATHFINDER_LOCALES_DIR").ok().filter(|s| !s.trim().is_empty()).map(PathBuf::from);
         let appdir = std::env::var("APPDIR").ok().filter(|s| !s.trim().is_empty()).map(PathBuf::from);
-        let search_dirs = Self::build_search_dirs(
-            env_override,
-            appdir,
-            std::env::current_exe().ok(),
-            std::env::current_dir().ok(),
-            platform::config_dir(),
-        );
-        Self { search_dirs }
+        let search_dirs =
+            Self::build_search_dirs(env_override, appdir, std::env::current_exe().ok(), platform::config_dir());
+        Self { search_dirs, bundled: true }
     }
 
     fn resolve_active_dir(&self) -> Option<PathBuf> {
@@ -76,6 +68,9 @@ impl FilesystemLocaleSource {
 
 impl LocaleSource for FilesystemLocaleSource {
     fn load_strings(&self, locale_code: &str) -> Option<BTreeMap<String, String>> {
+        if !locale_code.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')) {
+            return None;
+        }
         let filename = format!("{locale_code}.json");
         for dir in &self.search_dirs {
             let candidate = dir.join(&filename);
@@ -86,7 +81,20 @@ impl LocaleSource for FilesystemLocaleSource {
                 return Some(parsed);
             }
         }
-        None
+        if !self.bundled {
+            return None;
+        }
+        let raw = match locale_code {
+            "de" => include_str!("../../../locales/de.json"),
+            "en" => include_str!("../../../locales/en.json"),
+            "es" => include_str!("../../../locales/es.json"),
+            "fr" => include_str!("../../../locales/fr.json"),
+            "ja" => include_str!("../../../locales/ja.json"),
+            "tr" => include_str!("../../../locales/tr.json"),
+            "zh-CN" => include_str!("../../../locales/zh-CN.json"),
+            _ => return None,
+        };
+        serde_json::from_str(raw).ok()
     }
 
     fn discover_locale_codes(&self) -> Vec<String> {

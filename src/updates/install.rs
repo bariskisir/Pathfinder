@@ -14,6 +14,7 @@ fn spawn_detached_installer(setup_path: &Path) -> std::io::Result<()> {
 
         let attempt = |flags: u32| {
             Command::new(setup_path)
+                .arg("/UPDATE")
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -28,6 +29,7 @@ fn spawn_detached_installer(setup_path: &Path) -> std::io::Result<()> {
     #[cfg(not(windows))]
     {
         Command::new(setup_path)
+            .arg("/UPDATE")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -82,7 +84,22 @@ pub fn cleanup_old_binary_at(current_exe: &Path) {
     }
 }
 
+const INSTALLER: &str = "pathfinder-setup.exe";
+fn installer_cache() -> PathBuf {
+    crate::foundation::platform::cache_dir().join("updates")
+}
+
 pub fn cleanup_old_binary() {
+    if let Ok(entries) = fs::read_dir(installer_cache()) {
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().starts_with("setup-")
+                && entry.file_type().is_ok_and(|ty| ty.is_dir())
+            {
+                let _ = fs::remove_file(entry.path().join(INSTALLER));
+                let _ = fs::remove_dir(entry.path());
+            }
+        }
+    }
     if let Ok(exe) = std::env::current_exe() {
         cleanup_old_binary_at(&exe);
     }
@@ -96,16 +113,13 @@ pub fn install_update(release: &ReleaseInfo, config: &UpdateConfig) -> UpdateRes
 
     if release.asset_name.to_ascii_lowercase().ends_with(".exe") {
         let setup_bytes = download_verified_asset_bytes(release, config)?;
-        let safe_name = Path::new(&release.asset_name)
-            .file_name()
-            .and_then(|s| s.to_str())
-            .filter(|s| !s.is_empty() && *s != "." && *s != "..")
-            .unwrap_or("pathfinder-setup.exe");
-
-        let private_dir = tempfile::Builder::new().prefix("pathfinder-setup-").tempdir()?.keep();
-        let setup_path = private_dir.join(safe_name);
+        let cache = installer_cache();
+        fs::create_dir_all(&cache)?;
+        let private_dir = tempfile::Builder::new().prefix("setup-").tempdir_in(cache)?;
+        let setup_path = private_dir.path().join(INSTALLER);
         fs::write(&setup_path, &setup_bytes)?;
         spawn_detached_installer(&setup_path)?;
+        let _ = private_dir.keep();
         return Ok(setup_path);
     }
 

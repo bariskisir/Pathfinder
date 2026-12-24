@@ -7,7 +7,7 @@ mod special_view;
 
 pub use context_menu::{CloneStep, CloneWizardState, ContextMenuState, ContextMenuTarget};
 pub use diff_hover::{GutterHoverActionKind, HoveredGutterBlock};
-pub use modal::ActiveModal;
+pub use modal::{ActiveModal, TransferPlan};
 pub use repo_settings::{RepoSettingsDraft, RepoSettingsTab};
 pub use special_view::{ActiveSpecialView, BlameHighlightMode};
 
@@ -21,7 +21,6 @@ pub enum TopMenu {
     Remote,
     Local,
     Branch,
-    Review,
     Query,
     Tools,
     Window,
@@ -29,14 +28,13 @@ pub enum TopMenu {
 }
 
 impl TopMenu {
-    pub const ALL: [TopMenu; 11] = [
+    pub const ALL: [TopMenu; 10] = [
         TopMenu::Repository,
         TopMenu::Edit,
         TopMenu::View,
         TopMenu::Remote,
         TopMenu::Local,
         TopMenu::Branch,
-        TopMenu::Review,
         TopMenu::Query,
         TopMenu::Tools,
         TopMenu::Window,
@@ -51,7 +49,6 @@ impl TopMenu {
             TopMenu::Local => "menu.local",
             TopMenu::Remote => "menu.remote",
             TopMenu::Branch => "menu.branch",
-            TopMenu::Review => "menu.review",
             TopMenu::Query => "menu.query",
             TopMenu::Tools => "menu.tools",
             TopMenu::Window => "menu.window",
@@ -114,8 +111,6 @@ pub enum PrefsTab {
     DiffTools,
 
     ConflictSolvers,
-
-    Proxy,
 
     Telemetry,
 

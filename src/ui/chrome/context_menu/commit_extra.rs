@@ -13,6 +13,7 @@ pub(super) fn append_rewrite_entries(
     let t = |k: &str| cat.t(k).to_string();
     let is_multi = selected_hashes.len() >= 2;
     let single_only = !is_multi;
+    let writable = single_only && app.can_rewrite_commit(hash);
 
     let h_mod = hash.to_string();
     let h_spl = hash.to_string();
@@ -31,7 +32,7 @@ pub(super) fn append_rewrite_entries(
             "cm-modify",
             t("ctx.commit.modify"),
             "",
-            single_only,
+            writable,
             false,
             Box::new(move |a, _, cx| {
                 a.open_modify_or_split_commit_modal(h_mod.clone(), sh_mod.clone(), String::new(), false, cx);
@@ -41,7 +42,7 @@ pub(super) fn append_rewrite_entries(
             "cm-split",
             t("ctx.commit.split"),
             "",
-            single_only,
+            writable,
             false,
             Box::new(move |a, _, cx| {
                 a.open_modify_or_split_commit_modal(h_spl.clone(), sh_spl.clone(), String::new(), true, cx);
@@ -51,7 +52,7 @@ pub(super) fn append_rewrite_entries(
             "cm-squash-sel",
             t("ctx.commit.squash"),
             format!("{mod_key}+J"),
-            is_multi,
+            is_multi && selected_hashes.iter().all(|h| app.can_rewrite_commit(h)),
             false,
             Box::new(move |a, w, cx| {
                 a.open_squash_selected_commits_modal(sel_sq.clone(), w, cx);
@@ -61,7 +62,7 @@ pub(super) fn append_rewrite_entries(
             "cm-edit-msg",
             t("ctx.commit.edit_message"),
             "F2",
-            single_only,
+            writable,
             false,
             Box::new(move |a, w, cx| {
                 a.open_edit_commit_message_modal(h_em.clone(), sh_em.clone(), w, cx);
@@ -71,7 +72,7 @@ pub(super) fn append_rewrite_entries(
             "cm-edit-author",
             t("ctx.commit.edit_author"),
             "",
-            single_only,
+            writable,
             false,
             Box::new(move |a, w, cx| {
                 a.open_edit_commit_author_modal(h_ea.clone(), sh_ea.clone(), w, cx);

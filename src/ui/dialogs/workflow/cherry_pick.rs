@@ -108,3 +108,54 @@ pub(super) fn render(
             .into_any_element(),
     )
 }
+
+pub(super) fn select_parent(
+    app: &PathFinderApp,
+    plan: crate::state::types::TransferPlan,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> (String, f32, gpui_kit::AnyElement) {
+    let hover = color_to_hsla(p.list_hover_bg);
+    let title = app.t(if plan.revert { "dialog.revert_title" } else { "journal.cherry_pick" }).to_string();
+    let mut body = div().flex().flex_col().gap(px(8.0)).child(app.t("revert.select_mainline_parent").to_string());
+    if let Some((index, (hash, parents, _))) =
+        plan.commits.iter().enumerate().find(|(_, (_, parents, choice))| parents.len() > 1 && choice.is_none())
+    {
+        body = body.child(hash.clone());
+        for (i, parent) in parents.iter().enumerate() {
+            let mut next = plan.clone();
+            next.commits[index].2 = Some((i + 1) as u32);
+            let label = format!(
+                "{} #{}  {}",
+                app.t("revert.parent_label"),
+                i + 1,
+                crate::foundation::truncate_chars(parent, 12)
+            );
+            body = body.child(
+                div()
+                    .id(("choose-parent", i))
+                    .cursor_pointer()
+                    .bg(color_to_hsla(p.sidebar_bg))
+                    .p(px(8.0))
+                    .hover(move |el| el.bg(hover))
+                    .child(label)
+                    .on_click(cx.listener(move |a, _, _, cx| a.continue_transfer(next.clone(), cx))),
+            );
+        }
+    }
+    (
+        title,
+        460.0,
+        body.child(secondary_btn(
+            "cancel-transfer",
+            app.t("common.cancel").to_string(),
+            p,
+            cx,
+            Box::new(|a, _, cx| {
+                a.modal = ActiveModal::None;
+                cx.notify();
+            }),
+        ))
+        .into_any_element(),
+    )
+}

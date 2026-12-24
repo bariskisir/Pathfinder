@@ -10,7 +10,6 @@ mod modal_overlay;
 mod preferences;
 mod quick_find;
 mod repository;
-mod review_configure;
 mod ssh_host_dialog;
 mod toolbar_config;
 mod tools_dialogs;
@@ -75,6 +74,7 @@ pub fn render_active_modal(
         | ActiveModal::ExitConfirm
         | ActiveModal::StashBranch { .. }
         | ActiveModal::CherryPickOptions { .. }
+        | ActiveModal::SelectMainline(_)
         | ActiveModal::RevertOptions { .. }
         | ActiveModal::CommitInspector { .. }
         | ActiveModal::StashInspector { .. }
@@ -155,9 +155,6 @@ pub fn render_active_modal(
         }
         ActiveModal::GarbageCollection { aggressive, prune_now } => {
             tools_dialogs::render_garbage_collection(app, aggressive, prune_now, &p, cx)
-        }
-        ActiveModal::ReviewConfigure { provider, host, has_saved_token } => {
-            review_configure::render_review_configure(app, provider, host, has_saved_token, &p, cx)
         }
     };
 

@@ -1,4 +1,4 @@
-use crate::git::error::{GitError, GitResult};
+use crate::git::error::GitResult;
 use crate::git::repo::GitRepository;
 use crate::git::runner::GitCommandSpec;
 use std::fs;
@@ -41,7 +41,10 @@ impl GitRepository {
 
         let mut changed = 0usize;
         for rel in paths {
-            let full = self.root.join(rel);
+            let full = self.checked_file_path(rel)?;
+            if !fs::symlink_metadata(&full)?.is_file() {
+                continue;
+            }
             let Ok(bytes) = fs::read(&full) else {
                 continue;
             };
@@ -59,27 +62,18 @@ impl GitRepository {
             }
         }
 
-        let mut args = vec!["add".to_string(), "--renormalize".to_string(), "--".to_string()];
-        args.extend(paths.iter().cloned());
-        let _ = self.runner.run_raw(&GitCommandSpec::new(&self.root, args));
         Ok(changed)
     }
 
     pub fn fix_case_change(&self, old_rel: &str, new_rel: &str) -> GitResult<()> {
-        let old_rel = old_rel.trim();
-        let new_rel = new_rel.trim();
-        if old_rel.is_empty() || new_rel.is_empty() {
-            return Err(GitError::InvalidInput("source and target paths cannot be empty".into()));
-        }
-        if old_rel == new_rel {
-            return Ok(());
-        }
-        if old_rel.eq_ignore_ascii_case(new_rel) {
-            let tmp = format!("{old_rel}.pf_case_tmp");
-            self.runner.run(&GitCommandSpec::new(&self.root, ["mv", "-f", "--", old_rel, &tmp]))?;
-            if let Err(e) = self.runner.run(&GitCommandSpec::new(&self.root, ["mv", "-f", "--", &tmp, new_rel])) {
-                let _ = self.runner.run_raw(&GitCommandSpec::new(&self.root, ["mv", "-f", "--", &tmp, old_rel]));
-                return Err(e);
+        if old_rel != new_rel && old_rel.eq_ignore_ascii_case(new_rel) {
+            self.checked_file_path(old_rel)?;
+            self.checked_file_path(new_rel)?;
+            let tmp = format!(".pf-case-{}", uuid::Uuid::new_v4());
+            self.move_tracked(old_rel, &tmp)?;
+            if let Err(err) = self.move_tracked(&tmp, new_rel) {
+                self.move_tracked(&tmp, old_rel)?;
+                return Err(err);
             }
             Ok(())
         } else {
@@ -93,7 +87,7 @@ impl GitRepository {
         }
         let mut args = vec!["checkout".to_string(), "-m".to_string(), "--".to_string()];
         args.extend(paths.iter().cloned());
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths())?;
         Ok(())
     }
 }

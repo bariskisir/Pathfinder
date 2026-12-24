@@ -140,7 +140,7 @@ impl Default for LayoutRatios {
             wf_right_px: 280.0,
             wf_right_top_px: 280.0,
             lg_right_px: 380.0,
-            lg_details_top_px: 210.0,
+            lg_details_top_px: 100.0,
             lg_bottom_px: 260.0,
             inspector_files_px: 240.0,
         }

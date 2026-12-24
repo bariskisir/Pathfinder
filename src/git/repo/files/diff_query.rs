@@ -62,7 +62,7 @@ impl GitRepository {
                     show_args.push("--".to_string());
                     show_args.push(p.to_string());
                 }
-                let out = self.runner.run(&GitCommandSpec::new(&self.root, show_args).silent())?;
+                let out = self.runner.run(&GitCommandSpec::new(&self.root, show_args).literal_paths().silent())?;
                 let mut parsed =
                     parse_unified_diff_with_limit(&out.stdout_lossy(), opts.word_level, opts.max_lines);
                 if opts.ignore_case {
@@ -80,7 +80,7 @@ impl GitRepository {
             args.push(p.to_string());
         }
 
-        let out = self.runner.run(&GitCommandSpec::new(&self.root, args).silent())?;
+        let out = self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths().silent())?;
         let mut parsed = parse_unified_diff_with_limit(&out.stdout_lossy(), opts.word_level, opts.max_lines);
         if opts.ignore_case {
             apply_ignore_case_filter(&mut parsed);
@@ -92,7 +92,11 @@ impl GitRepository {
         {
             let is_tracked = self
                 .runner
-                .run_raw(&GitCommandSpec::new(&self.root, ["ls-files", "--error-unmatch", "--", rel]).silent())?
+                .run_raw(
+                    &GitCommandSpec::new(&self.root, ["ls-files", "--error-unmatch", "--", rel])
+                        .literal_paths()
+                        .silent(),
+                )?
                 .success;
             if !is_tracked {
                 let full = self.root.join(rel);

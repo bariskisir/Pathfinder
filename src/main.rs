@@ -4,7 +4,6 @@ mod app;
 pub mod assets;
 pub mod foundation;
 pub mod git;
-pub mod review;
 pub mod state;
 mod telemetry;
 #[cfg(test)]
@@ -20,6 +19,8 @@ fn main() -> anyhow::Result<()> {
     if first.as_deref() == Some(std::ffi::OsStr::new("--write-config-schema")) {
         let path = args.next().ok_or_else(|| anyhow::anyhow!("Expected a schema output path"))?;
         std::fs::write(path, foundation::AppSettings::json_schema_pretty()?)?;
+    } else if first.as_ref().is_some_and(|arg| arg.to_string_lossy().starts_with("-")) || args.next().is_some() {
+        anyhow::bail!("Expected a single repository path");
     } else {
         app::run(first.map(std::path::PathBuf::from));
     }

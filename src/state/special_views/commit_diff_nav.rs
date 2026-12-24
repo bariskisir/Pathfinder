@@ -40,7 +40,7 @@ impl PathFinderApp {
 
     pub fn reload_selected_commit_file_if_open(&mut self, cx: &mut Context<Self>) {
         let should_reload = matches!(self.modal, ActiveModal::CommitInspector { .. })
-            || matches!(self.perspective, Perspective::LogGraph | Perspective::Workflow);
+            || matches!(self.perspective, Perspective::LogGraph | Perspective::Agents | Perspective::Workflow);
         if !should_reload {
             return;
         }

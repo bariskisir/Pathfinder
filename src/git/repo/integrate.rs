@@ -3,14 +3,6 @@ use crate::git::repo::{GitRepository, MergeMode, RebaseOptions, ResetMode};
 use crate::git::runner::GitCommandSpec;
 
 impl GitRepository {
-    fn is_merge_commit(&self, rev: &str) -> bool {
-        self.runner
-            .run_raw(&GitCommandSpec::new(&self.root, ["rev-list", "--parents", "-n", "1", rev]).silent())
-            .ok()
-            .filter(|o| o.success)
-            .is_some_and(|o| o.stdout_lossy().split_whitespace().count() > 2)
-    }
-
     pub fn merge(&self, branch: &str, mode: MergeMode, no_commit: bool) -> GitResult<()> {
         let mut args = vec!["merge".to_string(), "--no-edit".to_string()];
         match mode {
@@ -95,6 +87,15 @@ impl GitRepository {
         no_commit: bool,
         append_sha: bool,
     ) -> GitResult<()> {
+        self.cherry_pick_mainline(commits, no_commit, append_sha, None)
+    }
+    pub fn cherry_pick_mainline(
+        &self,
+        commits: &[String],
+        no_commit: bool,
+        append_sha: bool,
+        mainline: Option<u32>,
+    ) -> GitResult<()> {
         if commits.is_empty() {
             return Ok(());
         }
@@ -105,10 +106,10 @@ impl GitRepository {
         if append_sha && !no_commit {
             args.push("-x".to_string());
         }
-        if commits.len() == 1 && self.is_merge_commit(&commits[0]) {
-            args.push("-m".to_string());
-            args.push("1".to_string());
+        if let Some(parent) = mainline {
+            args.extend(["-m".to_string(), parent.to_string()]);
         }
+        args.push("--".into());
         args.extend(commits.iter().cloned());
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;
         Ok(())
@@ -126,17 +127,30 @@ impl GitRepository {
     }
 
     pub fn revert_commit(&self, commit: &str, no_commit: bool) -> GitResult<()> {
+        self.revert_commits(&[commit.to_owned()], no_commit, None)
+    }
+
+    pub(crate) fn revert_commits(
+        &self,
+        commits: &[String],
+        no_commit: bool,
+        mainline: Option<u32>,
+    ) -> GitResult<()> {
+        if commits.is_empty() {
+            return Ok(());
+        }
         let mut args = vec!["revert".to_string()];
-        if no_commit {
-            args.push("--no-commit".to_string());
-        } else {
-            args.push("--no-edit".to_string());
+        if let Some(parent) = mainline {
+            if parent == 0 {
+                return Err(crate::git::error::GitError::InvalidInput(
+                    "mainline parent index must be >= 1".into(),
+                ));
+            }
+            args.extend(["-m".to_owned(), parent.to_string()]);
         }
-        if self.is_merge_commit(commit) {
-            args.push("-m".to_string());
-            args.push("1".to_string());
-        }
-        args.push(commit.to_string());
+        args.push(if no_commit { "--no-commit" } else { "--no-edit" }.into());
+        args.push("--".into());
+        args.extend_from_slice(commits);
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;
         Ok(())
     }
@@ -175,21 +189,7 @@ impl GitRepository {
     }
 
     pub fn revert_commit_with_mainline(&self, commit: &str, mainline: u32, no_commit: bool) -> GitResult<()> {
-        if mainline == 0 {
-            return Err(crate::git::error::GitError::InvalidInput(
-                "mainline parent index must be >= 1".to_string(),
-            ));
-        }
-        let mut args = vec!["revert".to_string(), "-m".to_string(), mainline.to_string()];
-        if no_commit {
-            args.push("--no-commit".to_string());
-        } else {
-            args.push("--no-edit".to_string());
-        }
-        args.push("--".to_string());
-        args.push(commit.trim().to_string());
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
-        Ok(())
+        self.revert_commits(&[commit.trim().to_owned()], no_commit, Some(mainline))
     }
 
     pub fn rebase_branch_onto_head(&self, branch: &str, autostash: bool) -> GitResult<()> {

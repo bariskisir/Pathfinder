@@ -71,3 +71,24 @@ fn test_submodules_and_worktrees() {
     repo.prune_worktrees().unwrap();
     assert_eq!(repo.list_worktrees().unwrap().len(), 1);
 }
+
+#[test]
+fn recorded_submodules_cannot_enable_local_transport() {
+    let (_sub, source) = setup_repo();
+    write_and_commit(&source, "private.txt", "local only", "source");
+    let (_root, repo) = setup_repo();
+    write_and_commit(&repo, "root.txt", "root", "initial");
+    repo.add_submodule(&source.root().to_string_lossy(), "libs/example").unwrap();
+    repo.commit(&CommitOptions { message: "record local module".into(), ..Default::default() }).unwrap();
+    let copy = TempDir::new().unwrap();
+    repo.runner()
+        .run(&crate::git::GitCommandSpec::new(
+            copy.path(),
+            ["clone", "--no-local", &repo.root().to_string_lossy(), "."],
+        ))
+        .unwrap();
+    let cloned = crate::git::GitRepository::open(copy.path(), crate::git::SystemGitRunner::default()).unwrap();
+    assert!(cloned.update_submodules(true, true).is_err());
+    assert!(cloned.reset_submodules().is_err());
+    assert!(!copy.path().join("libs/example/private.txt").exists());
+}

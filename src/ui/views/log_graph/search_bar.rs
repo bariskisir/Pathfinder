@@ -43,6 +43,7 @@ pub(super) fn render_graph_header(
         format!("{}{suffix}", cat.tf("log.page_range", &[("start", &start_s), ("end", &end_s)]))
     };
     let page_sz_s = LOG_PAGE_SIZE.to_string();
+    let agents = app.perspective == crate::foundation::Perspective::Agents;
     let checked_count = app.active_tab().map_or(0, |t| t.log_checked_refs.len());
     let is_all_refs = *ref_scope == LogRefScope::AllRefs && checked_count == 0;
     let is_head_only = *ref_scope == LogRefScope::CurrentBranch && checked_count == 0;
@@ -100,57 +101,59 @@ pub(super) fn render_graph_header(
                 .child(Icon::new(IconName::Search).size(px(12.0)).text_color(fg)),
         )
         .child(div().w(px(1.0)).h(px(14.0)).bg(border))
-        .child(underlined_toggle(
-            "log-scope-all",
-            cat.t("log.all_refs").to_string(),
-            is_all_refs,
-            p,
-            cx,
-            Box::new(|a, cx| a.set_log_ref_scope(LogRefScope::AllRefs, cx)),
-        ))
-        .child(underlined_toggle(
-            "log-scope-head",
-            cat.t("log.current_branch").to_string(),
-            is_head_only,
-            p,
-            cx,
-            Box::new(|a, cx| a.set_log_ref_scope(LogRefScope::CurrentBranch, cx)),
-        ))
-        .when(checked_count > 0, |el| {
-            el.child(
-                div()
-                    .id("log-scope-checked")
-                    .debug_selector(|| "log-scope-checked".to_string())
-                    .px(px(5.0))
-                    .py(px(1.5))
-                    .rounded(px(3.0))
-                    .bg(accent)
-                    .text_color(accent_fg)
-                    .text_size(rems(0.6875))
-                    .cursor_pointer()
-                    .on_click(cx.listener(|a, _, _, cx| {
-                        a.set_log_ref_scope(LogRefScope::AllRefs, cx);
-                    }))
-                    .child(format!("✓ {checked_count} ×")),
-            )
-        })
-        .when_some(selected_ref_name, |el, rname| {
-            el.child(
-                div()
-                    .id("log-scope-custom")
-                    .debug_selector(|| "log-scope-custom".to_string())
-                    .px(px(5.0))
-                    .py(px(1.5))
-                    .rounded(px(3.0))
-                    .bg(accent)
-                    .text_color(accent_fg)
-                    .text_size(rems(0.6875))
-                    .cursor_pointer()
-                    .on_click(cx.listener(|a, _, _, cx| {
-                        a.set_log_ref_scope(LogRefScope::AllRefs, cx);
-                    }))
-                    .child(format!("{rname} ×")),
-            )
+        .when(!agents, |el| {
+            el.child(underlined_toggle(
+                "log-scope-all",
+                cat.t("log.all_refs").to_string(),
+                is_all_refs,
+                p,
+                cx,
+                Box::new(|a, cx| a.set_log_ref_scope(LogRefScope::AllRefs, cx)),
+            ))
+            .child(underlined_toggle(
+                "log-scope-head",
+                cat.t("log.current_branch").to_string(),
+                is_head_only,
+                p,
+                cx,
+                Box::new(|a, cx| a.set_log_ref_scope(LogRefScope::CurrentBranch, cx)),
+            ))
+            .when(checked_count > 0, |el| {
+                el.child(
+                    div()
+                        .id("log-scope-checked")
+                        .debug_selector(|| "log-scope-checked".to_string())
+                        .px(px(5.0))
+                        .py(px(1.5))
+                        .rounded(px(3.0))
+                        .bg(accent)
+                        .text_color(accent_fg)
+                        .text_size(rems(0.6875))
+                        .cursor_pointer()
+                        .on_click(cx.listener(|a, _, _, cx| {
+                            a.set_log_ref_scope(LogRefScope::AllRefs, cx);
+                        }))
+                        .child(format!("✓ {checked_count} ×")),
+                )
+            })
+            .when_some(selected_ref_name, |el, rname| {
+                el.child(
+                    div()
+                        .id("log-scope-custom")
+                        .debug_selector(|| "log-scope-custom".to_string())
+                        .px(px(5.0))
+                        .py(px(1.5))
+                        .rounded(px(3.0))
+                        .bg(accent)
+                        .text_color(accent_fg)
+                        .text_size(rems(0.6875))
+                        .cursor_pointer()
+                        .on_click(cx.listener(|a, _, _, cx| {
+                            a.set_log_ref_scope(LogRefScope::AllRefs, cx);
+                        }))
+                        .child(format!("{rname} ×")),
+                )
+            })
         })
         .child(underlined_toggle(
             "log-first-parent",
@@ -225,31 +228,33 @@ pub(super) fn render_graph_header(
             )
         })
         .child(div().text_size(rems(0.6875)).text_color(muted).whitespace_nowrap().child(range_text))
-        .child(
-            div()
-                .id("log-jump-head")
-                .debug_selector(|| "log-jump-head".to_string())
-                .w(px(21.0))
-                .h(px(21.0))
-                .rounded(px(3.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .cursor_pointer()
-                .hover(move |s| s.bg(hover))
-                .tooltip(move |w, cx| Tooltip::new(head_tip.clone()).build(w, cx))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    if let Some(tab) = this.active_tab_mut() {
-                        tab.log_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
-                        if let Some(first_hash) = tab.log_graph.first().map(|r| r.commit.hash.clone()) {
-                            this.select_commit_async(first_hash, cx);
-                            return;
+        .when(!agents, |el| {
+            el.child(
+                div()
+                    .id("log-jump-head")
+                    .debug_selector(|| "log-jump-head".to_string())
+                    .w(px(21.0))
+                    .h(px(21.0))
+                    .rounded(px(3.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(hover))
+                    .tooltip(move |w, cx| Tooltip::new(head_tip.clone()).build(w, cx))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if let Some(tab) = this.active_tab_mut() {
+                            tab.log_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
+                            if let Some(first_hash) = tab.log_graph.first().map(|r| r.commit.hash.clone()) {
+                                this.select_commit_async(first_hash, cx);
+                                return;
+                            }
                         }
-                    }
-                    cx.notify();
-                }))
-                .child(Icon::new(IconName::House).size(px(12.0)).text_color(muted)),
-        )
+                        cx.notify();
+                    }))
+                    .child(Icon::new(IconName::House).size(px(12.0)).text_color(muted)),
+            )
+        })
         .into_any_element();
 
     render_pane_tab_header(

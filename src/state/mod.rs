@@ -8,6 +8,7 @@ mod interface;
 mod keyboard;
 mod navigation;
 mod repo_tab;
+pub(crate) use repo_tab::agents::linked_worktrees;
 mod repositories;
 mod settings_i18n;
 mod special_views;

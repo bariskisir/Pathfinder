@@ -4,7 +4,7 @@ use super::rows::{
 };
 use crate::foundation::Perspective;
 use crate::state::{BranchListRow, PathFinderApp};
-use gpui_kit::{Context, IntoElement};
+use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
 use std::ops::Range;
 
 pub(super) fn build_branch_rows(
@@ -38,6 +38,22 @@ pub(super) fn build_branch_rows(
     let mut out = Vec::with_capacity(end.saturating_sub(range.start));
     for (idx, row) in rows.iter().enumerate().take(end).skip(range.start) {
         let el = match row {
+            BranchListRow::Worktree { name, revision } => div()
+                .h(px(crate::state::BRANCH_ROW_HEIGHT))
+                .pl(px(18.))
+                .flex()
+                .gap(px(4.))
+                .items_center()
+                .text_xs()
+                .child(super::ref_check::render_ref_checkbox(
+                    format!("lchk-worktree-{idx}"),
+                    revision,
+                    chk(revision).unwrap_or(false),
+                    &p,
+                    cx,
+                ))
+                .child(div().truncate().child(name.clone()))
+                .into_any_element(),
             BranchListRow::Head { short_hash } => {
                 render_head_row(short_hash, chk("HEAD"), &p, cx).into_any_element()
             }

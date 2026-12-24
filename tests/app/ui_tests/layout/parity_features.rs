@@ -108,7 +108,7 @@ fn test_journal_position_and_compact_toolbar_draw(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn test_investigate_and_review_flows_draw(cx: &mut TestAppContext) {
+fn test_investigate_view_draw(cx: &mut TestAppContext) {
     let (repo_dir, _repo) = create_temp_git_repo();
     let (app_entity, vcx, _settings_dir) = init_parity_app(cx, &repo_dir);
 
@@ -122,42 +122,6 @@ fn test_investigate_and_review_flows_draw(cx: &mut TestAppContext) {
         let app = app_entity.read(cx);
         let tab = app.active_tab().unwrap();
         assert!(matches!(tab.special_view, ActiveSpecialView::Investigate { .. }));
-        window.draw(cx).clear(cx);
-    });
-
-    vcx.update(|_window, cx| {
-        app_entity.update(cx, |app, cx| {
-            app.open_menu = Some(TopMenu::Review);
-            cx.notify();
-        });
-    });
-    vcx.update(|window, cx| {
-        assert_eq!(app_entity.read(cx).open_menu, Some(TopMenu::Review));
-        window.draw(cx).clear(cx);
-    });
-
-    vcx.update(|window, cx| {
-        app_entity.update(cx, |app, cx| {
-            app.open_review_configure_modal(window, cx);
-        });
-    });
-    vcx.run_until_parked();
-    vcx.update(|window, cx| {
-        assert!(matches!(app_entity.read(cx).modal, ActiveModal::ReviewConfigure { .. }));
-        window.draw(cx).clear(cx);
-    });
-
-    vcx.update(|window, cx| {
-        app_entity.update(cx, |app, cx| {
-            app.modal = ActiveModal::None;
-            app.open_review_board(false, window, cx);
-        });
-    });
-    vcx.run_until_parked();
-    vcx.update(|window, cx| {
-        let app = app_entity.read(cx);
-        let tab = app.active_tab().unwrap();
-        assert!(matches!(tab.special_view, ActiveSpecialView::ReviewBoard { .. }));
         window.draw(cx).clear(cx);
     });
 }

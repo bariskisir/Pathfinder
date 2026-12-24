@@ -168,7 +168,6 @@ pub fn render_changes_pane(
         &cat,
         cx,
     );
-    let scope_rail = controls::render_scope_rail(&scope, false, &p, &cat, cx);
 
     div()
         .debug_selector(|| "pane-changes".to_string())
@@ -183,26 +182,9 @@ pub fn render_changes_pane(
         .child(header_bar)
         .when_some(inline_strip, gpui_kit::ParentElement::child)
         .when_some(conflict_strip, gpui_kit::ParentElement::child)
-        .child(
-            div()
-                .flex_1()
-                .min_h(gpui_kit::px(0.0))
-                .w_full()
-                .flex()
-                .flex_row()
-                .overflow_hidden()
-                .child(scope_rail)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(gpui_kit::px(0.0))
-                        .h_full()
-                        .flex()
-                        .flex_col()
-                        .overflow_hidden()
-                        .child(diff_body),
-                ),
-        )
+        .child(div().flex_1().min_h(gpui_kit::px(0.0)).w_full().flex().flex_row().overflow_hidden().child(
+            div().flex_1().min_w(gpui_kit::px(0.0)).h_full().flex().flex_col().overflow_hidden().child(diff_body),
+        ))
 }
 
 fn count_change_stats(fd: &crate::git::FileDiff) -> (usize, usize, usize) {

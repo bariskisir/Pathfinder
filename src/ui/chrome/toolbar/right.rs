@@ -73,8 +73,8 @@ pub(super) fn render_right_controls(
             )
     };
 
-    let any_persp =
-        groups.perspectives && (buttons.working_tree || buttons.review || buttons.workflow || buttons.log_graph);
+    let any_persp = groups.perspectives
+        && (buttons.working_tree || buttons.review || buttons.workflow || buttons.log_graph || buttons.agents);
 
     let mut container = div().flex().items_center().flex_shrink_0().gap(px(5.0));
 
@@ -99,6 +99,9 @@ pub(super) fn render_right_controls(
         }
         if buttons.log_graph {
             strip = strip.child(persp_btn(Perspective::LogGraph, AnyIcon::Pf(PathfinderIcon::Branch)));
+        }
+        if buttons.agents {
+            strip = strip.child(persp_btn(Perspective::Agents, AnyIcon::Pf(PathfinderIcon::Robot)));
         }
         container = container.child(strip);
     }

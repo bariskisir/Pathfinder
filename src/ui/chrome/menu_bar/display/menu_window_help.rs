@@ -56,6 +56,12 @@ pub(super) fn build_window_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "Alt+4",
             Box::new(|a, _, cx| a.set_perspective(Perspective::LogGraph, cx)),
         ),
+        item(
+            "persp-agents",
+            check(app.perspective == Perspective::Agents, t("perspective.agents")),
+            "Alt+5",
+            Box::new(|a, _, cx| a.set_perspective(Perspective::Agents, cx)),
+        ),
         MenuEntry::Separator,
         item(
             "w-next",

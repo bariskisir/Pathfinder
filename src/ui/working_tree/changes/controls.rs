@@ -48,62 +48,6 @@ pub(crate) fn underlined_toggle(
         .into_any_element()
 }
 
-pub(super) fn render_scope_rail(
-    scope: &DiffScope,
-    has_stash_preview: bool,
-    p: &PathFinderPalette,
-    cat: &Catalog,
-    cx: &mut Context<PathFinderApp>,
-) -> impl IntoElement + use<> {
-    let panel_bg = color_to_hsla(p.panel_bg);
-    let border = color_to_hsla(p.border);
-    let accent = color_to_hsla(p.accent_blue);
-    let fg = color_to_hsla(p.tab_active_fg);
-    let muted = color_to_hsla(p.muted_fg);
-    let hover = color_to_hsla(p.list_hover_bg);
-
-    let rail_btn = |id: &'static str, short: &'static str, tip: String, target: DiffScope| {
-        let on = *scope == target && !has_stash_preview;
-        div()
-            .id(id)
-            .debug_selector(move || id.to_string())
-            .relative()
-            .w_full()
-            .py(px(7.0))
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .gap(px(1.0))
-            .cursor_pointer()
-            .text_size(rems(0.5625))
-            .font_weight(if on { FontWeight::BOLD } else { FontWeight::NORMAL })
-            .text_color(if on { fg } else { muted })
-            .hover(move |s| s.bg(hover).text_color(fg))
-            .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
-            .on_click(cx.listener(move |this, _, _, cx| this.set_diff_scope(target.clone(), cx)))
-            .when(on, |el| el.child(div().absolute().left_0().top(px(2.0)).bottom(px(2.0)).w(px(2.0)).bg(accent)))
-            .child(short)
-            .when(on, |el| el.child(div().text_color(accent).child("◀")))
-    };
-
-    div()
-        .w(px(26.0))
-        .h_full()
-        .flex_shrink_0()
-        .bg(panel_bg)
-        .border_r_1()
-        .border_color(border)
-        .flex()
-        .flex_col()
-        .items_center()
-        .pt(px(4.0))
-        .gap(px(2.0))
-        .child(rail_btn("sc-wt-idx", "WT", cat.t("changes.wt_index").to_string(), DiffScope::WorkingTreeVsIndex))
-        .child(rail_btn("sc-idx-hd", "IDX", cat.t("changes.index_head").to_string(), DiffScope::IndexVsHead))
-        .child(rail_btn("sc-wt-hd", "HD", cat.t("changes.wt_head").to_string(), DiffScope::WorkingTreeVsHead))
-}
-
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_changes_controls(
     app: &PathFinderApp,

@@ -29,6 +29,7 @@ Unicode True
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
+!include "Sections.nsh"
 
 Name "${APP_NAME}"
 OutFile "${OUT_FILE}"
@@ -117,6 +118,18 @@ Section "Desktop Shortcut" SecDesktop
   SetShellVarContext current
   CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\icon.ico" 0
 SectionEnd
+
+Function .onInit
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  ${IfNot} ${Errors}
+    !insertmacro UnselectSection ${SecDesktop}
+    SectionSetFlags ${SecDesktop} ${SF_RO}
+  ${ElseIf} ${FileExists} "$INSTDIR\${APP_EXE}"
+    !insertmacro UnselectSection ${SecDesktop}
+  ${EndIf}
+FunctionEnd
 
 LangString DESC_SecCore ${LANG_ENGLISH} "Install ${APP_NAME} application files and translations."
 LangString DESC_SecDesktop ${LANG_ENGLISH} "Create a ${APP_NAME} shortcut on your Desktop."

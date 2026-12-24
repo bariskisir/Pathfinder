@@ -72,6 +72,7 @@ impl PathFinderApp {
         let ok_msg = success_msg.into();
         self.begin_job(label, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx
                 .background_executor()
@@ -94,7 +95,9 @@ impl PathFinderApp {
                 })
                 .await;
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match res {
                     Ok(()) => {
                         if let Some(cb) = on_success {
@@ -135,10 +138,13 @@ impl PathFinderApp {
         };
         self.begin_job(busy_label, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx.background_executor().spawn(async move { op(repo) }).await;
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match res {
                     Ok(msg) => {
                         app.refresh_active_repo_with_recount(true, cx);

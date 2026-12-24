@@ -16,27 +16,29 @@ impl PathFinderApp {
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             return;
         };
+        let origin = self.active_session();
         let hash_bg = hash.clone();
         self.modal = ActiveModal::ModifyOrSplitCommit {
             hash: hash.clone(),
             short_hash,
             subject,
             split,
-            is_published: false,
+            is_published: None,
         };
         cx.notify();
 
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
-            let published = cx
-                .background_executor()
-                .spawn(async move { repo.is_commit_published(&hash_bg).unwrap_or(false) })
-                .await;
+            let published =
+                cx.background_executor().spawn(async move { repo.is_commit_published(&hash_bg) }).await;
             let _ = this.update(cx, |app, cx| {
-                if published
+                if app.active_session() == origin
                     && let ActiveModal::ModifyOrSplitCommit { hash: cur_hash, is_published, .. } = &mut app.modal
                     && *cur_hash == hash
                 {
-                    *is_published = true;
+                    match published {
+                        Ok(value) => *is_published = Some(value),
+                        Err(err) => app.notify_toast(ToastKind::Error, err.to_string(), cx),
+                    }
                     cx.notify();
                 }
             });
@@ -45,6 +47,12 @@ impl PathFinderApp {
     }
 
     pub fn execute_modify_or_split_commit_async(&mut self, hash: String, split: bool, cx: &mut Context<Self>) {
+        let allow = self.settings.allow_modifying_pushed_commits;
+        if !allow
+            && !matches!(&self.modal, ActiveModal::ModifyOrSplitCommit { hash: current, is_published: Some(false), .. } if current == &hash)
+        {
+            return;
+        }
         self.modal = ActiveModal::None;
         let busy = if split {
             self.t("busy.splitting_commit").to_string()
@@ -60,6 +68,7 @@ impl PathFinderApp {
             busy,
             ok,
             move |repo| {
+                repo.ensure_rewrite_allowed(&hash, allow)?;
                 if split { repo.start_split_commit(&hash) } else { repo.start_modify_commit(&hash) }
             },
             cx,

@@ -2,8 +2,7 @@ use crate::foundation::{Catalog, PathFinderPalette};
 use crate::git::{CommitEntry, CommitSignatureInfo};
 use crate::state::{PathFinderApp, ToastKind};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::format::{format_human_date, render_author_monogram};
-use crate::ui::working_tree::{PaneTabSpec, render_pane_tab_header};
+use crate::ui::format::format_human_date;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
     Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
@@ -29,29 +28,18 @@ pub(super) fn render_commit_card(
     let accent = color_to_hsla(p.accent_blue);
     let border = color_to_hsla(p.border);
 
-    let header = render_pane_tab_header(
-        vec![PaneTabSpec {
-            id: "lg-commit-tab",
-            label: cat.t("pane.commit").to_string(),
-            active: true,
-            on_select: None,
-            on_close: None,
-        }],
-        false,
-        None,
-        p,
-        cx,
-    );
-
     let mut body = div()
         .id("lg-commit-card-scroll")
         .flex_1()
         .w_full()
         .overflow_y_scrollbar()
-        .p(px(10.0))
+        .px(px(8.0))
+        .py(px(5.0))
+        .text_size(rems(0.6875))
+        .text_color(fg)
         .flex()
         .flex_col()
-        .gap(px(8.0));
+        .gap(px(2.0));
 
     if let Some(cm) = selected_commit {
         let full_hash = cm.hash.clone();
@@ -86,77 +74,48 @@ pub(super) fn render_commit_card(
             );
         }
 
+        let identity = div()
+            .flex()
+            .items_center()
+            .gap(px(5.))
+            .child(div().text_color(muted).child(cat.t("commit_card.commit").to_string()))
+            .child(
+                div()
+                    .id("lg-commit-sha-copy")
+                    .text_color(accent)
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(full_hash.clone()));
+                        let msg = this.tf("toast.copied", &[("value", &full_hash)]);
+                        this.notify_toast(ToastKind::Info, msg, cx);
+                    }))
+                    .child(cm.short_hash.clone()),
+            )
+            .child(div().flex_1().min_w(px(0.)).text_right().truncate().text_color(muted).child(date_str));
         body = body
+            .child(identity)
             .child(
                 div()
                     .flex()
-                    .items_start()
-                    .gap(px(10.0))
-                    .child(render_author_monogram(&cm.author_name, 44.0, p))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .flex()
-                            .flex_col()
-                            .gap(px(2.0))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(5.0))
-                                    .text_xs()
-                                    .child(
-                                        div()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(muted)
-                                            .child(cat.t("commit_card.commit").to_string()),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("lg-commit-sha-copy")
-                                            .text_color(accent)
-                                            .cursor_pointer()
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
-                                                    full_hash.clone(),
-                                                ));
-                                                let msg = this.tf("toast.copied", &[("value", &full_hash)]);
-                                                this.notify_toast(ToastKind::Info, msg, cx);
-                                            }))
-                                            .child(cm.short_hash.clone()),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .text_size(rems(0.6875))
-                                    .text_color(fg)
-                                    .overflow_hidden()
-                                    .whitespace_nowrap()
-                                    .child(format!(
-                                        "{} {} <{}>",
-                                        cat.t("commit_card.by"),
-                                        cm.author_name,
-                                        cm.author_email
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .text_size(rems(0.6875))
-                                    .text_color(muted)
-                                    .child(format!("{} {date_str}", cat.t("commit_card.committed"))),
-                            )
-                            .when(!cm.parents.is_empty(), |el| el.child(parents_row))
-                            .when_some(sig_badge, |el, badge| {
-                                el.child(
-                                    div()
-                                        .text_size(rems(0.6875))
-                                        .text_color(color_to_hsla(p.git_added))
-                                        .child(badge),
-                                )
-                            }),
-                    ),
+                    .items_center()
+                    .gap(px(4.))
+                    .child(div().text_color(muted).child(cat.t("commit_card.by").to_string()))
+                    .child(div().truncate().child(cm.author_name.clone()))
+                    .child(div().flex_1().truncate().text_color(muted).child(format!("<{}>", cm.author_email))),
             )
+            .when(!cm.parents.is_empty(), |el| el.child(parents_row))
+            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).child(cm.subject.clone()))
+            .when_some(sig_badge, |el, badge| {
+                el.child(
+                    div()
+                        .text_color(if commit_sig.is_some_and(|sig| sig.status_code == "G") {
+                            color_to_hsla(p.git_added)
+                        } else {
+                            fg
+                        })
+                        .child(badge),
+                )
+            })
             .when_some(commit_note, |el, note| {
                 el.child(
                     div()
@@ -168,8 +127,6 @@ pub(super) fn render_commit_card(
                         .child(format!("{}: {note}", cat.t("journal.note"))),
                 )
             })
-            .child(div().h(px(1.0)).w_full().bg(border))
-            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(fg).child(cm.subject.clone()))
             .when(!cm.body.is_empty(), |el| el.child(div().text_xs().text_color(muted).child(cm.body.clone())));
     } else if selected_hash.is_some() {
         body = body.child(div().text_xs().text_color(muted).child(cat.t("log.loading_details").to_string()));
@@ -184,6 +141,5 @@ pub(super) fn render_commit_card(
         .bg(bg)
         .border_b_1()
         .border_color(border)
-        .child(header)
         .child(body)
 }

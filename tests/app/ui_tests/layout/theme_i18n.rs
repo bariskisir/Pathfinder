@@ -86,7 +86,7 @@ fn test_i18n_english_default_and_live_seven_language_switching(cx: &mut TestAppC
         assert_eq!(app.catalog.active_code(), "en");
         assert_eq!(app.t("menu.repository"), "Repository");
         assert_eq!(app.t("git_missing.title"), "System Git Not Found");
-        assert!(app.catalog.locale_directory().is_some());
+        assert!(app.catalog.locale_directory().is_none_or(|dir| dir.is_absolute()));
     });
 
     let expectations = [

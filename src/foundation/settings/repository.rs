@@ -121,23 +121,3 @@ pub struct RepoGroup {
     #[schemars(description = "Whether the group is currently expanded in the sidebar.")]
     pub expanded: bool,
 }
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[schemars(
-    description = "Non-secret remote code-review provider configuration (`provider` + host + optional custom API base).\nAccess tokens are never serialized to `settings.json`; they live in the OS keychain."
-)]
-pub struct ReviewProviderConfig {
-    #[schemars(description = "Provider slug (`\"github\"` or `\"gitlab\"`).")]
-    pub provider: String,
-
-    #[schemars(description = "Hostname (e.g. `\"github.com\"`, `\"gitlab.com\"`, or self-hosted domain).")]
-    pub host: String,
-
-    #[serde(default)]
-    #[schemars(description = "Optional custom REST API base URL for self-hosted instances.")]
-    pub api_base_url: Option<String>,
-
-    #[serde(default)]
-    #[schemars(description = "Optional matching remote name (e.g. `\"origin\"`).")]
-    pub remote_name: Option<String>,
-}

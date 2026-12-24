@@ -20,7 +20,7 @@ pub struct ToolbarGroupsVisibility {
     pub branch: bool,
 
     #[schemars(
-        description = "Show right-side perspective switcher buttons (Working Tree / Review / Workflow / Log Graph)."
+        description = "Show right-side perspective switcher buttons (Working Tree / Review / Workflow / Log Graph / Agents)."
     )]
     pub perspectives: bool,
 }
@@ -108,6 +108,8 @@ pub struct ToolbarButtonsVisibility {
 
     #[schemars(description = "Show Log Graph button in the Perspectives group.")]
     pub log_graph: bool,
+    #[schemars(description = "Show Agents in the Perspectives group.")]
+    pub agents: bool,
 }
 
 impl Default for ToolbarButtonsVisibility {
@@ -137,6 +139,7 @@ impl Default for ToolbarButtonsVisibility {
             review: true,
             workflow: true,
             log_graph: true,
+            agents: true,
         }
     }
 }

@@ -1,4 +1,4 @@
-mod live;
+mod helpers;
 
 use crate::git::CloneOptions;
 use crate::git::CommitOptions;
@@ -6,9 +6,9 @@ use crate::git::FetchOptions;
 use crate::git::GitCommandSpec;
 use crate::git::GitRepository;
 use crate::git::PushOptions;
-use live::bare_head_hash;
-use live::configure_repo;
-use live::runner;
+use helpers::bare_head_hash;
+use helpers::configure_repo;
+use helpers::runner;
 use std::fs;
 use std::path::PathBuf;
 use tempfile::TempDir;

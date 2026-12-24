@@ -1,6 +1,5 @@
 use crate::state::{PathFinderApp, RepoTabState};
 use gpui_kit::Context;
-use std::rc::Rc;
 
 pub(super) fn ordered_commit_hashes(tab: &RepoTabState, from_journal: bool) -> Vec<String> {
     if from_journal {
@@ -32,13 +31,7 @@ impl PathFinderApp {
             if let Some(pos) = tab.selected_commit_hashes.iter().position(|h| h == &hash) {
                 tab.selected_commit_hashes.remove(pos);
                 if tab.selected_commit_hashes.is_empty() {
-                    tab.selected_commit_hash = None;
-                    tab.loading_commit_hash = None;
-                    tab.commit_selection_anchor = None;
-                    tab.selected_commit_files = Rc::new(Vec::new());
-                    tab.selected_commit_diffs = Rc::new(Vec::new());
-                    tab.selected_commit_sig = None;
-                    tab.selected_commit_note = None;
+                    tab.clear_commit_selection();
                     None
                 } else if tab.selected_commit_hash.as_deref() == Some(hash.as_str()) {
                     tab.selected_commit_hashes.last().cloned()

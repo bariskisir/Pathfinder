@@ -24,7 +24,6 @@ mod menu_remote;
 mod menu_remote_sub;
 #[path = "repository/menu_repo.rs"]
 mod menu_repo;
-mod menu_review;
 #[path = "display/menu_view.rs"]
 mod menu_view;
 #[path = "display/menu_view_panes.rs"]

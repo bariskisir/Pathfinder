@@ -38,7 +38,13 @@ impl AppSettings {
             unknown.push(ignored.to_string());
         });
         match parsed {
-            Ok(settings) => (settings, unknown),
+            Ok(mut settings) => {
+                const PREVIOUS_DETAILS_HEIGHT: f32 = 210.0;
+                if settings.layout_ratios.lg_details_top_px == PREVIOUS_DETAILS_HEIGHT {
+                    settings.layout_ratios.lg_details_top_px = LayoutRatios::default().lg_details_top_px;
+                }
+                (settings, unknown)
+            }
             Err(err) => {
                 tracing::warn!(error = %err, "failed to parse settings file; falling back to defaults");
                 (Self::default(), Vec::new())

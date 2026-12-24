@@ -13,6 +13,7 @@ pub type FilteredBranchesResult = (Rc<Vec<BranchListRow>>, Rc<Vec<Size<Pixels>>>
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BranchSectionKind {
     Local,
+    Worktrees,
     Remote(String),
     Tags,
 }
@@ -34,6 +35,10 @@ pub enum BranchListRow {
         label: String,
         depth: usize,
         expanded: bool,
+    },
+    Worktree {
+        name: String,
+        revision: String,
     },
     LocalBranch {
         name: String,
@@ -97,6 +102,7 @@ pub(super) struct FilteredBranchesCache {
 }
 
 pub struct FastRepoLoadSnapshot {
+    pub worktrees: Vec<crate::git::WorktreeInfo>,
     pub repo: GitRepository,
     pub status: RepoStatusSnapshot,
     pub dir_tree: DirectoryNode,

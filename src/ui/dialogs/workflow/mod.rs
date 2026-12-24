@@ -78,6 +78,7 @@ pub fn render(
         ActiveModal::CherryPickOptions { hash, subject, no_commit, append_sha } => {
             cherry_pick::render(app, hash, subject, no_commit, append_sha, p, cx)
         }
+        ActiveModal::SelectMainline(plan) => cherry_pick::select_parent(app, *plan, p, cx),
         ActiveModal::RevertOptions { hash, subject, no_commit, mainline, parent_hashes } => {
             revert_reword::render_revert(
                 app,

@@ -20,8 +20,8 @@ pub fn render(
             stash::render_save_stash(app, include_untracked, keep_index, selected_only, p, cx)
         }
         ActiveModal::DiscardConfirm { paths } => discard_ignore::render_discard_confirm(app, paths, p, cx),
-        ActiveModal::CleanWorkingTree { include_dirs, include_ignored, preview } => {
-            clean_compare::render_clean_working_tree(app, include_dirs, include_ignored, preview, p, cx)
+        ActiveModal::CleanWorkingTree { include_dirs, include_ignored, preview, request, .. } => {
+            clean_compare::render_clean_working_tree(app, include_dirs, include_ignored, preview, request, p, cx)
         }
         ActiveModal::AddIgnoreRule { local_exclude } => {
             discard_ignore::render_add_ignore_rule(app, local_exclude, p, cx)

@@ -116,34 +116,30 @@ fn checksum_mismatch_and_missing_entries_abort_downloads() {
 }
 
 #[test]
-fn downloads_without_checksums_return_raw_bytes() {
-    let asset = b"raw-release-bytes";
-    let (base_url, handle) = spawn_mock_http_server(vec![(
-        "/asset".to_string(),
-        "application/octet-stream".to_string(),
-        asset.to_vec(),
-    )]);
-    let release =
-        release_info("pathfinder-windows-x86_64.zip", format!("{base_url}/asset"), None, asset.len() as u64);
-
-    let downloaded = download_verified_asset_bytes(&release, &test_config(base_url)).unwrap();
-
-    assert_eq!(downloaded, asset);
-    handle.join().unwrap();
+fn missing_checksums_block_downloads() {
+    let release = release_info("pathfinder-windows-x86_64.zip", String::new(), None, 0);
+    assert!(matches!(
+        download_verified_asset_bytes(&release, &test_config(String::new())),
+        Err(UpdateError::ChecksumMissing(_))
+    ));
 }
 
 #[test]
 fn exe_installers_are_returned_without_archive_extraction() {
     let installer = b"MOCK_SETUP_EXECUTABLE";
-    let (base_url, handle) = spawn_mock_http_server(vec![(
-        "/setup".to_string(),
-        "application/octet-stream".to_string(),
-        installer.to_vec(),
-    )]);
+    let (base_url, handle) = spawn_mock_http_server(vec![
+        ("/setup".to_string(), "application/octet-stream".to_string(), installer.to_vec()),
+        (
+            "/sums".into(),
+            "text/plain".into(),
+            format!("{}  pathfinder-0.10.0-windows-x86_64-setup.exe\n", compute_sha256_hex(installer))
+                .into_bytes(),
+        ),
+    ]);
     let release = release_info(
         "pathfinder-0.10.0-windows-x86_64-setup.exe",
         format!("{base_url}/setup"),
-        None,
+        Some(format!("{base_url}/sums")),
         installer.len() as u64,
     );
 

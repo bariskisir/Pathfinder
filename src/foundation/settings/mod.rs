@@ -20,11 +20,8 @@ pub use types::FileFilterSettings;
 pub use types::FilenameMatchMode;
 pub use types::JournalViewSettings;
 pub use types::Perspective;
-pub use types::ProxyMode;
-pub use types::ProxySettings;
 pub use types::RepoBookmark;
 pub use types::RepoGroup;
-pub use types::ReviewProviderConfig;
 pub use types::SyncOrder;
 pub use types::ToolbarButtonsVisibility;
 pub use types::ToolbarGroupsVisibility;
@@ -181,8 +178,6 @@ pub struct AppSettings {
     #[serde(default = "DiffToolRule::default_conflict_solvers")]
     pub conflict_solvers: Vec<DiffToolRule>,
     #[serde(default)]
-    pub proxy: ProxySettings,
-    #[serde(default)]
     pub custom_shortcuts: BTreeMap<String, String>,
     #[serde(default)]
     pub low_level_properties: BTreeMap<String, String>,
@@ -201,7 +196,7 @@ pub struct AppSettings {
     pub file_filters: FileFilterSettings,
     pub updates: UpdateSettings,
 
-    #[serde(default = "default_true")]
+    #[serde(default)]
     #[schemars(description = "Share anonymous startup telemetry with Microsoft Application Insights.")]
     pub telemetry_enabled: bool,
     pub external_tools: Vec<ExternalTool>,
@@ -215,12 +210,6 @@ pub struct AppSettings {
     pub recent_repos: Vec<RepoBookmark>,
     pub repo_groups: Vec<RepoGroup>,
     pub recent_commit_messages: Vec<String>,
-
-    #[serde(default)]
-    #[schemars(
-        description = "Non-secret remote review provider endpoints (tokens are stored solely in OS keychain)."
-    )]
-    pub review_configs: Vec<ReviewProviderConfig>,
 }
 
 impl AppSettings {

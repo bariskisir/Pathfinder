@@ -81,10 +81,6 @@ gpui_kit::actions!(
         MaximizeWindow,
         MinimizeWindow,
         ToggleFullScreen,
-        OpenReviewBoard,
-        CreatePullRequest,
-        SyncReviewBoard,
-        OpenReviewConfigure,
     ]
 );
 
@@ -154,7 +150,6 @@ pub fn bind_shortcuts(cx: &mut App) {
         KeyBinding::new(pk!("alt-i"), OpenInvestigate, ws),
         KeyBinding::new(pk!("n"), NewWindow, ws),
         KeyBinding::new("f11", ToggleFullScreen, ws),
-        KeyBinding::new("shift-f5", SyncReviewBoard, ws),
         KeyBinding::new(pk!("alt-r"), OpenReflog, ws),
         KeyBinding::new(pk!("`"), ToggleOutputPane, ws),
         KeyBinding::new("alt-1", OpenWorkingTreePerspective, ws),

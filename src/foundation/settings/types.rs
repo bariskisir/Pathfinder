@@ -24,6 +24,7 @@ pub enum Perspective {
 
     #[schemars(description = "Commit-oriented Log Graph perspective.")]
     LogGraph,
+    Agents,
 }
 
 impl Perspective {
@@ -33,6 +34,7 @@ impl Perspective {
             Perspective::Review => "Review",
             Perspective::Workflow => "Workflow",
             Perspective::LogGraph => "Log Graph",
+            Perspective::Agents => "Agents",
         }
     }
 
@@ -42,6 +44,7 @@ impl Perspective {
             Perspective::Review => "perspective.review",
             Perspective::Workflow => "perspective.workflow",
             Perspective::LogGraph => "perspective.log_graph",
+            Perspective::Agents => "perspective.agents",
         }
     }
 }
@@ -113,38 +116,6 @@ pub enum CommitCommentMode {
 
     #[schemars(description = "Automatically strip lines starting with `#` / `core.commentChar`.")]
     Strip,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-#[schemars(description = "Network proxy selection for Git HTTP(S) and update checks.")]
-pub enum ProxyMode {
-    #[schemars(description = "Connect directly without any proxy.")]
-    None,
-
-    #[default]
-    #[schemars(description = "Respect OS / environment proxy configuration.")]
-    System,
-
-    #[schemars(description = "Route requests through an explicit manual proxy host and port.")]
-    Manual,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, JsonSchema)]
-#[serde(default)]
-#[schemars(description = "Network proxy settings persisted in `AppSettings`.")]
-pub struct ProxySettings {
-    #[schemars(description = "Active proxy resolution mode.")]
-    pub mode: ProxyMode,
-
-    #[schemars(description = "Manual proxy host (used only when `mode == ProxyMode::Manual`).")]
-    pub host: String,
-
-    #[schemars(description = "Manual proxy port (used only when `mode == ProxyMode::Manual`).")]
-    pub port: u16,
-
-    #[schemars(description = "Optional proxy username (passwords are never stored in settings JSON).")]
-    pub username: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -255,7 +226,6 @@ pub use repository::ChangesScope;
 pub use repository::JournalViewSettings;
 pub use repository::RepoBookmark;
 pub use repository::RepoGroup;
-pub use repository::ReviewProviderConfig;
 pub use repository::UpdateSettings;
 pub use repository::WorkingTreeJournalPosition;
 #[path = "toolbar.rs"]

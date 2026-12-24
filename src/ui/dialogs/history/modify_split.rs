@@ -9,7 +9,7 @@ pub(super) struct ModifySplitDialogArgs {
     pub short_hash: String,
     pub subject: String,
     pub split: bool,
-    pub is_published: bool,
+    pub is_published: Option<bool>,
 }
 
 pub(super) fn render_modify_or_split_commit(
@@ -27,7 +27,7 @@ pub(super) fn render_modify_or_split_commit(
     let warn_bg = color_to_hsla(p.warning_bg);
     let warn_fg = color_to_hsla(p.warning_fg);
 
-    let blocked = is_published && !app.settings.allow_modifying_pushed_commits;
+    let blocked = is_published != Some(false) && !app.settings.allow_modifying_pushed_commits;
     let title = if split { t("dialog.split_commit_title") } else { t("dialog.modify_commit_title") };
     let desc = if split { t("dialog.split_commit_desc") } else { t("dialog.modify_commit_desc") };
 
@@ -48,7 +48,7 @@ pub(super) fn render_modify_or_split_commit(
                     .child(format!("{short_hash} — {subject}")),
             )
             .child(div().text_xs().text_color(muted).child(desc))
-            .when(is_published, |el| {
+            .when(is_published == Some(true), |el| {
                 el.child(div().p(px(8.0)).rounded(px(4.0)).bg(warn_bg).text_xs().text_color(warn_fg).child(
                     if blocked {
                         t("dialog.commit_published_blocked")

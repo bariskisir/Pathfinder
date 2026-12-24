@@ -123,7 +123,9 @@ fn test_merge_commit_diff_changed_files_and_revert() {
     let diffs = repo.diff(&DiffScope::Commit(merge_sha.clone()), None, &DiffOptions::default()).unwrap();
     assert!(diffs.iter().any(|d| d.new_path == "side.txt"), "merge commit diff must not be empty");
 
-    repo.revert_commit(&merge_sha, false).unwrap();
+    assert!(repo.revert_commit(&merge_sha, false).is_err());
+    assert!(repo.cherry_pick(std::slice::from_ref(&merge_sha), false).is_err());
+    repo.revert_commit_with_mainline(&merge_sha, 1, false).unwrap();
     assert!(!repo.root().join("side.txt").exists());
     assert!(repo.root().join("main.txt").exists());
 }

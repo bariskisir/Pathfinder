@@ -1,37 +1,46 @@
-use super::{MenuEntry, item};
+use super::{MenuEntry, item, item_if};
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 
 pub(super) fn commit_rewrite_entries(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
     let t = |k: &str| app.catalog.t(k).to_string();
+    let writable = app
+        .active_tab()
+        .and_then(|tab| tab.selected_commit_hash.as_deref())
+        .is_some_and(|hash| app.can_rewrite_commit(hash));
     vec![
-        item(
+        item_if(
             "modify-cmt",
             t("ctx.commit.modify"),
             "",
+            writable,
             Box::new(|a, w, cx| open_selected_commit_modal(a, "modify", w, cx)),
         ),
-        item(
+        item_if(
             "split-cmt",
             t("ctx.commit.split"),
             "",
+            writable,
             Box::new(|a, w, cx| open_selected_commit_modal(a, "split", w, cx)),
         ),
-        item(
+        item_if(
             "squash-cmt",
             t("menu.branch.squash"),
             format!("{mod_key}+J"),
+            writable,
             Box::new(|a, w, cx| open_selected_commit_modal(a, "squash", w, cx)),
         ),
-        item(
+        item_if(
             "edit-cmt-msg",
             t("menu.branch.edit_message"),
             "F2",
+            writable,
             Box::new(|a, w, cx| open_selected_commit_modal(a, "msg", w, cx)),
         ),
-        item(
+        item_if(
             "edit-cmt-author",
             t("menu.branch.edit_author"),
             "",
+            writable,
             Box::new(|a, w, cx| open_selected_commit_modal(a, "author", w, cx)),
         ),
         item(

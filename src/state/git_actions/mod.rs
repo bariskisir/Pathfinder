@@ -6,3 +6,4 @@ mod menu_edit;
 mod menu_view_nav;
 mod parity_ops;
 mod remote;
+mod transfer;

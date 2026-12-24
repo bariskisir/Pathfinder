@@ -9,10 +9,10 @@ use tempfile::TempDir;
 
 #[test]
 fn test_clone_options_helpers_validation_and_dynamic_100_commit_paging() {
-    assert_eq!(derive_repo_dir_name("git@ssh.bitbucket.org:bariskisir/testfinder.git"), "testfinder");
-    assert_eq!(derive_repo_dir_name("https://bitbucket.org/bariskisir/testfinder.git"), "testfinder");
+    assert_eq!(derive_repo_dir_name("git@ssh.example.org:example/demo.git"), "demo");
+    assert_eq!(derive_repo_dir_name("https://example.org/example/demo.git"), "demo");
     assert_eq!(derive_repo_dir_name("https://github.com/bariskisir/pathfinder/"), "pathfinder");
-    assert_eq!(derive_repo_dir_name(r"C:\Users\white\main\gitrepos\testfinder\"), "testfinder");
+    assert_eq!(derive_repo_dir_name(r"C:\projects\demo\"), "demo");
     assert_eq!(derive_repo_dir_name("   "), "");
 
     let work = TempDir::new().unwrap();

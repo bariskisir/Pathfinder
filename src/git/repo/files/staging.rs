@@ -12,7 +12,7 @@ impl GitRepository {
         }
         let mut args = vec!["add".to_string(), "--".to_string()];
         args.extend(paths.iter().cloned());
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths())?;
         Ok(())
     }
 
@@ -39,7 +39,7 @@ impl GitRepository {
             vec!["rm".to_string(), "--cached".to_string(), "-r".to_string(), "--".to_string()]
         };
         args.extend(paths.iter().cloned());
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths())?;
         Ok(())
     }
 
@@ -132,6 +132,7 @@ impl GitRepository {
             .runner
             .run_raw(
                 &GitCommandSpec::new(&self.root, ["--no-optional-locks", "ls-files", "--stage", "--", rel_path])
+                    .literal_paths()
                     .silent(),
             )
             .ok()

@@ -6,7 +6,7 @@ test:
 
 check:
     cargo fmt --check
-    cargo clippy --locked --all-targets -- -D warnings
+    cargo clippy --locked --all-targets --no-deps -- -D warnings
 
 build:
     cargo build --release --locked

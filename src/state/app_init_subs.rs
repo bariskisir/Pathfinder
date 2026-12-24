@@ -126,25 +126,22 @@ pub(super) fn open_startup_repositories(
     initial_repo: Option<std::path::PathBuf>,
     cx: &mut Context<PathFinderApp>,
 ) {
-    if let Some(p) = initial_repo {
-        app.selected_repo_path = Some(p.clone());
-        let _ = app.open_repository_path(p, cx);
-        return;
-    }
-    if app.settings.reopen_last_repos {
-        let target = app
-            .settings
+    let explicit = initial_repo.filter(|path| path.is_absolute() || path.is_dir());
+    let target = explicit.or_else(|| {
+        if !app.settings.reopen_last_repos {
+            return None;
+        }
+        app.settings
             .open_tabs
             .iter()
             .rev()
-            .find(|p| p.is_dir())
+            .chain(app.settings.recent_repos.iter().rev().map(|repo| &repo.path))
+            .find(|path| path.join(".git").exists())
             .cloned()
-            .or_else(|| app.settings.ordered_repos().into_iter().find(|r| r.path.is_dir()).map(|r| r.path));
-
-        if let Some(p) = target {
-            app.selected_repo_path = Some(p.clone());
-            let _ = app.open_repository_path(p, cx);
-        }
+    });
+    if let Some(path) = target {
+        app.selected_repo_path = Some(path.clone());
+        let _ = app.open_repository_path(path, cx);
     }
 }
 

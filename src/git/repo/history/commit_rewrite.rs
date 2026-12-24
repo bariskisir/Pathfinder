@@ -114,10 +114,16 @@ impl GitRepository {
 
     pub fn is_commit_published(&self, rev: &str) -> GitResult<bool> {
         let sha = self.resolve_full_sha(rev)?;
-        let out = self.runner.run_raw(
+        let out = self.runner.run(
             &GitCommandSpec::new(&self.root, ["--no-optional-locks", "branch", "-r", "--contains", &sha]).silent(),
         )?;
-        Ok(out.success && !out.stdout_lossy().trim().is_empty())
+        Ok(!out.stdout_lossy().trim().is_empty())
+    }
+    pub fn ensure_rewrite_allowed(&self, rev: &str, allow_published: bool) -> GitResult<()> {
+        if !allow_published && self.is_commit_published(rev)? {
+            return Err(GitError::InvalidInput("Cannot rewrite a published commit".into()));
+        }
+        Ok(())
     }
 
     pub fn start_modify_commit(&self, rev: &str) -> GitResult<()> {

@@ -3,6 +3,18 @@ use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use gpui_kit::{Context, Window};
 
 impl PathFinderApp {
+    pub(crate) fn can_rewrite_commit(&self, hash: &str) -> bool {
+        self.settings.allow_modifying_pushed_commits
+            || self.active_tab().is_some_and(|tab| {
+                tab.remotes.is_empty()
+                    || tab
+                        .log_commits
+                        .iter()
+                        .chain(tab.journal.iter().map(|row| &row.commit))
+                        .any(|entry| entry.hash == hash && entry.unpushed)
+            })
+    }
+
     fn require_selected_commit(
         &mut self,
         cx: &mut Context<Self>,

@@ -17,7 +17,7 @@ fn generated_schema_covers_every_serialized_top_level_setting() {
 }
 
 #[test]
-fn checked_in_schema_is_current_and_declares_opt_out_telemetry_default() {
+fn checked_in_schema_is_current_and_declares_opt_in_telemetry_default() {
     let generated = AppSettings::json_schema_pretty().unwrap();
     let checked_in = fs::read_to_string(workspace_schema_path())
         .expect("docs/schemas/settings.schema.json missing; run `just write-config-schema`")
@@ -26,6 +26,6 @@ fn checked_in_schema_is_current_and_declares_opt_out_telemetry_default() {
     assert_eq!(checked_in, generated, "docs/schemas/settings.schema.json drifted; run `just write-config-schema`");
 
     let schema: serde_json::Value = serde_json::from_str(&checked_in).unwrap();
-    assert_eq!(schema["properties"]["telemetry_enabled"]["default"], true);
+    assert_eq!(schema["properties"]["telemetry_enabled"]["default"], false);
     assert_eq!(schema["properties"]["schema_version"]["default"], 1);
 }

@@ -62,7 +62,7 @@ fn legacy_settings_json_defaults_new_fields_and_reports_unknown_keys() {
     assert_eq!(loaded.schema_version, SETTINGS_SCHEMA_VERSION);
     assert!(loaded.diff_compact);
     assert!(loaded.diff_word_wrap);
-    assert!(loaded.telemetry_enabled);
+    assert!(!loaded.telemetry_enabled);
 
     fs::write(&file, r#"{"language": "de"}"#).unwrap();
     let loaded_split = AppSettings::load_from_path(&file);

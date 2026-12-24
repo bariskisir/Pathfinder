@@ -12,6 +12,7 @@ impl PathFinderApp {
         let busy = self.t("busy.loading_config").to_string();
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let (entries, eff_name, eff_email) = cx
                 .background_executor()
@@ -24,7 +25,9 @@ impl PathFinderApp {
                 .await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    app.end_job(cx);
+                    if !app.finish_repo_job(origin, cx) {
+                        return;
+                    }
                     let draft = RepoSettingsDraft::from_entries(&entries, eff_name, eff_email);
                     app.repo_settings_tab = RepoSettingsTab::User;
                     app.repo_settings_initial = draft.clone();
@@ -97,6 +100,7 @@ impl PathFinderApp {
         let ok_msg = self.t("repo_settings.saved_toast").to_string();
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx
                 .background_executor()
@@ -111,7 +115,9 @@ impl PathFinderApp {
                 })
                 .await;
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match res {
                     Ok(()) => {
                         app.modal = ActiveModal::None;
@@ -139,6 +145,7 @@ impl PathFinderApp {
         let busy = self.tf("busy.updating_config", &[("key", &k_disp)]);
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let (res, entries) = cx
                 .background_executor()
@@ -149,7 +156,9 @@ impl PathFinderApp {
                 })
                 .await;
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 app.modal = ActiveModal::RepoSettings { entries };
                 match res {
                     Ok(()) => {

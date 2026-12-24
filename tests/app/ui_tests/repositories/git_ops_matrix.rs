@@ -114,7 +114,12 @@ fn test_complete_git_operations_modals_and_context_menus_matrix(cx: &mut TestApp
     });
     cx.run_until_parked();
     app_entity.update(cx, |app, cx| {
-        app.execute_clean(true, false, cx);
+        app.open_clean_dialog(true, false, cx);
+    });
+    cx.run_until_parked();
+    app_entity.update(cx, |app, cx| {
+        let ActiveModal::CleanWorkingTree { request, .. } = app.modal else { panic!() };
+        app.execute_clean(request, cx);
     });
     cx.run_until_parked();
     assert!(!repo.root().join("junk.tmp").exists());

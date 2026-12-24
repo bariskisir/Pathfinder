@@ -6,11 +6,7 @@ mod advanced_git_tests;
 mod force_push;
 mod git_engine_tests;
 mod hosting;
-mod live_remote_tests;
 mod runner;
-
-pub(crate) use live_remote_tests::live_remote_url;
-pub(crate) use live_remote_tests::unique_suffix;
 
 use crate::git::CommitEntry;
 use crate::git::GitRepository;

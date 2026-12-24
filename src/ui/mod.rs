@@ -78,7 +78,9 @@ impl Render for PathFinderApp {
                     working_tree::render_review_perspective(self, window, cx).into_any_element()
                 }
                 Perspective::Workflow => views::render_workflow_perspective(self, window, cx).into_any_element(),
-                Perspective::LogGraph => views::render_log_graph_perspective(self, window, cx).into_any_element(),
+                Perspective::LogGraph | Perspective::Agents => {
+                    views::render_log_graph_perspective(self, window, cx).into_any_element()
+                }
             }
         };
 

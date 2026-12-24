@@ -54,8 +54,6 @@ mod keyboard_nav_modal_and_code;
 #[path = "navigation/keyboard_nav_panes.rs"]
 mod keyboard_nav_panes;
 mod large_repo_perf;
-#[path = "repositories/live_bitbucket.rs"]
-mod live_bitbucket;
 #[path = "history/log_paging.rs"]
 mod log_paging;
 #[path = "history/log_paging_steps.rs"]

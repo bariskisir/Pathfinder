@@ -124,7 +124,6 @@ const PREFS_TREE: &[TreeNode] = &[
         group_id: None,
         parent_groups: &["tools"],
     },
-    TreeNode { tab: PrefsTab::Proxy, label_key: "prefs.tree_proxy", depth: 0, group_id: None, parent_groups: &[] },
     TreeNode {
         tab: PrefsTab::Telemetry,
         label_key: "prefs.tree_telemetry",

@@ -64,6 +64,7 @@ impl PathFinderApp {
                             app.close_inspector_modal(cx);
                         }
                         app.close_all_detached_detail_windows(cx);
+                        app.dismiss_clean_dialog();
                         app.tabs.clear();
                         app.refresh_gen = app.refresh_gen.wrapping_add(1);
                         app.commit_gen = app.commit_gen.wrapping_add(1);
@@ -94,7 +95,7 @@ impl PathFinderApp {
                             Perspective::WorkingTree | Perspective::Review => {
                                 app.reload_active_diff_async(cx);
                             }
-                            Perspective::LogGraph => {
+                            Perspective::LogGraph | Perspective::Agents => {
                                 app.load_log_page_async(0, cx);
                             }
                             Perspective::Workflow => {
@@ -116,16 +117,24 @@ impl PathFinderApp {
     }
 
     pub fn load_full_directory_tree_async(&mut self, cx: &mut Context<Self>) {
-        let Some((repo, status)) = self.active_tab().map(|t| (t.repo.clone(), t.status.clone())) else {
+        let Some(tab) = self.active_tab_mut() else {
             return;
         };
-        let canonical_root = repo.root().to_path_buf();
-
+        let repo = tab.repo.clone();
+        let status = tab.status.clone();
+        tab.tree_request = tab.tree_request.wrapping_add(1);
+        let request = (tab.session_id, tab.tree_request);
+        let refresh = self.refresh_gen;
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let tree = cx.background_executor().spawn(async move { repo.directory_tree(&status).ok() }).await;
             if let Some(tree) = tree {
                 let _ = this.update(cx, |app, cx| {
-                    if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == canonical_root.as_path()) {
+                    if app.refresh_gen != refresh
+                        || app.active_tab().is_none_or(|tab| (tab.session_id, tab.tree_request) != request)
+                    {
+                        return;
+                    }
+                    if let Some(tab) = app.active_tab_mut() {
                         tab.dir_tree = Rc::new(tree);
                         tab.dir_tree_full_loaded = true;
                         cx.notify();

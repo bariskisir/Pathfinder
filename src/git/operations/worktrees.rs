@@ -18,8 +18,9 @@ pub struct WorktreeInfo {
 
 impl GitRepository {
     pub fn list_worktrees(&self) -> GitResult<Vec<WorktreeInfo>> {
-        let out =
-            self.runner().run(&GitCommandSpec::new(self.root(), ["worktree", "list", "--porcelain"]).silent())?;
+        let out = self
+            .runner()
+            .run(&GitCommandSpec::new(self.root(), ["worktree", "list", "--porcelain", "-z"]).silent())?;
         Ok(parse_worktree_porcelain(&out.stdout_lossy()))
     }
 
@@ -82,8 +83,7 @@ fn parse_worktree_porcelain(raw: &str) -> Vec<WorktreeInfo> {
     let mut items = Vec::new();
     let mut current: Option<WorktreeInfo> = None;
 
-    for raw_line in raw.lines() {
-        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+    for line in raw.split('\0') {
         if line.is_empty() {
             if let Some(wt) = current.take() {
                 items.push(wt);

@@ -12,6 +12,7 @@ pub(super) fn nav_and_extra_shortcuts() -> Vec<KeyShortcut> {
         ks("view.review", View, "Review Perspective", "alt-2"),
         ks("view.workflow", View, "Workflow Perspective", "alt-3"),
         ks("view.log_graph", View, "Log Graph Perspective", "alt-4"),
+        ks("view.agents", View, "Agents Perspective", "alt-5"),
         ks("window.close_tab", Window, "Close Repository Tab", "secondary-w"),
         ks("view.toggle_output", View, "Toggle Output Console", "secondary-`"),
         ks("nav.up", View, "Select Previous Item", "up"),

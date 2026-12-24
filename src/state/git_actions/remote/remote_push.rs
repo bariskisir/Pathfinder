@@ -121,10 +121,13 @@ impl PathFinderApp {
         let ssh_remote = opts.remote.clone();
         self.begin_job(busy, cx);
 
+        let origin = self.active_session();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx.background_executor().spawn(async move { repo.push(&opts) }).await;
             let _ = this.update(cx, |app, cx| {
-                app.end_job(cx);
+                if !app.finish_repo_job(origin, cx) {
+                    return;
+                }
                 match res {
                     Ok(()) => {
                         app.refresh_active_repo_with_recount(true, cx);

@@ -74,7 +74,6 @@ pub(crate) fn special_view_slot_key(app: &PathFinderApp) -> Option<String> {
             Some(format!("cmp:{base_ref}:{target_ref}"))
         }
         ActiveSpecialView::Investigate { query, .. } => Some(format!("investigate:{}", query.path)),
-        ActiveSpecialView::ReviewBoard { .. } => Some("review-board".to_string()),
         ActiveSpecialView::None => None,
     }
 }

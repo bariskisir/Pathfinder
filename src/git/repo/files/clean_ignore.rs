@@ -11,7 +11,7 @@ impl GitRepository {
         }
         let mut args = vec!["checkout".to_string(), "--".to_string()];
         args.extend(paths.iter().cloned());
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths())?;
         Ok(())
     }
 
@@ -21,7 +21,7 @@ impl GitRepository {
         }
         let mut args = vec!["checkout".to_string(), "HEAD".to_string(), "--".to_string()];
         args.extend(paths.iter().cloned());
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths())?;
         Ok(())
     }
 
@@ -34,34 +34,6 @@ impl GitRepository {
                 fs::remove_file(&full)?;
             }
         }
-        Ok(())
-    }
-
-    pub fn clean_preview(&self, include_directories: bool, include_ignored: bool) -> GitResult<Vec<String>> {
-        let mut args = vec!["clean".to_string(), "-n".to_string()];
-        if include_directories {
-            args.push("-d".to_string());
-        }
-        if include_ignored {
-            args.push("-x".to_string());
-        }
-        let out = self.runner.run(&GitCommandSpec::new(&self.root, args).silent())?;
-        Ok(out
-            .stdout_lossy()
-            .lines()
-            .filter_map(|l| l.strip_prefix("Would remove ").map(|p| p.trim().to_string()))
-            .collect())
-    }
-
-    pub fn clean_working_tree(&self, include_directories: bool, include_ignored: bool) -> GitResult<()> {
-        let mut args = vec!["clean".to_string(), "-f".to_string()];
-        if include_directories {
-            args.push("-d".to_string());
-        }
-        if include_ignored {
-            args.push("-x".to_string());
-        }
-        self.runner.run(&GitCommandSpec::new(&self.root, args))?;
         Ok(())
     }
 
