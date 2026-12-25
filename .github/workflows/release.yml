@@ -116,6 +116,28 @@ jobs:
       - name: Build release binary
         run: cargo build --release --package pathfinder --target ${{ matrix.target }} --locked
 
+      - name: Verify static CRT on Windows binary
+        if: matrix.pkg_kind == 'windows'
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "target/${{ matrix.target }}/release/${{ matrix.bin_name }}"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPaths = & $vswhere -products * -property installationPath
+          $dumpbin = $vsPaths |
+            ForEach-Object { Join-Path $_ "VC\Tools\MSVC" } |
+            Where-Object { Test-Path $_ } |
+            ForEach-Object { Get-ChildItem $_ -Recurse -Filter dumpbin.exe } |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $dumpbin) {
+            throw "Could not locate dumpbin.exe to verify Windows binary dependencies."
+          }
+          $deps = & $dumpbin /dependents $exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $deps | Write-Host
+          if ($deps -match '(?i)(vcruntime|msvcp)140') {
+            throw "Windows release binary unexpectedly depends on dynamic VC++ runtime DLLs."
+          }
+
       - name: Package Windows setup installer
         if: matrix.pkg_kind == 'windows'
         shell: pwsh

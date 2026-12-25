@@ -31,6 +31,14 @@
 
 ---
 
+## Prerequisites
+
+Pathfinder requires [Git](https://git-scm.com/) to be installed on your system:
+
+- **Windows:** Install [Git for Windows](https://git-scm.com/downloads/win) or run `winget install --id Git.Git -e --source winget`.
+- **macOS:** Run `xcode-select --install` (or install via Homebrew: `brew install git`).
+- **Linux:** Install via your package manager — e.g. `sudo apt install git` (Debian/Ubuntu, also installed automatically with the `.deb` package), `sudo dnf install git` (Fedora), or `sudo pacman -S git` (Arch).
+
 ## Install
 
 Download the latest setup package for your platform from [Releases](https://github.com/bariskisir/pathfinder/releases/latest):
