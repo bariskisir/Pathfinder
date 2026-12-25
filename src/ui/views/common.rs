@@ -79,3 +79,82 @@ pub(crate) fn toggle_pill_btn(
     let fg = if active { color_to_hsla(p.accent_blue_fg) } else { color_to_hsla(p.muted_fg) };
     pill_btn(id, label, bg, fg, on_click)
 }
+
+pub(crate) fn render_loading_panel(
+    id: &'static str,
+    message: String,
+    p: &PathFinderPalette,
+) -> gpui_kit::AnyElement {
+    let border = color_to_hsla(p.border);
+    let card_bg = color_to_hsla(p.sidebar_bg);
+    let muted = color_to_hsla(p.muted_fg);
+    let accent = color_to_hsla(p.accent_blue);
+
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .size_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .p(px(16.0))
+        .child(
+            div()
+                .px(px(14.0))
+                .py(px(8.0))
+                .rounded(px(6.0))
+                .bg(card_bg)
+                .border_1()
+                .border_color(border)
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_xs()
+                .text_color(muted)
+                .child(div().w(px(7.0)).h(px(7.0)).rounded(px(4.0)).bg(accent))
+                .child(message),
+        )
+        .into_any_element()
+}
+
+pub(crate) fn render_loading_overlay(
+    id: &'static str,
+    message: String,
+    p: &PathFinderPalette,
+) -> gpui_kit::AnyElement {
+    let bg = color_to_hsla(p.editor_bg).opacity(0.72);
+    let card_bg = color_to_hsla(p.sidebar_bg);
+    let border = color_to_hsla(p.border);
+    let fg = color_to_hsla(p.editor_fg);
+    let accent = color_to_hsla(p.accent_blue);
+
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .absolute()
+        .inset_0()
+        .size_full()
+        .bg(bg)
+        .occlude()
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(
+            div()
+                .px(px(12.0))
+                .py(px(6.0))
+                .rounded(px(5.0))
+                .bg(card_bg)
+                .border_1()
+                .border_color(border)
+                .shadow_md()
+                .flex()
+                .items_center()
+                .gap(px(7.0))
+                .text_xs()
+                .text_color(fg)
+                .child(div().w(px(7.0)).h(px(7.0)).rounded(px(4.0)).bg(accent))
+                .child(message),
+        )
+        .into_any_element()
+}

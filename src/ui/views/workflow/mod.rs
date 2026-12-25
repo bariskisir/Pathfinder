@@ -38,6 +38,8 @@ pub fn render_workflow_perspective(
         commit_files,
         commit_diffs,
         selected_file_idx,
+        commit_diff_loading,
+        loading_commit_files,
     ) = app
         .active_tab()
         .map(|t| {
@@ -57,6 +59,8 @@ pub fn render_workflow_perspective(
                 t.selected_commit_files.clone(),
                 t.selected_commit_diffs.clone(),
                 t.selected_commit_file_idx,
+                t.commit_diff_loading || t.loading_commit_hash.is_some(),
+                t.loading_commit_hash.is_some() && t.selected_commit_files.is_empty(),
             )
         })
         .unwrap_or_else(|| {
@@ -76,6 +80,8 @@ pub fn render_workflow_perspective(
                 Rc::new(Vec::new()),
                 Rc::new(Vec::new()),
                 0,
+                false,
+                false,
             )
         });
 
@@ -91,14 +97,24 @@ pub fn render_workflow_perspective(
         &cat,
         cx,
     );
-    let center_bottom =
-        commit_panes::render_center_bottom(app, show_wt, &commit_diffs, commit_diff_scroll, &p, &cat, window, cx);
+    let center_bottom = commit_panes::render_center_bottom(
+        app,
+        show_wt,
+        &commit_diffs,
+        commit_diff_scroll,
+        commit_diff_loading,
+        &p,
+        &cat,
+        window,
+        cx,
+    );
     let right_top = commit_panes::render_right_top(
         app,
         show_wt,
         selected_hash,
         &commit_files,
         selected_file_idx,
+        loading_commit_files,
         &p,
         &cat,
         window,

@@ -8,7 +8,7 @@ mod interface;
 mod keyboard;
 mod navigation;
 mod repo_tab;
-pub(crate) use repo_tab::agents::linked_worktrees;
+pub(crate) use repo_tab::agents_tree::{AgentWorktreeRow, build_agent_worktree_rows, linked_worktrees};
 mod repositories;
 mod settings_i18n;
 mod special_views;
@@ -20,16 +20,17 @@ mod windows;
 pub use async_ops::{AsyncSuccessCallback, PendingSshRetry, SshRemoteHint};
 pub use integration::{Integration, IntegrationAction, RevisionPicker};
 pub use repo_tab::{
-    BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, BranchSectionKind, DIFF_HUNK_HEIGHT,
-    DIFF_LINE_HEIGHT, FILE_ROW_HEIGHT, JOURNAL_PAGE_SIZE, JOURNAL_ROW_HEIGHT, LOG_PAGE_INITIAL, LOG_PAGE_SIZE,
-    LOG_PAGE_STEP, LOG_ROW_HEIGHT, RepoTabState, WORKFLOW_ROW_HEIGHT, WORKFLOW_WT_ROW_HEIGHT,
+    BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, BranchSectionKind, DIFF_CODE_LINE_HEIGHT,
+    DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT, FILE_ROW_HEIGHT, JOURNAL_PAGE_SIZE, JOURNAL_ROW_HEIGHT, LOG_PAGE_INITIAL,
+    LOG_PAGE_SIZE, LOG_PAGE_STEP, LOG_ROW_HEIGHT, RepoTabState, WORKFLOW_ROW_HEIGHT, WORKFLOW_WT_ROW_HEIGHT,
 };
 pub use types::{
     ActiveModal, ActiveSpecialView, BlameHighlightMode, CloneStep, CloneWizardState, ColumnResizeDrag,
-    ColumnResizeTarget, ContextMenuState, ContextMenuTarget, FileSortColumn, FilesStatusFilter, FocusedPane,
-    GitFlowActionKind, GutterHoverActionKind, HoveredGutterBlock, LogRefScope, PrefsTab, RepoSettingsDraft,
-    RepoSettingsTab, RightLowerTab, SplitFocusArea, ToastKind, ToastMessage, ToolbarDropdown, TopMenu,
-    UpdateUiState, WorkflowNavTab,
+    ColumnResizeTarget, ContextMenuState, ContextMenuTarget, DeviceFlowModalState, FileSortColumn,
+    FilesStatusFilter, FocusedPane, GitFlowActionKind, GutterHoverActionKind, HoveredGutterBlock,
+    InlineCommentDraft, LogRefScope, PrefsTab, RepoSettingsDraft, RepoSettingsTab, ReviewBoardState,
+    ReviewBranchPickerKind, ReviewDetailTab, ReviewUiInputs, RightLowerTab, SplitFocusArea, ToastKind,
+    ToastMessage, ToolbarDropdown, TopMenu, UpdateUiState, WorkflowNavTab,
 };
 pub use window_bounds::{registered_main_windows, resolve_saved_window_bounds};
 pub(crate) use windows::layout_persist;
@@ -159,6 +160,7 @@ pub struct PathFinderApp {
     pub cmp_files_scroll: gpui_kit::ScrollHandle,
     pub reflog_scroll: gpui_kit::ScrollHandle,
     pub repos_scroll: gpui_kit::ScrollHandle,
+    pub agents_worktrees_scroll: gpui_kit::ScrollHandle,
     pub last_viewport_width: f32,
     pub conflict_current_idx: usize,
     pub conflict_manual_edit: bool,
@@ -194,6 +196,7 @@ pub struct PathFinderApp {
     pub file_compare_editing_line: Option<usize>,
     pub(crate) syncing_fc_editor: bool,
     pub ui_scale_slider: Entity<SliderState>,
+    pub review_ui: ReviewUiInputs,
     pub commit_inspector_change_idx: usize,
     pub(crate) return_commit_inspector: Option<(String, usize)>,
     pub(crate) detail_windows: crate::ui::DetailWindowsState,

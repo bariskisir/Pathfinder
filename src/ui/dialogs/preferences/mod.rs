@@ -69,7 +69,7 @@ pub fn render(
         PrefsTab::BackgroundCommands => commands_subpages::render_background_commands(app, p, cx),
         PrefsTab::GitExecutable => commands_subpages::render_git_executable(app, p, cx),
         PrefsTab::GitConfig => git_config::render(app, p, cx),
-        PrefsTab::Authentication => commands_subpages::render_authentication(app, p),
+        PrefsTab::Authentication => commands_subpages::render_authentication(app, p, cx),
         PrefsTab::Appearance => appearance::render(app, p, cx),
         PrefsTab::Diff => editors::render(app, p, cx),
         PrefsTab::Shortcuts => shortcuts::render(app, p, cx),

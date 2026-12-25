@@ -12,7 +12,7 @@ use gpui_kit::{
     Styled, div, px,
 };
 
-pub(crate) const DIFF_GUTTER_WIDTH: f32 = 48.0;
+pub(crate) const DIFF_GUTTER_WIDTH: f32 = 60.0;
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn gutter_icon_btn(
@@ -34,15 +34,16 @@ pub(crate) fn gutter_icon_btn(
     let mut el = div()
         .id(SharedString::from(id))
         .debug_selector(move || dbg_id)
-        .w(px(14.0))
-        .h(px(15.0))
+        .w(px(13.0))
+        .h(px(14.0))
         .rounded(px(2.0))
         .flex()
         .items_center()
         .justify_center()
         .cursor_pointer()
-        .text_sm()
-        .line_height(px(15.0))
+        .text_size(px(12.0))
+        .line_height(px(14.0))
+        .pb(px(1.0))
         .font_weight(gpui_kit::FontWeight::NORMAL)
         .text_color(if is_hovered { hover_fg } else { idle_ink })
         .hover(move |s| s.bg(hover_tint).text_color(hover_fg))

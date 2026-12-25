@@ -1,14 +1,14 @@
 use super::cells::render_fc_plain_cell;
 use crate::foundation::PathFinderPalette;
-use crate::state::PathFinderApp;
-use crate::theme_bridge::color_to_hsla;
+use crate::state::{DIFF_CODE_LINE_HEIGHT, PathFinderApp};
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family, color_to_hsla};
 use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
 use crate::ui::views::overview_ruler::OVERVIEW_RULER_WIDTH;
 use crate::ui::views::split_diff::render_inline_line_input;
 use gpui_kit::component::input::InputState;
 use gpui_kit::{
     Context, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, SharedString,
-    Styled, div, prelude::FluentBuilder as _, px,
+    Styled, div, prelude::FluentBuilder as _, px, rems,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -60,7 +60,9 @@ pub(super) fn render_fc_plain_row(
                         .w(px(44.0))
                         .pr(px(6.0))
                         .flex_shrink_0()
-                        .line_height(px(18.0))
+                        .font_family(active_mono_font_family())
+                        .text_size(rems(CODE_FONT_SIZE_REMS))
+                        .line_height(px(DIFF_CODE_LINE_HEIGHT))
                         .text_right()
                         .text_color(color_to_hsla(p.line_number_active_fg))
                         .child(no_str.clone()),

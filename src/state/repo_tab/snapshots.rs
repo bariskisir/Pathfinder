@@ -38,6 +38,8 @@ pub enum BranchListRow {
     },
     Worktree {
         name: String,
+        display_name: String,
+        depth: usize,
         revision: String,
     },
     LocalBranch {

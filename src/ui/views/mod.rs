@@ -16,6 +16,7 @@ mod investigate;
 pub(crate) mod log_graph;
 pub mod overview_ruler;
 mod reflog;
+mod review_board;
 pub(crate) mod split_diff;
 #[path = "code/styled_code.rs"]
 mod styled_code;
@@ -23,7 +24,9 @@ mod workflow;
 #[path = "code/wrap.rs"]
 pub(crate) mod wrap;
 
-pub(crate) use common::{pill_btn, special_header, toggle_pill_btn, truncate_header_path};
+pub(crate) use common::{
+    pill_btn, render_loading_overlay, render_loading_panel, special_header, toggle_pill_btn, truncate_header_path,
+};
 pub use log_graph::render_log_graph_perspective;
 pub(crate) use styled_code::render_styled_code_text;
 pub use workflow::render_workflow_perspective;
@@ -162,5 +165,8 @@ pub fn render_special_view(
         ActiveSpecialView::Investigate { query, entries, selected_idx, error } => Some(
             investigate::render_investigate_view(app, query, entries, selected_idx, error, cx).into_any_element(),
         ),
+        ActiveSpecialView::ReviewBoard(state) => {
+            Some(review_board::render_review_board_view(app, *state, window, cx).into_any_element())
+        }
     }
 }

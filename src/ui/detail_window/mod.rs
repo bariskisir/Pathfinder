@@ -31,7 +31,7 @@ impl DetailWindowView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let (scale, focus_handle, fc_line_input, ie_line_input) = app.read_with(cx, |a, _| {
+        let (scale, focus_handle, fc_line_input, ie_line_input, pr_search_input) = app.read_with(cx, |a, _| {
             let fh = match slot {
                 DetailWindowSlot::Inspector => a.modal_focus_handle.clone(),
                 DetailWindowSlot::SpecialView => a.detail_windows.special_view_focus.clone(),
@@ -41,6 +41,7 @@ impl DetailWindowView {
                 fh,
                 a.file_compare_line_input.clone(),
                 a.index_editor_line_input.clone(),
+                a.review_ui.search_input.clone(),
             )
         });
         window.set_rem_size(px(16.0 * scale));
@@ -82,6 +83,16 @@ impl DetailWindowView {
                     app_ie_enter.update(cx, |this, cx| {
                         if this.detail_windows.enabled {
                             this.on_index_editor_inline_enter(window, cx);
+                        }
+                    });
+                }
+            }));
+            let app_pr_search = app.clone();
+            subs.push(cx.subscribe_in(&pr_search_input, window, move |_, _, evt: &InputEvent, _, cx| {
+                if matches!(evt, InputEvent::PressEnter { .. }) {
+                    app_pr_search.update(cx, |this, cx| {
+                        if this.detail_windows.enabled {
+                            this.submit_review_search(cx);
                         }
                     });
                 }

@@ -1,3 +1,4 @@
+use super::ReviewBoardState;
 use crate::git::{
     BlameLine, CommitEntry, ConflictDocument, DiffScope, FileDiff, GrepMatch, InvestigateEntry, InvestigateQuery,
     RebaseTodoItem, ReflogEntry,
@@ -83,4 +84,5 @@ pub enum ActiveSpecialView {
         selected_idx: Option<usize>,
         error: Option<String>,
     },
+    ReviewBoard(Box<ReviewBoardState>),
 }

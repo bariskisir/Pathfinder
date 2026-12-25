@@ -50,6 +50,11 @@ impl PathFinderApp {
                 this.load_log_page_async(0, cx);
             }
         }));
+        subs.push(cx.subscribe(&self.review_ui.search_input, |this, _inp, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::PressEnter { .. }) {
+                this.submit_review_search(cx);
+            }
+        }));
         subs.push(cx.subscribe(&self.revision_filter, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.filter_revisions(cx);
@@ -166,6 +171,7 @@ impl PathFinderApp {
         if !cfg!(any(test, feature = "test-support")) {
             self.start_watcher_poll_loop(cx);
             self.start_inactive_auto_fetch_loop(cx);
+            self.refresh_review_auth_status_async(cx);
         }
     }
 }

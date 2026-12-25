@@ -24,6 +24,8 @@ mod section_and_commit_file;
 mod stash_blame;
 #[path = "repositories/tag_entries.rs"]
 mod tag_entries;
+#[path = "repositories/worktree_entries.rs"]
+mod worktree_entries;
 
 use crate::state::PathFinderApp;
 use crate::ui::widgets::AppActionFn;

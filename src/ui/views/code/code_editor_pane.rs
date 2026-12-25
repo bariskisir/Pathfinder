@@ -1,12 +1,13 @@
 use super::render_styled_code_text;
 use crate::foundation::PathFinderPalette;
-use crate::state::PathFinderApp;
-use crate::theme_bridge::color_to_hsla;
+use crate::state::{DIFF_CODE_LINE_HEIGHT, DIFF_LINE_HEIGHT, PathFinderApp};
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family, color_to_hsla};
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::Editor;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
     Context, Hsla, InteractiveElement, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px,
+    rems,
 };
 
 pub(crate) fn render_readonly_code_pane(
@@ -41,7 +42,9 @@ pub(crate) fn render_readonly_code_pane(
                                 .w(px(38.0))
                                 .pr(px(8.0))
                                 .flex_shrink_0()
-                                .line_height(px(18.0))
+                                .font_family(active_mono_font_family())
+                                .text_size(rems(CODE_FONT_SIZE_REMS))
+                                .line_height(px(DIFF_CODE_LINE_HEIGHT))
                                 .text_right()
                                 .text_color(muted)
                                 .child(lineno),
@@ -77,7 +80,7 @@ pub(crate) fn render_seamless_code_editor_pane(
     let editor_state = app.code_editor_input.read(cx);
     let line_count = editor_state.value().lines().count().clamp(1, 200_000);
     let scroll_y = f32::from(editor_state.scroll_offset().y);
-    let row_h = 19.0f32;
+    let row_h = DIFF_LINE_HEIGHT;
     let first_vis = ((-scroll_y) / row_h).floor().max(0.0) as usize;
     let end_vis = (first_vis + 120).min(line_count);
     let top_offset = scroll_y + (first_vis as f32) * row_h;

@@ -4,6 +4,12 @@ use crate::git::runner::GitCommandSpec;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WorktreeStatusSummary {
+    pub dirty_count: usize,
+    pub ahead_count: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorktreeInfo {
     pub path: PathBuf,
@@ -77,6 +83,41 @@ impl GitRepository {
         self.runner().run(&GitCommandSpec::new(self.root(), ["worktree", "prune"]))?;
         Ok(())
     }
+
+    pub fn worktree_status_summary(&self, worktree_path: &Path, base_ref: &str) -> WorktreeStatusSummary {
+        let dirty_count = self
+            .runner()
+            .run(&GitCommandSpec::new(worktree_path, ["status", "--porcelain=v1", "-z"]).silent())
+            .map(|out| count_porcelain_v1_z(&out.stdout_lossy()))
+            .unwrap_or(0);
+        let ahead_count = if !base_ref.is_empty() && !base_ref.starts_with('-') {
+            let range = format!("{base_ref}..HEAD");
+            self.runner()
+                .run(&GitCommandSpec::new(worktree_path, ["rev-list", "--count", &range]).silent())
+                .ok()
+                .and_then(|out| out.stdout_lossy().trim().parse::<usize>().ok())
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        WorktreeStatusSummary { dirty_count, ahead_count }
+    }
+}
+
+fn count_porcelain_v1_z(raw: &str) -> usize {
+    let mut parts = raw.split('\0');
+    let mut count = 0usize;
+    while let Some(entry) = parts.next() {
+        let bytes = entry.as_bytes();
+        if bytes.len() < 3 {
+            continue;
+        }
+        count += 1;
+        if matches!(bytes[0], b'R' | b'C') || matches!(bytes[1], b'R' | b'C') {
+            let _ = parts.next();
+        }
+    }
+    count
 }
 
 fn parse_worktree_porcelain(raw: &str) -> Vec<WorktreeInfo> {

@@ -13,15 +13,18 @@ impl PathFinderApp {
         };
         tab.selected_diff_lines.clear();
         let Some(first_file) = tab.selected_files.first().cloned() else {
+            tab.diff_loading = false;
             tab.current_diffs = Rc::new(Vec::new());
             tab.current_file_eol = None;
             cx.notify();
             return;
         };
+        tab.diff_loading = true;
         let repo = tab.repo.clone();
         let session = tab.session_id;
         let requested_scope = tab.diff_scope.clone();
         let allow_fallback = !tab.diff_scope_explicit;
+        cx.notify();
 
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let (resolved_scope, diffs, eol) = cx
@@ -38,6 +41,7 @@ impl PathFinderApp {
                 if my_gen == app.diff_gen
                     && let Some(tab) = app.tabs.iter_mut().find(|t| t.session_id == session)
                 {
+                    tab.diff_loading = false;
                     tab.diff_scope = resolved_scope;
                     tab.current_diffs = Rc::new(diffs);
                     tab.current_file_eol = eol;
@@ -65,6 +69,7 @@ impl PathFinderApp {
             } else {
                 tab.selected_commit_hash = Some(hash.clone());
                 tab.loading_commit_hash = Some(hash.clone());
+                tab.commit_diff_loading = true;
                 tab.selected_commit_file_idx = 0;
                 tab.selected_commit_files = Rc::new(Vec::new());
                 tab.selected_commit_diffs = Rc::new(Vec::new());
@@ -100,6 +105,7 @@ impl PathFinderApp {
                         cx.notify();
                     } else if same && tab.loading_commit_hash.as_deref() == Some(detail.hash.as_str()) {
                         tab.loading_commit_hash = None;
+                        tab.commit_diff_loading = false;
                         cx.notify();
                     }
                 }
@@ -112,6 +118,7 @@ impl PathFinderApp {
         let diff_opts = self.diff_options();
         let Some((repo, canonical_root, hash, file_path)) = self.active_tab_mut().and_then(|tab| {
             tab.selected_commit_file_idx = file_idx;
+            tab.commit_diff_loading = true;
             let hash = tab.selected_commit_hash.clone()?;
             let path = tab.selected_commit_files.get(file_idx)?.path.clone();
             Some((tab.repo.clone(), tab.repo.root().to_path_buf(), hash, path))
@@ -141,6 +148,7 @@ impl PathFinderApp {
                     tab.selected_commit_overview_ruler =
                         Rc::new(crate::ui::views::overview_ruler::compute_diff_overview_ruler(diffs.first()));
                     tab.selected_commit_diffs = Rc::new(diffs);
+                    tab.commit_diff_loading = false;
                     app.commit_inspector_change_idx = 0;
                     cx.notify();
                 }

@@ -12,6 +12,7 @@ expression: menu_keys
   "menu.branch",
   "menu.query",
   "menu.tools",
+  "menu.review",
   "menu.window",
   "menu.help"
 ]

@@ -138,6 +138,7 @@ impl RepoTabState {
     pub fn apply_commit_detail(&mut self, detail: CommitDetailSnapshot) {
         self.selected_commit_hash = Some(detail.hash);
         self.loading_commit_hash = None;
+        self.commit_diff_loading = false;
         self.selected_commit_file_idx = 0;
         self.selected_commit_sig = detail.sig;
         self.selected_commit_note = detail.note;

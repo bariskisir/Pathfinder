@@ -46,6 +46,7 @@ fn test_menu_bar_order_submenus_command_palette_find_object_and_prefs(cx: &mut T
         "menu-btn-Branch",
         "menu-btn-Query",
         "menu-btn-Tools",
+        "menu-btn-Review",
         "menu-btn-Window",
         "menu-btn-Help",
     ];

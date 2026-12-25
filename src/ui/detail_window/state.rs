@@ -5,7 +5,7 @@ use crate::state::{ActiveModal, ActiveSpecialView, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::{
     AnyElement, AnyWindowHandle, Context, FocusHandle, InteractiveElement, IntoElement, ParentElement, Styled,
-    Window, div,
+    Window, div, prelude::FluentBuilder as _,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,15 +35,21 @@ pub(crate) fn render_detail_slot_content(
         DetailWindowSlot::SpecialView => {
             let inner = views::render_special_view(app, window, cx)
                 .unwrap_or_else(|| div().size_full().into_any_element());
+            let is_review_board =
+                app.active_tab().is_some_and(|t| matches!(t.special_view, ActiveSpecialView::ReviewBoard(_)));
+            let bottom_notification =
+                (!is_review_board).then(|| chrome::render_bottom_notification_bar(app, window, cx)).flatten();
             let root = div()
                 .id("detail-special-root")
                 .key_context("PathfinderWorkspace")
                 .size_full()
+                .relative()
                 .flex()
                 .flex_col()
                 .bg(color_to_hsla(p.editor_bg))
                 .text_color(color_to_hsla(p.editor_fg))
-                .child(inner);
+                .child(inner)
+                .when_some(bottom_notification, gpui_kit::ParentElement::child);
             let root = root_actions::wire_workspace_actions(root, cx);
             root_nav_actions::wire_navigation_actions(root, cx).into_any_element()
         }
@@ -74,6 +80,7 @@ pub(crate) fn special_view_slot_key(app: &PathFinderApp) -> Option<String> {
             Some(format!("cmp:{base_ref}:{target_ref}"))
         }
         ActiveSpecialView::Investigate { query, .. } => Some(format!("investigate:{}", query.path)),
+        ActiveSpecialView::ReviewBoard(_) => Some("review-board".to_string()),
         ActiveSpecialView::None => None,
     }
 }

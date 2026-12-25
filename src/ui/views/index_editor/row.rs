@@ -9,11 +9,11 @@ use crate::ui::widgets::AppActionFn;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::{
     Context, Entity, FontWeight, Hsla, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px, rems,
 };
 
 const IE_LINE_NO_W: f32 = 40.0;
-pub(super) const IE_ROW_HEIGHT: f32 = 19.0;
+pub(super) const IE_ROW_HEIGHT: f32 = crate::state::DIFF_LINE_HEIGHT;
 
 struct TransferGutterArgs {
     gutter_key: String,

@@ -63,7 +63,7 @@ fn word_wrap_heights_fit_tightly_without_extra_whitespace() {
     assert_eq!(count_wrapped_lines(single, 76), 1);
     assert_eq!(wrapped_text_height(single, 76, true), DIFF_LINE_HEIGHT);
     assert_eq!(count_wrapped_lines(wrapped, 76), 2);
-    assert_eq!(wrapped_text_height(wrapped, 76, true), 37.0);
+    assert_eq!(wrapped_text_height(wrapped, 76, true), 29.0);
     assert_eq!(wrapped_text_height(wrapped, 76, false), DIFF_LINE_HEIGHT);
     assert!(estimate_split_cols(1200.0, true, 38.0, 48.0) >= 70);
 }
@@ -89,4 +89,27 @@ fn piecewise_scroll_sync_aligns_top_middle_and_bottom() {
     let (l_end, r_end) = interp_hunk_scroll(hunk, max_s, vh);
     assert!((l_end - (hunk.left_total_h - vh)).abs() < 1.0);
     assert!((r_end - (hunk.right_total_h - vh)).abs() < 1.0);
+}
+
+#[test]
+fn connector_x_stops_stay_flat_behind_gutter_buttons_before_curving() {
+    use super::bezier::compute_connector_x_stops;
+    use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
+
+    let (xl, xr) = compute_connector_x_stops(100.0, DIFF_GUTTER_WIDTH, 5.0, 32.0);
+    assert!((xl - 105.0).abs() < 0.01);
+    assert!((xr - (100.0 + DIFF_GUTTER_WIDTH - 32.0)).abs() < 0.01);
+    assert!(xr - xl >= 8.0);
+
+    let (xl2, xr2) = compute_connector_x_stops(100.0, DIFF_GUTTER_WIDTH, 32.0, 5.0);
+    assert!((xl2 - 132.0).abs() < 0.01);
+    assert!((xr2 - (100.0 + DIFF_GUTTER_WIDTH - 5.0)).abs() < 0.01);
+
+    let (xl3, xr3) = compute_connector_x_stops(100.0, DIFF_GUTTER_WIDTH, 18.0, 18.0);
+    assert!((xl3 - 118.0).abs() < 0.01);
+    assert!((xr3 - (100.0 + DIFF_GUTTER_WIDTH - 18.0)).abs() < 0.01);
+
+    let (xl4, xr4) = compute_connector_x_stops(10.0, 20.0, 32.0, 32.0);
+    assert!(xr4 - xl4 >= 7.99);
+    assert!(xl4 > 10.0 && xr4 < 30.0);
 }

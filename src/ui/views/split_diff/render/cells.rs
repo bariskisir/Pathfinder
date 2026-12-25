@@ -3,14 +3,14 @@ use super::palette::compute_split_block_palette;
 use super::viewport_render::render_inline_line_input;
 use crate::foundation::PathFinderPalette;
 use crate::git::DiffLineKind;
-use crate::state::{HoveredGutterBlock, PathFinderApp};
-use crate::theme_bridge::color_to_hsla;
+use crate::state::{DIFF_CODE_LINE_HEIGHT, HoveredGutterBlock, PathFinderApp};
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family, color_to_hsla};
 use crate::ui::views::diff_gutter::SplitBlockKind;
 use crate::ui::views::render_styled_code_text;
 use gpui_kit::component::input::InputState;
 use gpui_kit::{
     Context, Entity, Hsla, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement,
-    SharedString, Styled, div, prelude::FluentBuilder as _, px,
+    SharedString, Styled, div, prelude::FluentBuilder as _, px, rems,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -144,7 +144,9 @@ pub(crate) fn render_side_line_cell(
                     .w(px(line_no_w))
                     .pr(px(6.0))
                     .flex_shrink_0()
-                    .line_height(px(18.0))
+                    .font_family(active_mono_font_family())
+                    .text_size(rems(CODE_FONT_SIZE_REMS))
+                    .line_height(px(DIFF_CODE_LINE_HEIGHT))
                     .text_right()
                     .text_color(line_no_fg)
                     .child(no),

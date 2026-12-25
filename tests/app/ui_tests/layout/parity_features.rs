@@ -34,7 +34,7 @@ fn test_classic_radii_and_ui_font_draw(cx: &mut TestAppContext) {
             assert_eq!(app.palette.control_radius_px, 2);
             let theme = gpui_kit::component::theme::Theme::global(cx);
             assert_eq!(theme.font_family, gpui_kit::Font::default().family);
-            assert_eq!(theme.mono_font_family, theme.font_family);
+            assert_eq!(theme.mono_font_family, crate::theme_bridge::active_mono_font_family());
         });
     });
     vcx.run_until_parked();

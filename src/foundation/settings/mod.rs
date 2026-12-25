@@ -22,6 +22,7 @@ pub use types::JournalViewSettings;
 pub use types::Perspective;
 pub use types::RepoBookmark;
 pub use types::RepoGroup;
+pub use types::ReviewProviderConfig;
 pub use types::SyncOrder;
 pub use types::ToolbarButtonsVisibility;
 pub use types::ToolbarGroupsVisibility;
@@ -222,6 +223,9 @@ pub struct AppSettings {
     pub recent_repos: Vec<RepoBookmark>,
     pub repo_groups: Vec<RepoGroup>,
     pub recent_commit_messages: Vec<String>,
+    #[serde(default)]
+    #[schemars(description = "Configured pull request review hosts (non-secret metadata only).")]
+    pub review_configs: Vec<ReviewProviderConfig>,
 }
 
 impl AppSettings {

@@ -111,6 +111,13 @@ fn test_split_diff_gutter_buttons_align_to_respective_ribbon_side(cx: &mut TestA
         f32::from(add_btn.center().x),
         f32::from(g1.center().x)
     );
+    let mod_cell = vcx.debug_bounds("ch-left-cell-0-1").expect("ch-left-cell-0-1");
+    assert!(
+        (f32::from(mod_btn.center().y) - f32::from(mod_cell.center().y)).abs() <= 2.0,
+        "Modified `»` unstage button center y ({}) must align with its line ({})",
+        f32::from(mod_btn.center().y),
+        f32::from(mod_cell.center().y)
+    );
 }
 
 #[gpui_kit::test]

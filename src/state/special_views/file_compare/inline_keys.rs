@@ -11,10 +11,13 @@ pub(in crate::state::special_views) fn click_x_to_col(text: &str, click_x: f32, 
     if text.is_empty() || click_x <= 0.0 {
         return 0;
     }
-    let font_size = window.rem_size() * 0.75;
+    let font_size = window.rem_size() * crate::theme_bridge::CODE_FONT_SIZE_REMS;
     let run = TextRun {
         len: text.len(),
-        font: gpui_kit::Font::default(),
+        font: gpui_kit::Font {
+            family: crate::theme_bridge::active_mono_font_family(),
+            ..gpui_kit::Font::default()
+        },
         color: gpui_kit::transparent_black(),
         background_color: None,
         underline: None,

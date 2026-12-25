@@ -100,9 +100,10 @@ pub fn render_status_bar(
     div()
         .id("status-bar")
         .debug_selector(|| "status-bar".to_string())
-        .min_h(gpui_kit::rems(1.45))
+        .h(gpui_kit::rems(1.45))
         .w_full()
         .px(px(8.0))
+        .overflow_hidden()
         .flex()
         .items_center()
         .justify_between()
@@ -118,9 +119,12 @@ pub fn render_status_bar(
                 .items_center()
                 .gap(px(8.0))
                 .child(
-                    div().flex().items_center().gap(px(5.0)).child(div().text_color(fg).child(left_status)).when(
-                        is_busy,
-                        |el| {
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(5.0))
+                        .child(div().whitespace_nowrap().text_color(fg).child(left_status))
+                        .when(is_busy, |el| {
                             el.child(
                                 div()
                                     .id("sb-cancel-busy")
@@ -134,8 +138,7 @@ pub fn render_status_bar(
                                     }))
                                     .child(pf_icon(PathfinderIcon::Cancel, 12.0, err_fg)),
                             )
-                        },
-                    ),
+                        }),
                 )
                 .when_some(repo_icon, |el, r_icon| {
                     el.child(status_sep(border)).child(

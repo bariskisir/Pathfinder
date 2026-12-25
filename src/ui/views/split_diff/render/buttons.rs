@@ -1,6 +1,6 @@
 use super::model::SplitConnectorBlock;
 use crate::foundation::PathFinderPalette;
-use crate::state::{GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
+use crate::state::{DIFF_LINE_HEIGHT, GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::diff_gutter::{SplitBlockKind, gutter_icon_btn};
 use gpui_kit::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
@@ -11,7 +11,7 @@ fn side_row(top_y: f32, left_aligned: bool) -> gpui_kit::Div {
         .top(px(top_y))
         .left(px(0.0))
         .right(px(0.0))
-        .h(px(15.0))
+        .h(px(DIFF_LINE_HEIGHT))
         .px(px(2.0))
         .flex()
         .items_center()

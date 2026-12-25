@@ -1,8 +1,10 @@
 use crate::foundation::PathFinderPalette;
+use crate::state::DIFF_CODE_LINE_HEIGHT;
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family};
 use crate::ui::views::render_styled_code_text;
 use gpui_kit::{
     Hsla, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder as _,
-    px,
+    px, rems,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -45,7 +47,9 @@ pub(super) fn render_cs_pane_cell(
                     .w(px(36.0))
                     .pr(px(6.0))
                     .flex_shrink_0()
-                    .line_height(px(18.0))
+                    .font_family(active_mono_font_family())
+                    .text_size(rems(CODE_FONT_SIZE_REMS))
+                    .line_height(px(DIFF_CODE_LINE_HEIGHT))
                     .text_right()
                     .text_color(muted)
                     .child(lineno.to_string()),
@@ -61,7 +65,15 @@ pub(super) fn render_cs_pane_cell(
                 .when(!content.is_empty(), |el| {
                     el.child(render_styled_code_text(file_path, content, &[], fg, cell_bg, word_wrap, p))
                 })
-                .when(content.is_empty(), |el| el.child(div().line_height(px(18.0)).child(" "))),
+                .when(content.is_empty(), |el| {
+                    el.child(
+                        div()
+                            .font_family(active_mono_font_family())
+                            .text_size(rems(CODE_FONT_SIZE_REMS))
+                            .line_height(px(DIFF_CODE_LINE_HEIGHT))
+                            .child(" "),
+                    )
+                }),
         )
 }
 

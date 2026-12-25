@@ -21,6 +21,8 @@ pub mod lfs;
 #[path = "history/notes.rs"]
 pub mod notes;
 pub mod patch;
+#[path = "operations/pull_request.rs"]
+pub mod pull_request;
 pub mod repo;
 #[path = "operations/rerere.rs"]
 pub mod rerere;
@@ -86,4 +88,4 @@ pub use status::{
 pub use submodules::{SubmoduleChangeEntry, SubmoduleInfo, SubmoduleStatusKind};
 pub use subtree::SubtreeEntry;
 pub use watcher::{RepoWatcher, WatchSignal, is_relevant_repo_path};
-pub use worktrees::WorktreeInfo;
+pub use worktrees::{WorktreeInfo, WorktreeStatusSummary};

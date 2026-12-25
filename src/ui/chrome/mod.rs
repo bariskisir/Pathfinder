@@ -9,7 +9,9 @@ mod status_bar;
 mod toolbar;
 mod window_frame;
 
-pub use banners::{render_action_banner, render_bottom_notification_bar};
+pub use banners::{
+    render_action_banner, render_bottom_notification_bar, render_reserved_bottom_notification_slot,
+};
 pub use context_menu::render_context_menu;
 pub use menu_bar::render_menu_bar;
 pub use status_bar::render_status_bar;

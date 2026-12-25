@@ -1,6 +1,6 @@
 use super::{
     CtxEntry, commit_entries, dir_entries, file_entries, local_branch, remote_branch, repo_entries, repo_extra,
-    saved_file_filters, section_and_commit_file, stash_blame, tag_entries,
+    saved_file_filters, section_and_commit_file, stash_blame, tag_entries, worktree_entries,
 };
 use crate::state::{ContextMenuTarget, PathFinderApp};
 
@@ -11,6 +11,12 @@ pub(in crate::ui::chrome) fn build_context_entries(
     match target {
         ContextMenuTarget::Repository { path, name, is_open, favorite } => {
             repo_entries::build_repo_entries(app, path, name, is_open, favorite)
+        }
+        ContextMenuTarget::Worktree { path, name, branch, is_locked } => {
+            worktree_entries::build_worktree_entries(app, path, name, branch, is_locked)
+        }
+        ContextMenuTarget::WorktreeFolder { key, label, expanded, descendants } => {
+            worktree_entries::build_worktree_folder_entries(app, key, label, expanded, descendants)
         }
         ContextMenuTarget::RepoGroup { name, expanded } => {
             repo_extra::build_repo_group_entries(app, name, expanded)

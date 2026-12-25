@@ -2,7 +2,7 @@ use crate::foundation::{AppSettings, Catalog};
 use crate::git::{OutputLog, SystemGitRunner};
 use crate::state::{
     ActiveModal, BlameHighlightMode, FilesStatusFilter, FocusedPane, PathFinderApp, RepoSettingsDraft,
-    RepoSettingsTab, SplitFocusArea, UpdateUiState,
+    RepoSettingsTab, ReviewUiInputs, SplitFocusArea, UpdateUiState,
 };
 use crate::theme_bridge::apply_theme;
 use gpui_kit::component::VirtualListScrollHandle;
@@ -82,6 +82,7 @@ impl PathFinderApp {
         let file_compare_line_input = cx.new(|cx| InputState::new(window, cx));
         let index_editor_line_input = cx.new(|cx| InputState::new(window, cx));
         let ui_scale_slider = crate::state::app_init_subs::new_ui_scale_slider(&settings, cx);
+        let review_ui = ReviewUiInputs::new(&catalog, window, cx);
 
         let default_perspective = settings.default_perspective;
         let auto_check_updates = settings.updates.auto_check_on_startup;
@@ -203,6 +204,7 @@ impl PathFinderApp {
             cmp_files_scroll: gpui_kit::ScrollHandle::new(),
             reflog_scroll: gpui_kit::ScrollHandle::new(),
             repos_scroll: gpui_kit::ScrollHandle::new(),
+            agents_worktrees_scroll: gpui_kit::ScrollHandle::new(),
             last_viewport_width: 1200.0,
             conflict_current_idx: 0,
             conflict_manual_edit: false,
@@ -240,6 +242,7 @@ impl PathFinderApp {
             file_compare_editing_line: None,
             syncing_fc_editor: false,
             ui_scale_slider,
+            review_ui,
             commit_inspector_change_idx: 0,
             return_commit_inspector: None,
             detail_windows: crate::ui::DetailWindowsState::new(window, cx),

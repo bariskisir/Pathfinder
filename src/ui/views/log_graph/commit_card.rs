@@ -56,8 +56,10 @@ pub(super) fn render_commit_card(
             .items_center()
             .flex_wrap()
             .gap(px(4.0))
+            .min_w(px(0.))
             .text_size(rems(0.6875))
             .text_color(muted)
+            .child(div().text_color(muted).child("·"))
             .child(cat.t("commit_card.parent").to_string());
         for (p_idx, parent_hash) in cm.parents.iter().enumerate() {
             let ph = parent_hash.clone();
@@ -65,6 +67,7 @@ pub(super) fn render_commit_card(
             parents_row = parents_row.child(
                 div()
                     .id(SharedString::from(format!("lg-parent-{p_idx}")))
+                    .debug_selector(move || format!("lg-parent-{p_idx}"))
                     .text_color(accent)
                     .cursor_pointer()
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -77,11 +80,15 @@ pub(super) fn render_commit_card(
         let identity = div()
             .flex()
             .items_center()
-            .gap(px(5.))
-            .child(div().text_color(muted).child(cat.t("commit_card.commit").to_string()))
+            .flex_wrap()
+            .gap_x(px(5.))
+            .gap_y(px(1.0))
+            .child(div().flex_shrink_0().text_color(muted).child(cat.t("commit_card.commit").to_string()))
             .child(
                 div()
                     .id("lg-commit-sha-copy")
+                    .debug_selector(|| "lg-commit-sha-copy".to_string())
+                    .flex_shrink_0()
                     .text_color(accent)
                     .cursor_pointer()
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -91,7 +98,8 @@ pub(super) fn render_commit_card(
                     }))
                     .child(cm.short_hash.clone()),
             )
-            .child(div().flex_1().min_w(px(0.)).text_right().truncate().text_color(muted).child(date_str));
+            .when(!cm.parents.is_empty(), |el| el.child(parents_row))
+            .child(div().flex_1().min_w(px(64.)).text_right().truncate().text_color(muted).child(date_str));
         body = body
             .child(identity)
             .child(
@@ -103,7 +111,6 @@ pub(super) fn render_commit_card(
                     .child(div().truncate().child(cm.author_name.clone()))
                     .child(div().flex_1().truncate().text_color(muted).child(format!("<{}>", cm.author_email))),
             )
-            .when(!cm.parents.is_empty(), |el| el.child(parents_row))
             .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).child(cm.subject.clone()))
             .when_some(sig_badge, |el, badge| {
                 el.child(

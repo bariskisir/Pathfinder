@@ -1,9 +1,12 @@
 use crate::foundation::{PathFinderPalette, SyntaxTokenKind, highlight_line};
 use crate::git::InlineHighlightSpan;
+use crate::state::DIFF_CODE_LINE_HEIGHT;
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family};
 use crate::ui::working_tree::syntax_token_color;
-use gpui_kit::{HighlightStyle, Hsla, IntoElement, ParentElement, Styled, StyledText, div, px};
+use gpui_kit::{HighlightStyle, Hsla, IntoElement, ParentElement, Styled, StyledText, div, px, rems};
 use std::ops::Range;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn render_styled_code_text(
     file_path: &str,
     content: &str,
@@ -14,7 +17,15 @@ pub(crate) fn render_styled_code_text(
     p: &PathFinderPalette,
 ) -> impl IntoElement + use<> {
     if content.is_empty() {
-        return div().flex_1().min_w(px(0.0)).overflow_hidden().line_height(px(18.0)).text_color(fg).child(" ");
+        return div()
+            .flex_1()
+            .min_w(px(0.0))
+            .overflow_hidden()
+            .font_family(active_mono_font_family())
+            .text_size(rems(CODE_FONT_SIZE_REMS))
+            .line_height(px(DIFF_CODE_LINE_HEIGHT))
+            .text_color(fg)
+            .child(" ");
     }
 
     let len = content.len();
@@ -89,7 +100,14 @@ pub(crate) fn render_styled_code_text(
         StyledText::new(content.to_string()).with_highlights(highlights)
     };
 
-    let mut el = div().flex_1().min_w(px(0.0)).overflow_hidden().line_height(px(18.0)).text_color(fg);
+    let mut el = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .overflow_hidden()
+        .font_family(active_mono_font_family())
+        .text_size(rems(CODE_FONT_SIZE_REMS))
+        .line_height(px(DIFF_CODE_LINE_HEIGHT))
+        .text_color(fg);
     if word_wrap {
         el = el.whitespace_normal();
     } else {

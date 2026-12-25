@@ -1,4 +1,5 @@
 pub(crate) mod agents;
+pub(crate) mod agents_tree;
 mod branch_tree;
 mod cache;
 mod lifecycle;
@@ -32,23 +33,25 @@ pub const LOG_PAGE_STEP: usize = LOG_PAGE_SIZE;
 
 pub const JOURNAL_PAGE_SIZE: usize = 30;
 
-pub const JOURNAL_ROW_HEIGHT: f32 = 24.0;
+pub const JOURNAL_ROW_HEIGHT: f32 = 20.0;
 
-pub const LOG_ROW_HEIGHT: f32 = 26.0;
+pub const LOG_ROW_HEIGHT: f32 = 22.0;
 
-pub const WORKFLOW_WT_ROW_HEIGHT: f32 = 28.0;
+pub const WORKFLOW_WT_ROW_HEIGHT: f32 = 24.0;
 
 pub const WORKFLOW_ROW_HEIGHT: f32 = LOG_ROW_HEIGHT;
 
-pub const FILE_ROW_HEIGHT: f32 = 24.0;
+pub const FILE_ROW_HEIGHT: f32 = 20.0;
 
-pub const BRANCH_ROW_HEIGHT: f32 = 24.0;
+pub const BRANCH_ROW_HEIGHT: f32 = 20.0;
 
-pub const BLAME_FILE_ROW_HEIGHT: f32 = 23.0;
+pub const BLAME_FILE_ROW_HEIGHT: f32 = 20.0;
 
-pub const DIFF_HUNK_HEIGHT: f32 = 26.0;
+pub const DIFF_HUNK_HEIGHT: f32 = 22.0;
 
-pub const DIFF_LINE_HEIGHT: f32 = 19.0;
+pub const DIFF_LINE_HEIGHT: f32 = 15.0;
+
+pub const DIFF_CODE_LINE_HEIGHT: f32 = 14.0;
 
 pub(super) fn compute_status_counts(status: &RepoStatusSnapshot) -> (usize, usize, usize, usize) {
     let mut staged = 0usize;
@@ -102,6 +105,7 @@ pub struct RepoTabState {
     filtered_files_cache: Option<FilteredFilesCache>,
     pub diff_scope: DiffScope,
     pub diff_scope_explicit: bool,
+    pub diff_loading: bool,
     pub current_diffs: Rc<Vec<FileDiff>>,
     pub current_file_eol: Option<&'static str>,
     pub diff_scroll_handle: VirtualListScrollHandle,
@@ -129,6 +133,9 @@ pub struct RepoTabState {
     pub submodules: Vec<SubmoduleInfo>,
     pub worktrees: Vec<WorktreeInfo>,
     pub(crate) checked_worktrees: Option<HashSet<std::path::PathBuf>>,
+    pub(crate) collapsed_worktree_folders: HashSet<String>,
+    pub(crate) worktree_summaries:
+        std::collections::HashMap<std::path::PathBuf, crate::git::WorktreeStatusSummary>,
     pub(crate) worktrees_expanded: bool,
     pub git_flow_cfg: Option<GitFlowConfig>,
     pub journal: Rc<Vec<GraphRow>>,
@@ -158,6 +165,7 @@ pub struct RepoTabState {
     pub selected_commit_hashes: Vec<String>,
     pub commit_selection_anchor: Option<String>,
     pub loading_commit_hash: Option<String>,
+    pub commit_diff_loading: bool,
     pub selected_commit_sig: Option<CommitSignatureInfo>,
     pub selected_commit_note: Option<String>,
     pub selected_commit_files: Rc<Vec<CommitFileChange>>,

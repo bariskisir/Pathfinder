@@ -220,6 +220,36 @@ impl Default for FileFilterSettings {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+#[schemars(
+    description = "Non-secret pull request review host configuration; access tokens live in OS credential storage."
+)]
+pub struct ReviewProviderConfig {
+    #[schemars(description = "Provider slug (`github`).")]
+    pub provider: String,
+
+    #[schemars(description = "Hostname (for example `github.com` or an Enterprise host).")]
+    pub host: String,
+
+    #[schemars(description = "Optional custom REST API base URL override.")]
+    pub api_base_url: Option<String>,
+
+    #[schemars(description = "Optional preferred Git remote name for this host.")]
+    pub remote_name: Option<String>,
+}
+
+impl Default for ReviewProviderConfig {
+    fn default() -> Self {
+        Self {
+            provider: "github".to_string(),
+            host: "github.com".to_string(),
+            api_base_url: None,
+            remote_name: None,
+        }
+    }
+}
+
 #[path = "repository.rs"]
 mod repository;
 pub use repository::ChangesScope;

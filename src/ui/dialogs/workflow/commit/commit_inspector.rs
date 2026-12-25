@@ -116,19 +116,36 @@ pub(super) fn render(
                 .w_full()
                 .flex()
                 .overflow_hidden()
-                .child(render_diff_body_with_nav(
-                    diffs.first(),
-                    &DiffScope::Commit(hash.clone()),
-                    app.settings.diff_mode,
-                    app.settings.diff_word_wrap,
-                    &empty_sel,
-                    p,
-                    &cat,
-                    diff_scroll,
-                    pending_scroll,
-                    (total_changes > 0).then_some(active_change_idx),
-                    cx,
-                ))
+                .child(
+                    div()
+                        .relative()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .h_full()
+                        .flex()
+                        .flex_col()
+                        .overflow_hidden()
+                        .child(render_diff_body_with_nav(
+                            diffs.first(),
+                            &DiffScope::Commit(hash.clone()),
+                            app.settings.diff_mode,
+                            app.settings.diff_word_wrap,
+                            &empty_sel,
+                            p,
+                            &cat,
+                            diff_scroll,
+                            pending_scroll,
+                            (total_changes > 0).then_some(active_change_idx),
+                            cx,
+                        ))
+                        .when(is_loading, |el| {
+                            el.child(crate::ui::views::render_loading_overlay(
+                                "ci-diff-loading",
+                                t("common.loading"),
+                                p,
+                            ))
+                        }),
+                )
                 .child(render_overview_ruler(
                     "ci-overview-ruler",
                     "ci-ruler-marker",

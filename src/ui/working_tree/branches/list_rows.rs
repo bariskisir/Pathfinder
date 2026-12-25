@@ -38,9 +38,9 @@ pub(super) fn build_branch_rows(
     let mut out = Vec::with_capacity(end.saturating_sub(range.start));
     for (idx, row) in rows.iter().enumerate().take(end).skip(range.start) {
         let el = match row {
-            BranchListRow::Worktree { name, revision } => div()
+            BranchListRow::Worktree { display_name, depth, revision, .. } => div()
                 .h(px(crate::state::BRANCH_ROW_HEIGHT))
-                .pl(px(18.))
+                .pl(px(18.0 + *depth as f32 * 14.0))
                 .flex()
                 .gap(px(4.))
                 .items_center()
@@ -52,7 +52,7 @@ pub(super) fn build_branch_rows(
                     &p,
                     cx,
                 ))
-                .child(div().truncate().child(name.clone()))
+                .child(div().truncate().child(display_name.clone()))
                 .into_any_element(),
             BranchListRow::Head { short_hash } => {
                 render_head_row(short_hash, chk("HEAD"), &p, cx).into_any_element()

@@ -1,6 +1,8 @@
 use crate::foundation::PathFinderPalette;
+use crate::state::DIFF_CODE_LINE_HEIGHT;
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family};
 use crate::ui::views::render_styled_code_text;
-use gpui_kit::{Hsla, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px};
+use gpui_kit::{Hsla, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px, rems};
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_fc_plain_cell(
@@ -28,7 +30,9 @@ pub(super) fn render_fc_plain_cell(
                     .w(px(44.0))
                     .pr(px(6.0))
                     .flex_shrink_0()
-                    .line_height(px(18.0))
+                    .font_family(active_mono_font_family())
+                    .text_size(rems(CODE_FONT_SIZE_REMS))
+                    .line_height(px(DIFF_CODE_LINE_HEIGHT))
                     .text_right()
                     .text_color(muted)
                     .child(line_no.to_string()),

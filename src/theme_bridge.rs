@@ -4,6 +4,9 @@ use crate::foundation::{
 use gpui_kit::component::scroll::ScrollbarMode;
 use gpui_kit::component::theme::{Theme, ThemeMode};
 use gpui_kit::{App, Global, Hsla, Rgba, Window, WindowAppearance, px};
+use std::sync::{Mutex, OnceLock};
+
+static ACTIVE_MONO_FONT: OnceLock<Mutex<Option<gpui_kit::SharedString>>> = OnceLock::new();
 
 #[derive(Debug, Clone)]
 pub struct ActivePalette {
@@ -20,10 +23,45 @@ pub fn window_appearance_is_dark(appearance: WindowAppearance) -> bool {
     matches!(appearance, WindowAppearance::Dark | WindowAppearance::VibrantDark)
 }
 
+pub const CODE_FONT_SIZE_REMS: f32 = 0.78125;
+
+pub fn system_mono_font_family() -> gpui_kit::SharedString {
+    #[cfg(target_os = "windows")]
+    {
+        gpui_kit::SharedString::from("Consolas")
+    }
+    #[cfg(target_os = "macos")]
+    {
+        gpui_kit::SharedString::from("Menlo")
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        gpui_kit::SharedString::from("DejaVu Sans Mono")
+    }
+}
+
+pub fn active_mono_font_family() -> gpui_kit::SharedString {
+    if let Some(lock) = ACTIVE_MONO_FONT.get()
+        && let Ok(guard) = lock.lock()
+        && let Some(fam) = guard.as_ref()
+    {
+        return fam.clone();
+    }
+    gpui_kit::Font::default().family
+}
+
+fn sync_active_mono_font(cx: &App) {
+    let resolved = Theme::global(cx).mono_font_family.clone();
+    let lock = ACTIVE_MONO_FONT.get_or_init(|| Mutex::new(None));
+    if let Ok(mut guard) = lock.lock() {
+        *guard = Some(resolved);
+    }
+}
+
 fn configure_metrics(theme: &mut Theme, settings: &AppSettings) {
     let scale = settings.ui_scale_factor();
     theme.font_family = gpui_kit::Font::default().family;
-    theme.mono_font_family = theme.font_family.clone();
+    theme.mono_font_family = system_mono_font_family();
     theme.font_size = px(13.0 * scale);
     theme.mono_font_size = px(12.5 * scale);
     theme.scrollbar_mode =
@@ -32,6 +70,7 @@ fn configure_metrics(theme: &mut Theme, settings: &AppSettings) {
 
 pub fn apply_appearance_preferences(settings: &AppSettings, cx: &mut App) {
     Theme::update(cx, |theme| configure_metrics(theme, settings));
+    sync_active_mono_font(cx);
     cx.refresh_windows();
 }
 
@@ -57,6 +96,7 @@ pub fn apply_theme(
         configure_metrics(theme, settings);
         apply_colors(theme, &palette);
     });
+    sync_active_mono_font(cx);
     cx.set_global(ActivePalette { palette: palette.clone() });
     cx.refresh_windows();
     palette

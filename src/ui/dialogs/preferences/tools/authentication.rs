@@ -119,7 +119,11 @@ pub(crate) fn render_git_executable(
         .into_any_element()
 }
 
-pub(crate) fn render_authentication(app: &PathFinderApp, p: &PathFinderPalette) -> gpui_kit::AnyElement {
+pub(crate) fn render_authentication(
+    app: &PathFinderApp,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> gpui_kit::AnyElement {
     let cat = app.catalog.clone();
     let t = |k: &str| cat.t(k).to_string();
     let fg = color_to_hsla(p.editor_fg);
@@ -143,5 +147,14 @@ pub(crate) fn render_authentication(app: &PathFinderApp, p: &PathFinderPalette) 
                 .text_color(muted)
                 .child(t("prefs.auth_ssh_hint")),
         )
+        .child(div().flex().items_center().gap(px(8.0)).child(secondary_btn(
+            "pr-auth-github",
+            t("menu.review.configure"),
+            p,
+            cx,
+            Box::new(|a, w, cx| {
+                a.open_review_configure_modal(crate::review::ReviewProviderKind::GitHub, w, cx);
+            }),
+        )))
         .into_any_element()
 }

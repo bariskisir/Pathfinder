@@ -144,7 +144,7 @@ pub(super) fn render_commit_files_panel(
             div()
                 .id(SharedString::from(format!("lg-cf-{i}")))
                 .debug_selector(move || format!("lg-cf-{i}"))
-                .h(px(22.0))
+                .h(px(20.0))
                 .w_full()
                 .pl(px(8.0))
                 .pr(px(14.0))

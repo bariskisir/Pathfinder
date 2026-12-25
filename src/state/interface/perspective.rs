@@ -4,12 +4,6 @@ use gpui_kit::Context;
 
 impl PathFinderApp {
     pub fn set_perspective(&mut self, perspective: Perspective, cx: &mut Context<Self>) {
-        if perspective == Perspective::Agents
-            && self.perspective != perspective
-            && let Some(tab) = self.active_tab_mut()
-        {
-            tab.checked_worktrees = None;
-        }
         self.perspective = perspective;
         self.focused_pane = match perspective {
             Perspective::WorkingTree | Perspective::Review => FocusedPane::Files,

@@ -132,6 +132,9 @@ impl PathFinderApp {
             self.reject_ssh_host_verification(cx);
             return;
         }
+        if matches!(self.modal, ActiveModal::ReviewConfigure { .. }) {
+            self.review_ui.oauth_gen = self.review_ui.oauth_gen.wrapping_add(1);
+        }
         let was_commit = matches!(self.modal, ActiveModal::CommitInspector { .. });
         let was_stash = matches!(self.modal, ActiveModal::StashInspector { .. });
         self.modal = ActiveModal::None;

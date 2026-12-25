@@ -41,6 +41,10 @@ fn custom_shortcut_opens_agents_and_filters_linked_worktrees(cx: &mut TestAppCon
     assert!(row.size.height <= gpui_kit::px(28.0));
     let card = vcx.debug_bounds("lg-commit-card").unwrap();
     assert!(card.size.height <= gpui_kit::px(110.0));
+    let sha = vcx.debug_bounds("lg-commit-sha-copy").unwrap();
+    let parent = vcx.debug_bounds("lg-parent-0").unwrap();
+    assert!((sha.center().y - parent.center().y).abs() <= gpui_kit::px(2.0));
+    assert!(parent.left() >= sha.right());
     click_selector(vcx, "agent-check-all");
     click_selector(vcx, "agent-tree-1");
     app.read_with(vcx, |a, _| assert!(a.active_tab().unwrap().log_graph.is_empty()));

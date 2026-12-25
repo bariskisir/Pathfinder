@@ -1,13 +1,14 @@
 use super::SplitDiffConfig;
 use super::hunk_slice::render_hunk_body_slice;
 use super::model::SplitDiffDoc;
-use crate::state::{DIFF_HUNK_HEIGHT, PathFinderApp};
+use crate::state::{DIFF_CODE_LINE_HEIGHT, DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT, PathFinderApp};
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family};
 use crate::ui::views::file_compare::{render_fc_hunk_row, render_fc_info_row};
 use crate::ui::working_tree::changes::{render_hunk_header_row, render_truncated_row};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::{
     Context, Entity, Hsla, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement, Styled, div,
-    px,
+    px, rems,
 };
 
 pub(crate) fn render_inline_line_input(
@@ -21,16 +22,17 @@ pub(crate) fn render_inline_line_input(
         .focus_bordered(false)
         .p_0()
         .w_full()
-        .text_xs()
-        .line_height(px(18.0))
+        .font_family(active_mono_font_family())
+        .text_size(rems(CODE_FONT_SIZE_REMS))
+        .line_height(px(DIFF_CODE_LINE_HEIGHT))
         .text_color(fg);
-    let input = Styled::h(input, px(18.0));
+    let input = Styled::h(input, px(DIFF_LINE_HEIGHT));
     div()
         .id("fc-right-editor")
         .debug_selector(|| "fc-right-editor".to_string())
         .flex_1()
         .min_w(px(0.0))
-        .h(px(18.0))
+        .h(px(DIFF_LINE_HEIGHT))
         .pr(px(6.0))
         .overflow_hidden()
         .flex()

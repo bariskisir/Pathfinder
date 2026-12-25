@@ -1,5 +1,9 @@
+mod agents_actions;
+mod agents_view;
 mod commit_shortcuts;
 mod helpers;
+mod review_board;
+mod review_board_layout;
 mod ssh_host;
 mod worktree_shortcuts;
 
@@ -183,4 +187,47 @@ fn test_long_and_multiline_bottom_error_opens_scrollable_popup_with_copy_ok(cx: 
     app.read_with(vcx, |a, _| {
         assert_eq!(a.modal, ActiveModal::MessageDialog { kind: ToastKind::Error, message: wide_line });
     });
+}
+
+#[gpui_kit::test]
+fn test_bottom_notification_overlays_workspace_without_layout_shift(cx: &mut TestAppContext) {
+    let (_repo_dir, _bare, work, _, _) = create_bare_and_amended_clone();
+    let (_sdir, _sp, app, vcx) = init_app(cx, Some(work), false);
+
+    assert!(vcx.debug_bounds("bottom-notification-bar").is_none());
+    let host_before = vcx.debug_bounds("workspace-host").unwrap();
+    let repos_before = vcx.debug_bounds("pane-repositories").unwrap();
+    let status_before = vcx.debug_bounds("status-bar").unwrap();
+
+    app.update(vcx, |a, cx| a.begin_job("Opening repository...", cx));
+    draw(vcx);
+
+    let notif_busy = vcx.debug_bounds("bottom-notification-bar").unwrap();
+    let status_busy = vcx.debug_bounds("status-bar").unwrap();
+    assert!((f32::from(notif_busy.bottom()) - f32::from(status_busy.origin.y)).abs() <= 2.0);
+    assert_eq!(vcx.debug_bounds("workspace-host").unwrap(), host_before);
+    assert_eq!(vcx.debug_bounds("pane-repositories").unwrap(), repos_before);
+    assert_eq!(status_busy, status_before);
+
+    click_selector(vcx, "toast-dismiss");
+    assert!(vcx.debug_bounds("bottom-notification-bar").is_none());
+    assert_eq!(vcx.debug_bounds("workspace-host").unwrap(), host_before);
+    assert_eq!(vcx.debug_bounds("pane-repositories").unwrap(), repos_before);
+    assert_eq!(vcx.debug_bounds("status-bar").unwrap(), status_before);
+
+    app.update(vcx, |a, cx| a.notify_toast(ToastKind::Info, "Refreshed repository", cx));
+    draw(vcx);
+
+    let notif_toast = vcx.debug_bounds("bottom-notification-bar").unwrap();
+    let status_toast = vcx.debug_bounds("status-bar").unwrap();
+    assert!((f32::from(notif_toast.bottom()) - f32::from(status_toast.origin.y)).abs() <= 2.0);
+    assert_eq!(vcx.debug_bounds("workspace-host").unwrap(), host_before);
+    assert_eq!(vcx.debug_bounds("pane-repositories").unwrap(), repos_before);
+    assert_eq!(status_toast, status_before);
+
+    click_selector(vcx, "toast-dismiss");
+    assert!(vcx.debug_bounds("bottom-notification-bar").is_none());
+    assert_eq!(vcx.debug_bounds("workspace-host").unwrap(), host_before);
+    assert_eq!(vcx.debug_bounds("pane-repositories").unwrap(), repos_before);
+    assert_eq!(vcx.debug_bounds("status-bar").unwrap(), status_before);
 }

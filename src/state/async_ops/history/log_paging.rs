@@ -47,6 +47,10 @@ impl PathFinderApp {
                             &mut log_query,
                         )
                     });
+                    let summaries = match &worktrees {
+                        Some(Ok(trees)) => crate::state::repo_tab::agents::load_worktree_summaries(&repo, trees),
+                        _ => Default::default(),
+                    };
                     let (commits, has_more) = if agents && log_query.extra_refs.is_empty() {
                         (Vec::new(), false)
                     } else {
@@ -60,7 +64,7 @@ impl PathFinderApp {
                     } else {
                         None
                     };
-                    (commits, graph, has_more, first_detail, worktrees)
+                    (commits, graph, has_more, first_detail, worktrees, summaries)
                 })
                 .await;
 
@@ -69,7 +73,7 @@ impl PathFinderApp {
                     && my_gen == app.log_page_gen
                     && perspective == app.perspective
                 {
-                    let (commits, graph, has_more, first_detail, worktrees) = result;
+                    let (commits, graph, has_more, first_detail, worktrees, summaries) = result;
                     tab.set_log_page(offset, commits, graph, has_more);
                     tab.log_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
                     tab.workflow_graph_scroll_handle.scroll_to_item(0, ScrollStrategy::Top);
@@ -79,7 +83,10 @@ impl PathFinderApp {
                         tab.apply_commit_detail(detail);
                     }
                     match worktrees {
-                        Some(Ok(trees)) => tab.apply_worktree_list(trees),
+                        Some(Ok(trees)) => {
+                            tab.apply_worktree_list(trees);
+                            tab.worktree_summaries = summaries;
+                        }
                         Some(Err(err)) => app.notify_toast(crate::state::ToastKind::Error, err.to_string(), cx),
                         None => {}
                     }

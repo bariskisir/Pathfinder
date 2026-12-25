@@ -16,6 +16,20 @@ mod managers_lfs_notes;
 mod managers_repo;
 #[path = "history/reflog_compare.rs"]
 mod reflog_compare;
+#[path = "reviews/review_actions.rs"]
+mod review_actions;
+#[path = "reviews/review_board.rs"]
+mod review_board;
+#[path = "reviews/review_checkout.rs"]
+mod review_checkout;
+#[path = "reviews/review_configure.rs"]
+mod review_configure;
+#[path = "reviews/review_lifecycle.rs"]
+mod review_lifecycle;
+#[path = "reviews/review_oauth.rs"]
+mod review_oauth;
+#[path = "reviews/review_queries.rs"]
+mod review_queries;
 
 use crate::state::{ActiveSpecialView, PathFinderApp};
 use crate::ui::views::overview_ruler::OverviewRulerModel;

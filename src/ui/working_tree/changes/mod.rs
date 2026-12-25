@@ -45,7 +45,7 @@ pub fn render_changes_pane(
     let t = |k: &str| cat.t(k).to_string();
     let bg = color_to_hsla(p.editor_bg);
 
-    let (scope, diffs, selected_lines, file_eol, repo_root, diff_scroll_handle, pending_diff_scroll) =
+    let (scope, diffs, selected_lines, file_eol, repo_root, diff_scroll_handle, pending_diff_scroll, diff_loading) =
         match app.active_tab() {
             Some(tab) => (
                 tab.diff_scope.clone(),
@@ -55,6 +55,7 @@ pub fn render_changes_pane(
                 Some(tab.repo.root().to_path_buf()),
                 tab.diff_scroll_handle.clone(),
                 Some(tab.pending_diff_scroll.clone()),
+                tab.diff_loading,
             ),
             None => (
                 DiffScope::WorkingTreeVsIndex,
@@ -64,6 +65,7 @@ pub fn render_changes_pane(
                 None,
                 VirtualListScrollHandle::new(),
                 None,
+                false,
             ),
         };
 
@@ -182,9 +184,26 @@ pub fn render_changes_pane(
         .child(header_bar)
         .when_some(inline_strip, gpui_kit::ParentElement::child)
         .when_some(conflict_strip, gpui_kit::ParentElement::child)
-        .child(div().flex_1().min_h(gpui_kit::px(0.0)).w_full().flex().flex_row().overflow_hidden().child(
-            div().flex_1().min_w(gpui_kit::px(0.0)).h_full().flex().flex_col().overflow_hidden().child(diff_body),
-        ))
+        .child(
+            div().flex_1().min_h(gpui_kit::px(0.0)).w_full().flex().flex_row().overflow_hidden().child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_w(gpui_kit::px(0.0))
+                    .h_full()
+                    .flex()
+                    .flex_col()
+                    .overflow_hidden()
+                    .child(diff_body)
+                    .when(diff_loading, |el| {
+                        el.child(crate::ui::views::render_loading_overlay(
+                            "changes-diff-loading",
+                            t("common.loading"),
+                            &p,
+                        ))
+                    }),
+            ),
+        )
 }
 
 fn count_change_stats(fd: &crate::git::FileDiff) -> (usize, usize, usize) {

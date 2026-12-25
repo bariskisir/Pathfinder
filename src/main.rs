@@ -4,6 +4,7 @@ mod app;
 pub mod assets;
 pub mod foundation;
 pub mod git;
+pub mod review;
 pub mod state;
 mod telemetry;
 #[cfg(test)]

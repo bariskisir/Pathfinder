@@ -6,6 +6,7 @@ pub mod i18n;
 pub mod keymap;
 mod metadata;
 pub mod platform;
+mod secret_store;
 pub mod settings;
 pub mod syntax;
 mod text;
@@ -45,6 +46,10 @@ pub use platform::open_in_vscode;
 pub use platform::open_url;
 pub use platform::primary_modifier_label;
 pub use platform::reveal_in_file_manager;
+pub use secret_store::{
+    default_credentials_path, delete_secret, delete_secret_at, load_secret, load_secret_at, store_secret,
+    store_secret_at,
+};
 pub use settings::AppSettings;
 pub use settings::ChangesScope;
 pub use settings::CommitCommentMode;
@@ -63,6 +68,7 @@ pub use settings::PaneVisibility;
 pub use settings::Perspective;
 pub use settings::RepoBookmark;
 pub use settings::RepoGroup;
+pub use settings::ReviewProviderConfig;
 pub use settings::SETTINGS_SCHEMA_VERSION;
 pub use settings::SyncOrder;
 pub use settings::TableColumnWidths;

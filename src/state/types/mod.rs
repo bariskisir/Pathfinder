@@ -3,12 +3,16 @@ mod diff_hover;
 mod modal;
 mod repo_settings;
 mod repo_settings_diff;
+mod review_ui;
 mod special_view;
 
 pub use context_menu::{CloneStep, CloneWizardState, ContextMenuState, ContextMenuTarget};
 pub use diff_hover::{GutterHoverActionKind, HoveredGutterBlock};
-pub use modal::{ActiveModal, TransferPlan};
+pub use modal::{ActiveModal, DeviceFlowModalState, TransferPlan};
 pub use repo_settings::{RepoSettingsDraft, RepoSettingsTab};
+pub use review_ui::{
+    InlineCommentDraft, ReviewBoardState, ReviewBranchPickerKind, ReviewDetailTab, ReviewUiInputs,
+};
 pub use special_view::{ActiveSpecialView, BlameHighlightMode};
 
 use crate::updates::ReleaseInfo;
@@ -23,12 +27,13 @@ pub enum TopMenu {
     Branch,
     Query,
     Tools,
+    Review,
     Window,
     Help,
 }
 
 impl TopMenu {
-    pub const ALL: [TopMenu; 10] = [
+    pub const ALL: [TopMenu; 11] = [
         TopMenu::Repository,
         TopMenu::Edit,
         TopMenu::View,
@@ -37,6 +42,7 @@ impl TopMenu {
         TopMenu::Branch,
         TopMenu::Query,
         TopMenu::Tools,
+        TopMenu::Review,
         TopMenu::Window,
         TopMenu::Help,
     ];
@@ -51,6 +57,7 @@ impl TopMenu {
             TopMenu::Branch => "menu.branch",
             TopMenu::Query => "menu.query",
             TopMenu::Tools => "menu.tools",
+            TopMenu::Review => "menu.review",
             TopMenu::Window => "menu.window",
             TopMenu::Help => "menu.help",
         }

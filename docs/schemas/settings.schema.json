@@ -432,6 +432,38 @@
       ],
       "type": "object"
     },
+    "ReviewProviderConfig": {
+      "description": "Non-secret pull request review host configuration; access tokens live in OS credential storage.",
+      "properties": {
+        "api_base_url": {
+          "default": null,
+          "description": "Optional custom REST API base URL override.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "host": {
+          "default": "github.com",
+          "description": "Hostname (for example `github.com` or an Enterprise host).",
+          "type": "string"
+        },
+        "provider": {
+          "default": "github",
+          "description": "Provider slug (`github`).",
+          "type": "string"
+        },
+        "remote_name": {
+          "default": null,
+          "description": "Optional preferred Git remote name for this host.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "SavedFileFilter": {
       "properties": {
         "pattern": {
@@ -1123,6 +1155,14 @@
       ],
       "items": {
         "$ref": "#/$defs/RepoGroup"
+      },
+      "type": "array"
+    },
+    "review_configs": {
+      "default": [],
+      "description": "Configured pull request review hosts (non-secret metadata only).",
+      "items": {
+        "$ref": "#/$defs/ReviewProviderConfig"
       },
       "type": "array"
     },

@@ -1,11 +1,11 @@
 use crate::foundation::PathFinderPalette;
 use crate::git::{DiffLine, DiffLineKind};
-use crate::state::PathFinderApp;
-use crate::theme_bridge::color_to_hsla;
+use crate::state::{DIFF_CODE_LINE_HEIGHT, PathFinderApp};
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family, color_to_hsla};
 use crate::ui::views::render_styled_code_text;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder as _, px,
+    div, prelude::FluentBuilder as _, px, rems,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -73,7 +73,9 @@ pub(super) fn render_unified_line_row(
                     .w(px(40.0))
                     .pr(px(4.0))
                     .flex_shrink_0()
-                    .line_height(px(18.0))
+                    .font_family(active_mono_font_family())
+                    .text_size(rems(CODE_FONT_SIZE_REMS))
+                    .line_height(px(DIFF_CODE_LINE_HEIGHT))
                     .text_right()
                     .text_color(muted)
                     .child(old_no),
@@ -83,13 +85,24 @@ pub(super) fn render_unified_line_row(
                     .w(px(40.0))
                     .pr(px(6.0))
                     .flex_shrink_0()
-                    .line_height(px(18.0))
+                    .font_family(active_mono_font_family())
+                    .text_size(rems(CODE_FONT_SIZE_REMS))
+                    .line_height(px(DIFF_CODE_LINE_HEIGHT))
                     .text_right()
                     .text_color(muted)
                     .child(new_no),
             )
         })
-        .child(div().w(px(14.0)).flex_shrink_0().line_height(px(18.0)).text_color(muted).child(prefix))
+        .child(
+            div()
+                .w(px(14.0))
+                .flex_shrink_0()
+                .font_family(active_mono_font_family())
+                .text_size(rems(CODE_FONT_SIZE_REMS))
+                .line_height(px(DIFF_CODE_LINE_HEIGHT))
+                .text_color(muted)
+                .child(prefix),
+        )
         .child(render_styled_code_text(file_path, &line.content, &line.inline_spans, fg, word_bg, live_wrap, p));
     row_out
         .when_some(eol_marker, |el, tag| {

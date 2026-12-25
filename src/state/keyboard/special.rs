@@ -102,6 +102,29 @@ impl PathFinderApp {
                 self.fh_list_scroll.scroll_to_item(next);
                 self.select_investigate_entry(next, cx);
             }
+            ActiveSpecialView::ReviewBoard(state) => {
+                let query = self.review_ui.search_input.read(cx).value().trim().to_ascii_lowercase();
+                let visible: Vec<u64> = state
+                    .pull_requests
+                    .iter()
+                    .filter(|pr| {
+                        query.is_empty()
+                            || pr.title.to_ascii_lowercase().contains(&query)
+                            || pr.author.to_ascii_lowercase().contains(&query)
+                            || pr.source_branch.to_ascii_lowercase().contains(&query)
+                            || format!("#{}", pr.number).contains(&query)
+                    })
+                    .map(|pr| pr.number)
+                    .collect();
+                if visible.is_empty() {
+                    return;
+                }
+                let cur = state.selected_number.and_then(|n| visible.iter().position(|p| *p == n));
+                let next = resolve_next_index(cur, visible.len(), delta);
+                let num = visible[next];
+                self.review_ui.list_scroll.scroll_to_item(next);
+                self.select_review_pull_request(num, cx);
+            }
         }
     }
 

@@ -3,6 +3,7 @@ use crate::git::{
     ConfigEntry, GitHookInfo, GitNoteEntry, LfsLockInfo, LfsStatusInfo, PullMode, RerereStatus, ResetMode,
     SparseCheckoutInfo, SshHostVerificationPrompt,
 };
+use crate::review::ReviewProviderKind;
 use std::path::PathBuf;
 
 #[rustfmt::skip]
@@ -119,6 +120,21 @@ pub enum ActiveModal {
     UpdaterDialog,
     DiagnosticsDialog,
     AboutDialog,
+    ReviewConfigure {
+        provider: ReviewProviderKind,
+        host: String,
+        has_saved_token: bool,
+        verify_status: Option<(bool, String)>,
+        oauth_starting: bool,
+        device_flow: Option<DeviceFlowModalState>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceFlowModalState {
+    pub user_code: String,
+    pub verification_uri: String,
+    pub status_message: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

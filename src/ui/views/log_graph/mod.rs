@@ -10,19 +10,18 @@ mod snapshot;
 
 pub(crate) use commit_row::{CommitGraphRowParams, render_commit_graph_row};
 
+use crate::git::DiffScope;
 use crate::state::layout_persist::{on_split_resize, update_clamped};
 use crate::state::{ColumnResizeTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::working_tree::changes::underlined_toggle;
 use crate::ui::working_tree::{
     PaneTabSpec, render_branches_pane, render_diff_body, render_pane_tab_header, render_repositories_pane,
     wrap_with_optional_output,
 };
-use crate::{foundation::DiffViewMode, git::DiffScope};
 use gpui_kit::component::resizable::{h_resizable, resizable_panel, v_resizable};
 use gpui_kit::{
-    Context, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString, Styled,
-    Window, div, prelude::FluentBuilder as _, px, rems,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString, Styled, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 use std::collections::HashSet;
 
@@ -35,7 +34,6 @@ pub fn render_log_graph_perspective(
     let cat = app.catalog.clone();
     let pv = app.settings.pane_visibility.clone();
     let mask = pv.layout_mask();
-    let border = color_to_hsla(p.border);
     let snap = snapshot::extract(app);
 
     let graph_header = search_bar::render_graph_header(
@@ -98,66 +96,16 @@ pub fn render_log_graph_perspective(
     let word_wrap = app.settings.diff_word_wrap;
     let ignore_ws = app.settings.ignore_whitespace;
 
-    let diff_right_controls = div()
-        .flex()
-        .items_center()
-        .gap(px(3.0))
-        .when_some(active_diff.map(|d| (d.additions, d.deletions)), |el, (a, d)| {
-            el.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(3.0))
-                    .pr(px(4.0))
-                    .text_size(rems(0.6875))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(div().text_color(color_to_hsla(p.git_added)).child(format!("+{a}")))
-                    .child(div().text_color(color_to_hsla(p.git_deleted)).child(format!("-{d}"))),
-            )
-            .child(div().w(px(1.0)).h(px(14.0)).bg(border))
-        })
-        .child(underlined_toggle(
-            "lg-diff-unified",
-            cat.t("changes.unified").to_string(),
-            diff_mode == DiffViewMode::Unified,
-            &p,
-            cx,
-            Box::new(|a, cx| a.toggle_diff_view_mode(DiffViewMode::Unified, cx)),
-        ))
-        .child(underlined_toggle(
-            "lg-diff-split",
-            cat.t("changes.side_by_side").to_string(),
-            diff_mode == DiffViewMode::Split,
-            &p,
-            cx,
-            Box::new(|a, cx| a.toggle_diff_view_mode(DiffViewMode::Split, cx)),
-        ))
-        .child(div().w(px(1.0)).h(px(14.0)).bg(border))
-        .child(underlined_toggle(
-            "lg-diff-compact",
-            cat.t("changes.compact").to_string(),
-            diff_compact,
-            &p,
-            cx,
-            Box::new(PathFinderApp::toggle_diff_compact),
-        ))
-        .child(underlined_toggle(
-            "lg-diff-wrap",
-            cat.t("changes.word_wrap").to_string(),
-            word_wrap,
-            &p,
-            cx,
-            Box::new(PathFinderApp::toggle_diff_word_wrap),
-        ))
-        .child(underlined_toggle(
-            "lg-diff-ws",
-            cat.t("changes.ignore_ws").to_string(),
-            ignore_ws,
-            &p,
-            cx,
-            Box::new(PathFinderApp::toggle_ignore_whitespace),
-        ))
-        .into_any_element();
+    let diff_right_controls = snapshot::render_diff_right_controls(
+        active_diff,
+        diff_mode,
+        diff_compact,
+        word_wrap,
+        ignore_ws,
+        &p,
+        &cat,
+        cx,
+    );
 
     let diff_header = render_pane_tab_header(
         vec![PaneTabSpec {
@@ -208,7 +156,26 @@ pub fn render_log_graph_perspective(
             sizes.get(1).is_some_and(|w| update_clamped(&mut lr.lg_right_px, f32::from(*w), 260.0, 680.0))
         }))
         .child(
-            resizable_panel().child(div().size_full().flex().flex_col().child(graph_header).child(graph_list_el)),
+            resizable_panel().child(
+                div().size_full().flex().flex_col().child(graph_header).child(
+                    div()
+                        .relative()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_h(px(0.0))
+                        .w_full()
+                        .overflow_hidden()
+                        .child(graph_list_el)
+                        .when(snap.loading_more && snap.loaded_count == 0, |el| {
+                            el.child(crate::ui::views::render_loading_overlay(
+                                "lg-graph-loading",
+                                cat.t("common.loading").to_string(),
+                                &p,
+                            ))
+                        }),
+                ),
+            ),
         )
         .child(
             resizable_panel()
@@ -242,33 +209,52 @@ pub fn render_log_graph_perspective(
                             }),
                         )
                         .child(diff_header)
-                        .child(commit_diff_view),
+                        .child(
+                            div()
+                                .relative()
+                                .flex()
+                                .flex_col()
+                                .flex_1()
+                                .min_h(px(0.0))
+                                .w_full()
+                                .overflow_hidden()
+                                .child(commit_diff_view)
+                                .when(snap.commit_diff_loading || snap.loading_commit, |el| {
+                                    el.child(crate::ui::views::render_loading_overlay(
+                                        "lg-diff-loading",
+                                        cat.t("common.loading").to_string(),
+                                        &p,
+                                    ))
+                                }),
+                        ),
                 ),
         );
 
     let agents = app.perspective == crate::foundation::Perspective::Agents;
-    let show_left = agents || pv.repositories || pv.branches;
-    let mut main_cols = h_resizable(SharedString::from(format!("lg-main-{mask}-{epoch}")));
+    let show_bottom_left = agents || pv.branches;
+    let show_left = pv.repositories || show_bottom_left;
+    let layout_prefix = if agents { "ag" } else { "lg" };
+    let mut main_cols = h_resizable(SharedString::from(format!("{layout_prefix}-main-{mask}-{epoch}")));
     if show_left {
         main_cols = main_cols.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
             sizes.first().is_some_and(|w| update_clamped(&mut lr.left_sidebar_px, f32::from(*w), 170.0, 440.0))
         }));
-        let mut left_stack = v_resizable(SharedString::from(format!("lg-left-{mask}-{epoch}")));
-        if agents {
-            left_stack = left_stack.child(resizable_panel().child(agents::sidebar(app, cx)));
-        } else if pv.repositories && pv.branches {
+        let mut left_stack = v_resizable(SharedString::from(format!("{layout_prefix}-left-{mask}-{epoch}")));
+        if pv.repositories && show_bottom_left {
             left_stack = left_stack.on_resize(on_split_resize(cx.entity(), |sizes, lr| {
                 sizes.first().is_some_and(|h| update_clamped(&mut lr.wt_left_top_px, f32::from(*h), 100.0, 620.0))
             }));
         }
-        if !agents && pv.repositories {
+        if pv.repositories {
             left_stack = left_stack.child(
                 resizable_panel()
                     .size(px(lr.wt_left_top_px.clamp(100.0, 620.0)))
                     .child(render_repositories_pane(app, window, cx)),
             );
         }
-        if !agents && pv.branches {
+        if agents {
+            left_stack = left_stack.child(resizable_panel().child(agents::sidebar(app, cx)));
+        } else if pv.branches {
             left_stack = left_stack.child(resizable_panel().child(render_branches_pane(app, window, cx)));
         }
         let sidebar_w = lr.left_sidebar_px.clamp(170.0, 440.0);

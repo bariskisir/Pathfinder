@@ -10,6 +10,18 @@ pub enum ContextMenuTarget {
         is_open: bool,
         favorite: bool,
     },
+    Worktree {
+        path: PathBuf,
+        name: String,
+        branch: Option<String>,
+        is_locked: bool,
+    },
+    WorktreeFolder {
+        key: String,
+        label: String,
+        expanded: bool,
+        descendants: Vec<PathBuf>,
+    },
     RepoGroup {
         name: String,
         expanded: bool,

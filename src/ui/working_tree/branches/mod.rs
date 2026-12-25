@@ -1,4 +1,6 @@
-pub(crate) use ref_check::render_history_checkbox;
+pub(crate) use ref_check::{
+    HistoryCheckState, render_history_checkbox, render_history_checkbox_state, render_history_checkbox_with_debug,
+};
 mod list_rows;
 mod local_row;
 mod ref_check;

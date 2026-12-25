@@ -90,6 +90,7 @@ impl Default for AppSettings {
             recent_repos: Vec::new(),
             repo_groups: vec![RepoGroup { name: "Repositories".to_string(), expanded: true }],
             recent_commit_messages: Vec::new(),
+            review_configs: Vec::new(),
         }
     }
 }

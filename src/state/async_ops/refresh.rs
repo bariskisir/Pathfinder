@@ -38,7 +38,7 @@ impl PathFinderApp {
         self.refresh_in_flight = true;
 
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
-            let (mut snap, worktrees) = cx
+            let (mut snap, worktrees, summaries) = cx
                 .background_executor()
                 .spawn(async move {
                     let worktrees = if perspective == crate::foundation::Perspective::Agents {
@@ -49,6 +49,13 @@ impl PathFinderApp {
                         )
                     } else {
                         repo.list_worktrees()
+                    };
+                    let summaries = if perspective == crate::foundation::Perspective::Agents
+                        && let Ok(ref trees) = worktrees
+                    {
+                        crate::state::repo_tab::agents::load_worktree_summaries(&repo, trees)
+                    } else {
+                        Default::default()
                     };
                     (
                         RepoTabState::compute_refresh_snapshot(
@@ -69,6 +76,7 @@ impl PathFinderApp {
                             allow_fallback,
                         ),
                         worktrees,
+                        summaries,
                     )
                 })
                 .await;
@@ -87,6 +95,9 @@ impl PathFinderApp {
                         tab.apply_refresh(snap);
                         if current_log && let Ok(trees) = worktrees {
                             tab.apply_worktree_list(trees);
+                            if perspective == crate::foundation::Perspective::Agents {
+                                tab.worktree_summaries = summaries;
+                            }
                             if perspective == crate::foundation::Perspective::Agents
                                 && tab
                                     .selected_commit_hash

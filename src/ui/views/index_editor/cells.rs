@@ -38,16 +38,17 @@ fn render_inline_editor_input(
         .focus_bordered(false)
         .p_0()
         .w_full()
-        .text_xs()
-        .line_height(px(18.0))
+        .font_family(crate::theme_bridge::active_mono_font_family())
+        .text_size(rems(crate::theme_bridge::CODE_FONT_SIZE_REMS))
+        .line_height(px(crate::state::DIFF_CODE_LINE_HEIGHT))
         .text_color(fg);
-    let input = Styled::h(input, px(18.0));
+    let input = Styled::h(input, px(crate::state::DIFF_LINE_HEIGHT));
     div()
         .id("ie-inline-editor")
         .debug_selector(|| "ie-inline-editor".to_string())
         .flex_1()
         .min_w(px(0.0))
-        .h(px(18.0))
+        .h(px(crate::state::DIFF_LINE_HEIGHT))
         .pr(px(4.0))
         .overflow_hidden()
         .flex()
@@ -164,6 +165,9 @@ pub(super) fn render_pane_cell(
                     .flex()
                     .items_center()
                     .justify_end()
+                    .font_family(crate::theme_bridge::active_mono_font_family())
+                    .text_size(rems(crate::theme_bridge::CODE_FONT_SIZE_REMS))
+                    .line_height(px(crate::state::DIFF_CODE_LINE_HEIGHT))
                     .text_color(lno_fg)
                     .child(lno_str),
             )

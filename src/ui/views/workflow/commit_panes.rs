@@ -2,12 +2,14 @@ use crate::foundation::{Catalog, PathFinderPalette};
 use crate::git::{CommitFileChange, DiffScope, FileDiff};
 use crate::state::{ContextMenuTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::views::render_loading_overlay;
 use crate::ui::working_tree::{
     change_color, pane_header_with_slot, render_changes_pane, render_diff_body, render_files_pane,
 };
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement,
     SharedString, StatefulInteractiveElement, Styled, Window, div, px,
@@ -20,6 +22,7 @@ pub(super) fn render_center_bottom(
     show_wt: bool,
     commit_diffs: &[FileDiff],
     commit_diff_scroll: VirtualListScrollHandle,
+    diff_loading: bool,
     p: &PathFinderPalette,
     cat: &Catalog,
     window: &mut Window,
@@ -51,17 +54,30 @@ pub(super) fn render_center_bottom(
             }),
         )
         .child(pane_header_with_slot(diff_title, p, None))
-        .child(render_diff_body(
-            active_diff,
-            &DiffScope::WorkingTreeVsHead,
-            app.settings.diff_mode,
-            &empty_sel,
-            p,
-            cat,
-            false,
-            commit_diff_scroll,
-            cx,
-        ))
+        .child(
+            div()
+                .relative()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h(px(0.0))
+                .w_full()
+                .overflow_hidden()
+                .child(render_diff_body(
+                    active_diff,
+                    &DiffScope::WorkingTreeVsHead,
+                    app.settings.diff_mode,
+                    &empty_sel,
+                    p,
+                    cat,
+                    false,
+                    commit_diff_scroll,
+                    cx,
+                ))
+                .when(diff_loading, |el| {
+                    el.child(render_loading_overlay("wf-diff-loading", cat.t("common.loading").to_string(), p))
+                }),
+        )
         .into_any_element()
 }
 
@@ -72,6 +88,7 @@ pub(super) fn render_right_top(
     selected_hash: Option<String>,
     commit_files: &[CommitFileChange],
     selected_file_idx: usize,
+    loading_files: bool,
     p: &PathFinderPalette,
     cat: &Catalog,
     window: &mut Window,
@@ -204,7 +221,14 @@ pub(super) fn render_right_top(
                 .w_full()
                 .overflow_hidden()
                 .child(flist)
-                .vertical_scrollbar(&wf_scroll),
+                .vertical_scrollbar(&wf_scroll)
+                .when(loading_files, |el| {
+                    el.child(render_loading_overlay(
+                        "wf-cfiles-loading",
+                        cat.t("log.loading_details").to_string(),
+                        p,
+                    ))
+                }),
         )
         .into_any_element()
 }

@@ -196,5 +196,6 @@ expression: settings
       "expanded": true
     }
   ],
-  "recent_commit_messages": []
+  "recent_commit_messages": [],
+  "review_configs": []
 }

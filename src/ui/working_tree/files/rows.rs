@@ -166,21 +166,35 @@ pub(super) fn render_files_body(
                                     this.stage_single_file(p_chk.clone(), cx);
                                 }
                             }))
-                            .child(
+                            .child({
+                                let chk_border = if should_unstage || partial_staged {
+                                    chk_fill
+                                } else if is_sel {
+                                    sel_fg.opacity(0.65)
+                                } else {
+                                    border
+                                };
+                                let chk_box_bg = if should_unstage || partial_staged {
+                                    chk_fill
+                                } else if is_sel {
+                                    bg.opacity(0.45)
+                                } else {
+                                    gpui_kit::transparent_black()
+                                };
                                 div()
                                     .w(px(13.0))
                                     .h(px(13.0))
                                     .rounded(px(2.5))
                                     .border_1()
-                                    .border_color(if should_unstage || partial_staged { chk_fill } else { border })
-                                    .bg(chk_fill)
+                                    .border_color(chk_border)
+                                    .bg(chk_box_bg)
                                     .flex()
                                     .items_center()
                                     .justify_center()
                                     .text_size(rems(0.625))
                                     .text_color(accent_fg)
-                                    .child(chk_glyph),
-                            ),
+                                    .child(chk_glyph)
+                            }),
                     )
                     .child(
                         div()

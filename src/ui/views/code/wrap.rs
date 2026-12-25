@@ -1,4 +1,4 @@
-use crate::state::DIFF_LINE_HEIGHT;
+use crate::state::{DIFF_CODE_LINE_HEIGHT, DIFF_LINE_HEIGHT};
 
 fn char_display_cols(c: char) -> usize {
     if c == '\t' {
@@ -79,7 +79,7 @@ pub(crate) fn wrapped_text_height(text: &str, cols_per_line: usize, word_wrap: b
         return DIFF_LINE_HEIGHT;
     }
     let lines = count_wrapped_lines(text, cols_per_line);
-    if lines <= 1 { DIFF_LINE_HEIGHT } else { (lines as f32) * 18.0 + 1.0 }
+    if lines <= 1 { DIFF_LINE_HEIGHT } else { (lines as f32) * DIFF_CODE_LINE_HEIGHT + 1.0 }
 }
 
 pub(crate) fn estimate_split_cols(
@@ -91,7 +91,7 @@ pub(crate) fn estimate_split_cols(
     let pane_w = ((viewport_width_px - 12.0 - gutter_w) * 0.5).max(80.0);
     let chrome_w = 4.0 + if show_line_numbers { line_no_w } else { 6.0 } + 6.0;
     let code_px = (pane_w - chrome_w).max(60.0);
-    (code_px / 6.75).floor().clamp(16.0, 400.0) as usize
+    (code_px / 6.9).floor().clamp(16.0, 400.0) as usize
 }
 
 pub(crate) fn wrapped_line_height(char_count: usize, cols_per_line: usize, word_wrap: bool) -> f32 {
@@ -104,6 +104,6 @@ pub(crate) fn wrapped_line_height(char_count: usize, cols_per_line: usize, word_
     } else {
         let effective_cols = (cols * 92 / 100).max(16);
         let lines = char_count.div_ceil(effective_cols).clamp(1, 24);
-        (lines as f32) * 18.0 + 1.0
+        (lines as f32) * DIFF_CODE_LINE_HEIGHT + 1.0
     }
 }

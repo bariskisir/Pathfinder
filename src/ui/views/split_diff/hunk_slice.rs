@@ -6,10 +6,18 @@ use super::model::SplitHunkLayout;
 use super::palette::compute_split_block_palette;
 use super::scroll_sync::{interp_hunk_scroll, visible_line_range};
 use crate::foundation::PathFinderPalette;
-use crate::state::{HoveredGutterBlock, PathFinderApp};
+use crate::state::{DIFF_LINE_HEIGHT, HoveredGutterBlock, PathFinderApp};
 use crate::ui::views::diff_gutter::{DIFF_GUTTER_WIDTH, SplitBlockKind};
 use gpui_kit::component::input::InputState;
 use gpui_kit::{Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
+
+fn side_flat_width(btn_count: usize) -> f32 {
+    match btn_count {
+        0 => 5.0,
+        1 => 18.0,
+        _ => 32.0,
+    }
+}
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_hunk_body_slice(
@@ -90,10 +98,10 @@ pub(super) fn render_hunk_body_slice(
         if vb <= va + 1.0 {
             return None;
         }
-        let raw = (va + vb) * 0.5 - 7.5;
-        let y = raw.clamp(0.0, (slice_h - 15.0).max(0.0)).max(*last_bot);
-        if y + 15.0 <= slice_h + 2.0 {
-            *last_bot = y + 16.0;
+        let max_top = (vb - DIFF_LINE_HEIGHT).max(va);
+        let y = va.clamp(0.0, (slice_h - DIFF_LINE_HEIGHT).max(0.0)).max(*last_bot).min(max_top);
+        if y + DIFF_LINE_HEIGHT <= slice_h + 2.0 {
+            *last_bot = y + DIFF_LINE_HEIGHT;
             Some(y)
         } else {
             None
@@ -109,15 +117,8 @@ pub(super) fn render_hunk_body_slice(
         let bid = blk.action.block_id;
         let hov_act = hovered.filter(|h| h.prefix == cfg.prefix && h.block_id == bid).map(|h| h.action);
         let bp = compute_split_block_palette(blk.action.kind, cfg.active_change_idx == Some(bid), hov_act, p);
-        connectors.push(VisibleConnector {
-            left_sy0: lsy0,
-            left_sy1: lsy1,
-            right_sy0: rsy0,
-            right_sy1: rsy1,
-            fill: bp.ribbon_fill,
-            stroke: bp.stroke,
-            is_hovered: bp.is_hovered,
-        });
+
+        let (mut left_btns, mut right_btns) = (0usize, 0usize);
         if cfg.interactive && (cfg.is_wt || cfg.is_staged) {
             let need_left = if cfg.is_wt {
                 !blk.action.is_untracked_file && blk.action.kind != SplitBlockKind::PureAddition
@@ -131,6 +132,19 @@ pub(super) fn render_hunk_body_slice(
             };
             let left_btn_y = need_left.then(|| next_side_y(lsy0, lsy1, &mut last_left_bot)).flatten();
             let right_btn_y = need_right.then(|| next_side_y(rsy0, rsy1, &mut last_right_bot)).flatten();
+            if left_btn_y.is_some() {
+                left_btns = if cfg.is_wt && blk.action.kind == SplitBlockKind::PureDeletion { 2 } else { 1 };
+            }
+            if right_btn_y.is_some() {
+                right_btns = if cfg.is_wt
+                    && !blk.action.is_untracked_file
+                    && blk.action.kind == SplitBlockKind::PureAddition
+                {
+                    2
+                } else {
+                    1
+                };
+            }
             btn_overlays.extend(render_block_gutter_overlay(
                 cfg.prefix,
                 blk,
@@ -144,6 +158,18 @@ pub(super) fn render_hunk_body_slice(
                 cx,
             ));
         }
+
+        connectors.push(VisibleConnector {
+            left_sy0: lsy0,
+            left_sy1: lsy1,
+            right_sy0: rsy0,
+            right_sy1: rsy1,
+            left_flat_w: side_flat_width(left_btns),
+            right_flat_w: side_flat_width(right_btns),
+            fill: bp.ribbon_fill,
+            stroke: bp.stroke,
+            is_hovered: bp.is_hovered,
+        });
     }
 
     let center_dbg = format!("{}-gutter-col-{}", cfg.prefix, hunk.h_idx);

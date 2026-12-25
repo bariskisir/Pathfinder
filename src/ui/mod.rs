@@ -49,10 +49,18 @@ impl Render for PathFinderApp {
         let root_bg = color_to_hsla(p.editor_bg);
         let root_fg = color_to_hsla(p.editor_fg);
 
+        let show_welcome =
+            self.active_tab().is_none() && self.settings.recent_repos.is_empty() && self.active_jobs == 0;
+        let review_board_inline = !show_welcome
+            && !self.detail_windows.enabled
+            && self
+                .active_tab()
+                .is_some_and(|t| matches!(t.special_view, crate::state::ActiveSpecialView::ReviewBoard(_)));
         let menu_bar = chrome::render_menu_bar(self, window, cx);
         let toolbar = self.settings.show_toolbar.then(|| chrome::render_toolbar(self, window, cx));
         let action_banner = chrome::render_action_banner(self, window, cx);
-        let bottom_notification = chrome::render_bottom_notification_bar(self, window, cx);
+        let bottom_notification =
+            (!review_board_inline).then(|| chrome::render_bottom_notification_bar(self, window, cx)).flatten();
         let status_bar = chrome::render_status_bar(self, window, cx);
         let context_menu_overlay = if !self.detail_windows.enabled || window.is_window_active() {
             chrome::render_context_menu(self, window, cx)
@@ -60,9 +68,6 @@ impl Render for PathFinderApp {
             None
         };
         let modal_overlay = dialogs::render_active_modal(self, window, cx);
-
-        let show_welcome =
-            self.active_tab().is_none() && self.settings.recent_repos.is_empty() && self.active_jobs == 0;
         let main_workspace: gpui_kit::AnyElement = if show_welcome {
             welcome::render_welcome_screen(self, window, cx).into_any_element()
         } else if !self.detail_windows.enabled
@@ -133,8 +138,17 @@ impl Render for PathFinderApp {
             .child(menu_bar)
             .when_some(toolbar, gpui_kit::ParentElement::child)
             .when_some(action_banner, gpui_kit::ParentElement::child)
-            .child(div().flex_1().w_full().overflow_hidden().child(main_workspace))
-            .when_some(bottom_notification, gpui_kit::ParentElement::child)
+            .child(
+                div()
+                    .id("workspace-host")
+                    .debug_selector(|| "workspace-host".to_string())
+                    .relative()
+                    .flex_1()
+                    .w_full()
+                    .overflow_hidden()
+                    .child(main_workspace)
+                    .when_some(bottom_notification, gpui_kit::ParentElement::child),
+            )
             .child(status_bar)
             .when_some(context_menu_overlay, gpui_kit::ParentElement::child)
             .when_some(modal_overlay, gpui_kit::ParentElement::child)
