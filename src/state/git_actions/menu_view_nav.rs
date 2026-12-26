@@ -59,6 +59,8 @@ impl PathFinderApp {
     }
 
     pub fn open_command_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quick_find_selected_idx = 0;
+        self.quick_find_scroll.scroll_to_item(0, ScrollStrategy::Top);
         self.open_modal(ActiveModal::CommandPalette, &[], window, cx);
         self.modal_input_1.update(cx, |s, cx| s.focus(window, cx));
     }
@@ -66,6 +68,8 @@ impl PathFinderApp {
     pub fn open_find_object(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.context_menu = None;
+        self.quick_find_selected_idx = 0;
+        self.quick_find_scroll.scroll_to_item(0, ScrollStrategy::Top);
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             self.open_modal(ActiveModal::FindObject { tracked_files: Vec::new() }, &[], window, cx);
             self.modal_input_1.update(cx, |s, cx| s.focus(window, cx));
@@ -80,6 +84,8 @@ impl PathFinderApp {
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
                     app.end_job(cx);
+                    app.quick_find_selected_idx = 0;
+                    app.quick_find_scroll.scroll_to_item(0, ScrollStrategy::Top);
                     app.open_modal(ActiveModal::FindObject { tracked_files: tracked }, &[], window, cx);
                     app.modal_input_1.update(cx, |s, cx| s.focus(window, cx));
                 });

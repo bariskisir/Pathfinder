@@ -123,6 +123,7 @@ pub(super) fn render_diff_body(
         .id("file-compare-body-wrap")
         .debug_selector(move || body_sel.to_string())
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_hidden()
         .flex()

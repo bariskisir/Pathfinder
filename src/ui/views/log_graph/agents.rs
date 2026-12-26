@@ -79,6 +79,7 @@ pub(super) fn sidebar(app: &PathFinderApp, cx: &mut Context<PathFinderApp>) -> i
             .id("agents-worktrees-wrap")
             .relative()
             .flex_1()
+            .min_h(px(0.0))
             .w_full()
             .overflow_hidden()
             .child(list)

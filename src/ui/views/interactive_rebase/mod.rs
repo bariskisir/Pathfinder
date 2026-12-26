@@ -5,14 +5,17 @@ use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::{pill_btn, special_header};
 use gpui_kit::component::scroll::ScrollableElement;
-use gpui_kit::{Context, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, div,
+    px,
+};
 use row::render_rebase_row;
 
 pub fn render_interactive_rebase_view(
     app: &mut PathFinderApp,
     base_ref: String,
     items: Vec<RebaseTodoItem>,
-    _selected_idx: Option<usize>,
+    selected_idx: Option<usize>,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let p = app.palette.clone();
@@ -42,11 +45,22 @@ pub fn render_interactive_rebase_view(
         ))
         .into_any_element();
 
-    let mut list =
-        div().id("ir-scroll").flex_1().w_full().overflow_y_scrollbar().p(px(10.0)).flex().flex_col().gap(px(6.0));
+    let ir_scroll = app.interactive_rebase_scroll.clone();
+    let mut list = div()
+        .id("ir-scroll")
+        .debug_selector(|| "ir-scroll".to_string())
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&ir_scroll)
+        .p(px(10.0))
+        .pr(px(16.0))
+        .flex()
+        .flex_col()
+        .gap(px(6.0))
+        .on_mouse_down(MouseButton::Left, cx.listener(|this, _, w, cx| this.focus_special_view_root(w, cx)));
 
     for (idx, item) in items.into_iter().enumerate() {
-        list = list.child(render_rebase_row(idx, item, &p, &cat, cx));
+        list = list.child(render_rebase_row(idx, item, selected_idx == Some(idx), &p, &cat, cx));
     }
 
     let short_base = crate::foundation::truncate_chars(&base_ref, 10);
@@ -54,11 +68,22 @@ pub fn render_interactive_rebase_view(
         .size_full()
         .flex()
         .flex_col()
+        .overflow_hidden()
         .bg(bg)
         .child(special_header(
             format!("{title} — {}", cat.tf("irebase.onto", &[("ref", short_base)])),
             &p,
             actions,
         ))
-        .child(list)
+        .child(
+            div()
+                .id("ir-scroll-wrap")
+                .relative()
+                .flex_1()
+                .min_h(px(0.0))
+                .w_full()
+                .overflow_hidden()
+                .child(list)
+                .vertical_scrollbar(&ir_scroll),
+        )
 }

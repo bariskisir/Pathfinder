@@ -267,6 +267,7 @@ pub(super) fn render_journal_list(
         .id("rl-journal-scroll")
         .relative()
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_hidden()
         .bg(bg)

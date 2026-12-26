@@ -67,6 +67,7 @@ pub fn render_repositories_pane(
     let repos_scroll = app.repos_scroll.clone();
     let mut list = div()
         .id("repos-scroll")
+        .debug_selector(|| "repos-scroll".to_string())
         .size_full()
         .overflow_y_scroll()
         .track_scroll(&repos_scroll)
@@ -211,6 +212,7 @@ pub fn render_repositories_pane(
                 .id("repos-scroll-wrap")
                 .relative()
                 .flex_1()
+                .min_h(px(0.0))
                 .w_full()
                 .overflow_hidden()
                 .child(list)

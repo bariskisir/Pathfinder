@@ -100,6 +100,7 @@ pub fn render_workflow_perspective(
     let center_bottom = commit_panes::render_center_bottom(
         app,
         show_wt,
+        selected_hash.as_deref(),
         &commit_diffs,
         commit_diff_scroll,
         commit_diff_loading,
@@ -112,7 +113,7 @@ pub fn render_workflow_perspective(
         app,
         show_wt,
         selected_hash,
-        &commit_files,
+        commit_files,
         selected_file_idx,
         loading_commit_files,
         &p,

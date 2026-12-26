@@ -210,11 +210,11 @@ pub fn render_blame_view(
         .overflow_hidden()
         .child(doc_header)
         .when(has_path, |el| el.child(top_commit_bar))
-        .child(div().flex_1().w_full().overflow_hidden().child(lines_body))
+        .child(div().flex_1().min_h(px(0.0)).w_full().overflow_hidden().child(lines_body))
         .when(has_path && !lines.is_empty(), |el| el.child(bottom_hist));
 
-    div().size_full().flex().flex_col().bg(bg).child(menu_strip).child(
-        div().flex_1().w_full().overflow_hidden().child(
+    div().size_full().flex().flex_col().overflow_hidden().bg(bg).child(menu_strip).child(
+        div().flex_1().min_h(px(0.0)).w_full().overflow_hidden().child(
             h_resizable("blame-split")
                 .child(resizable_panel().size(px(235.0)).size_range(px(150.0)..px(460.0)).child(files_sidebar))
                 .child(resizable_panel().child(right_panel)),

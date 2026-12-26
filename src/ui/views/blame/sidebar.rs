@@ -87,6 +87,7 @@ pub(super) fn render_blame_sidebar(
             .id("blame-files-container")
             .relative()
             .flex_1()
+            .min_h(px(0.0))
             .w_full()
             .overflow_hidden()
             .on_mouse_down(

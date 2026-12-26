@@ -6,16 +6,18 @@ use gpui_kit::component::Sizable;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
-    div, px,
+    ClickEvent, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, px,
 };
 
+#[allow(clippy::too_many_arguments)]
 pub fn render_grep_search_view(
     app: &mut PathFinderApp,
     query: String,
     case_insensitive: bool,
     use_regex: bool,
     matches: Vec<GrepMatch>,
+    selected_idx: Option<usize>,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let p = app.palette.clone();
@@ -27,6 +29,8 @@ pub fn render_grep_search_view(
     let border = color_to_hsla(p.border);
     let accent = color_to_hsla(p.accent_blue);
     let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let sel_bg = color_to_hsla(p.list_active_selection_bg);
+    let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
 
     let actions = div()
@@ -43,6 +47,7 @@ pub fn render_grep_search_view(
 
     let match_count_s = matches.len().to_string();
     let search_bar = div()
+        .flex_shrink_0()
         .px(px(10.0))
         .py(px(8.0))
         .bg(color_to_hsla(p.panel_bg))
@@ -91,16 +96,20 @@ pub fn render_grep_search_view(
             div().text_xs().text_color(muted).child(cat.tf("grep.matches_count", &[("count", &match_count_s)])),
         );
 
+    let grep_scroll = app.grep_scroll.clone();
     let mut list = div()
         .id("grep-scroll")
-        .flex_1()
-        .w_full()
-        .overflow_y_scrollbar()
+        .debug_selector(|| "grep-scroll".to_string())
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&grep_scroll)
         .p(px(8.0))
+        .pr(px(14.0))
         .text_xs()
         .flex()
         .flex_col()
-        .gap(px(2.0));
+        .gap(px(2.0))
+        .on_mouse_down(MouseButton::Left, cx.listener(|this, _, w, cx| this.focus_special_view_root(w, cx)));
 
     if matches.is_empty() {
         list = list.child(div().p(px(12.0)).text_color(muted).child(if query.is_empty() {
@@ -110,10 +119,13 @@ pub fn render_grep_search_view(
         }));
     } else {
         for (idx, m) in matches.into_iter().enumerate() {
+            let is_sel = selected_idx == Some(idx);
             let open_path = m.path.clone();
             list = list.child(
                 div()
                     .id(SharedString::from(format!("gr-row-{idx}")))
+                    .debug_selector(move || format!("gr-row-{idx}"))
+                    .flex_shrink_0()
                     .px(px(8.0))
                     .py(px(3.0))
                     .rounded(px(3.0))
@@ -121,19 +133,39 @@ pub fn render_grep_search_view(
                     .flex()
                     .items_center()
                     .gap(px(10.0))
-                    .hover(move |s| s.bg(hover))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.open_blame(Some(open_path.clone()), None, cx);
+                    .bg(if is_sel { sel_bg } else { gpui_kit::transparent_black() })
+                    .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
+                    .on_click(cx.listener(move |this, evt: &ClickEvent, w, cx| {
+                        this.focus_special_view_root(w, cx);
+                        if let Some(tab) = this.active_tab_mut()
+                            && let ActiveSpecialView::GrepSearch { selected_idx: cur, .. } = &mut tab.special_view
+                        {
+                            *cur = Some(idx);
+                        }
+                        if evt.click_count() >= 2 {
+                            this.open_blame(Some(open_path.clone()), None, cx);
+                        } else {
+                            cx.notify();
+                        }
                     }))
                     .child(
                         div()
                             .w(px(260.0))
+                            .flex_shrink_0()
                             .overflow_hidden()
                             .whitespace_nowrap()
-                            .text_color(accent)
+                            .text_color(if is_sel { sel_fg } else { accent })
                             .child(format!("{}:{}", m.path, m.line_number)),
                     )
-                    .child(div().flex_1().overflow_hidden().whitespace_nowrap().text_color(fg).child(m.line_text)),
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_color(if is_sel { sel_fg } else { fg })
+                            .child(m.line_text),
+                    ),
             );
         }
     }
@@ -142,8 +174,19 @@ pub fn render_grep_search_view(
         .size_full()
         .flex()
         .flex_col()
+        .overflow_hidden()
         .bg(bg)
         .child(special_header(title, &p, actions))
         .child(search_bar)
-        .child(list)
+        .child(
+            div()
+                .id("grep-scroll-wrap")
+                .relative()
+                .flex_1()
+                .min_h(px(0.0))
+                .w_full()
+                .overflow_hidden()
+                .child(list)
+                .vertical_scrollbar(&grep_scroll),
+        )
 }

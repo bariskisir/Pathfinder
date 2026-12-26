@@ -23,6 +23,7 @@ pub(super) fn render_reflog_tab(
     let mut rl = div()
         .id("wf-reflog-scroll")
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_y_scrollbar()
         .p(px(4.0))
@@ -42,6 +43,7 @@ pub(super) fn render_reflog_tab(
             rl = rl.child(
                 div()
                     .id(SharedString::from(format!("wf-rf-{i}")))
+                    .flex_shrink_0()
                     .p(px(5.0))
                     .rounded(px(3.0))
                     .cursor_pointer()

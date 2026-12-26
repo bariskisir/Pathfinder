@@ -141,16 +141,8 @@ impl PathFinderApp {
                             .previewing_stash
                             .as_deref()
                             .and_then(|sel| tab.stashes.iter().position(|st| st.selector == sel));
-                        let next_idx = match cur {
-                            Some(i) => (i as i64 + delta as i64).clamp(0, (len - 1) as i64) as usize,
-                            None => {
-                                if delta < 0 {
-                                    len - 1
-                                } else {
-                                    0
-                                }
-                            }
-                        };
+                        let next_idx = resolve_next_index(cur, len, delta);
+                        tab.stashes_scroll_handle.scroll_to_item(next_idx, ScrollStrategy::Nearest);
                         if cur == Some(next_idx) {
                             JournalNav::Unchanged(false)
                         } else {

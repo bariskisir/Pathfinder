@@ -11,11 +11,30 @@ impl PathFinderApp {
             && let Some(special) = self.active_tab().map(|t| t.special_view.clone())
             && !matches!(special, ActiveSpecialView::None)
         {
-            if let ActiveSpecialView::Blame { lines, selected_line: Some(idx), .. } = special
-                && let Some(line) = lines.get(idx)
-                && !line.commit_hash.chars().all(|c| c == '0')
-            {
-                self.inspect_commit_popup(line.commit_hash.clone(), cx);
+            match special {
+                ActiveSpecialView::Blame { lines, selected_line: Some(idx), .. } => {
+                    if let Some(line) = lines.get(idx)
+                        && !line.commit_hash.chars().all(|c| c == '0')
+                    {
+                        self.inspect_commit_popup(line.commit_hash.clone(), cx);
+                    }
+                }
+                ActiveSpecialView::GrepSearch { matches, selected_idx: Some(idx), .. } => {
+                    if let Some(m) = matches.get(idx) {
+                        self.open_blame(Some(m.path.clone()), None, cx);
+                    }
+                }
+                ActiveSpecialView::Investigate { entries, selected_idx: Some(idx), .. } => {
+                    if let Some(e) = entries.get(idx) {
+                        self.inspect_commit_popup(e.hash.clone(), cx);
+                    }
+                }
+                ActiveSpecialView::Reflog { entries, selected_idx: Some(idx) } => {
+                    if let Some(e) = entries.get(idx) {
+                        self.inspect_commit_popup(e.hash.clone(), cx);
+                    }
+                }
+                _ => {}
             }
             return;
         }

@@ -36,8 +36,10 @@ pub fn render_reflog_view(
 
     let reflog_scroll = app.reflog_scroll.clone();
     let sel_bg = color_to_hsla(p.list_active_selection_bg);
+    let hover = color_to_hsla(p.list_hover_bg);
     let mut list = div()
         .id("reflog-scroll")
+        .debug_selector(|| "reflog-scroll".to_string())
         .size_full()
         .overflow_y_scroll()
         .track_scroll(&reflog_scroll)
@@ -55,10 +57,13 @@ pub fn render_reflog_view(
         list = list.child(
             div()
                 .id(SharedString::from(format!("rf-row-{idx}")))
+                .debug_selector(move || format!("rf-row-{idx}"))
+                .flex_shrink_0()
                 .px(px(8.0))
                 .py(px(5.0))
                 .rounded(px(4.0))
                 .bg(if is_sel { sel_bg } else { color_to_hsla(p.sidebar_bg) })
+                .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
                 .border_1()
                 .border_color(if is_sel { accent } else { border })
                 .cursor_pointer()
@@ -119,6 +124,7 @@ pub fn render_reflog_view(
             .id("reflog-scroll-wrap")
             .relative()
             .flex_1()
+            .min_h(px(0.0))
             .w_full()
             .overflow_hidden()
             .child(list)

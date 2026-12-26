@@ -53,6 +53,7 @@ pub fn render_file_history_view(
     let fh_scroll = app.fh_list_scroll.clone();
     let mut list = div()
         .id("fh-list-scroll")
+        .debug_selector(|| "fh-list-scroll".to_string())
         .size_full()
         .overflow_y_scroll()
         .track_scroll(&fh_scroll)
@@ -78,6 +79,7 @@ pub fn render_file_history_view(
         list = list.child(
             div()
                 .id(SharedString::from(format!("fh-row-{idx}")))
+                .debug_selector(move || format!("fh-row-{idx}"))
                 .flex_shrink_0()
                 .px(px(8.0))
                 .py(px(5.0))
@@ -127,6 +129,8 @@ pub fn render_file_history_view(
     let diff_wrap = div()
         .id("fh-diff-wrap")
         .size_full()
+        .min_h(px(0.0))
+        .overflow_hidden()
         .flex()
         .flex_col()
         .on_mouse_down(
@@ -143,6 +147,7 @@ pub fn render_file_history_view(
         .size_full()
         .flex()
         .flex_col()
+        .overflow_hidden()
         .bg(bg)
         .child(special_header(
             format!("{title} — {path} ({})", cat.tf("workflow.commits_loaded", &[("loaded", &count_s)])),
@@ -150,7 +155,7 @@ pub fn render_file_history_view(
             actions,
         ))
         .child(
-            div().flex_1().w_full().child(
+            div().flex_1().min_h(px(0.0)).w_full().overflow_hidden().child(
                 h_resizable("fh-split")
                     .child(
                         resizable_panel().size(px(340.0)).child(

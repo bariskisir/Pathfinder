@@ -60,15 +60,24 @@ impl PathFinderApp {
                 this.filter_revisions(cx);
             }
         }));
-        subs.push(cx.subscribe(&self.modal_input_1, |this, _inp, evt: &InputEvent, cx| {
-            if matches!(evt, InputEvent::PressEnter { .. })
-                && this
+        subs.push(cx.subscribe_in(&self.modal_input_1, window, |this, _inp, evt: &InputEvent, window, cx| {
+            if matches!(evt, InputEvent::PressEnter { .. }) {
+                if matches!(this.modal, ActiveModal::CommandPalette | ActiveModal::FindObject { .. }) {
+                    this.activate_quick_find_selection(window, cx);
+                } else if this
                     .active_tab()
                     .is_some_and(|t| matches!(t.special_view, ActiveSpecialView::GrepSearch { .. }))
-            {
-                this.execute_grep_search(cx);
-            } else if matches!(evt, InputEvent::Change) && matches!(this.modal, ActiveModal::CloneRepo(_)) {
-                cx.notify();
+                {
+                    this.execute_grep_search(cx);
+                }
+            } else if matches!(evt, InputEvent::Change) {
+                if matches!(this.modal, ActiveModal::CommandPalette | ActiveModal::FindObject { .. }) {
+                    this.quick_find_selected_idx = 0;
+                    this.quick_find_scroll.scroll_to_item(0, gpui_kit::ScrollStrategy::Top);
+                    cx.notify();
+                } else if matches!(this.modal, ActiveModal::CloneRepo(_)) {
+                    cx.notify();
+                }
             }
         }));
         subs.push(cx.subscribe(&self.modal_input_2, |this, _inp, evt: &InputEvent, cx| {

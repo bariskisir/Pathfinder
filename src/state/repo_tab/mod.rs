@@ -131,6 +131,7 @@ pub struct RepoTabState {
     pub selected_tag: Option<String>,
     pub remotes: Vec<RemoteInfo>,
     pub stashes: Rc<Vec<StashEntry>>,
+    pub stashes_scroll_handle: VirtualListScrollHandle,
     pub reflog_entries: Rc<Vec<ReflogEntry>>,
     pub submodules: Vec<SubmoduleInfo>,
     pub worktrees: Vec<WorktreeInfo>,

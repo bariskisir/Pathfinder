@@ -85,6 +85,7 @@ pub(super) fn render_left_bottom(
             let mut sl = div()
                 .id("wf-stash-scroll")
                 .flex_1()
+                .min_h(px(0.0))
                 .w_full()
                 .overflow_y_scrollbar()
                 .p(px(4.0))
@@ -102,6 +103,7 @@ pub(super) fn render_left_bottom(
                     sl = sl.child(
                         div()
                             .id(SharedString::from(format!("wf-st-{i}")))
+                            .flex_shrink_0()
                             .p(px(5.0))
                             .rounded(px(3.0))
                             .cursor_pointer()
@@ -143,5 +145,5 @@ pub(super) fn render_left_bottom(
         .flex_col()
         .bg(sb_bg)
         .child(nav_bar)
-        .child(div().flex_1().overflow_hidden().child(body))
+        .child(div().flex_1().min_h(px(0.0)).overflow_hidden().child(body))
 }

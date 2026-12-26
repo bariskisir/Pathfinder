@@ -4,7 +4,7 @@ use crate::foundation::{Perspective, platform};
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
 use crate::ui::widgets::AppActionFn;
 
-pub(super) struct PaletteCommand {
+pub(crate) struct PaletteCommand {
     pub id: &'static str,
     pub category: &'static str,
     pub label: String,

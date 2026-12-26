@@ -132,6 +132,7 @@ impl RepoTabState {
             selected_tag: None,
             remotes: snap.remotes,
             stashes: Rc::new(snap.stashes),
+            stashes_scroll_handle: VirtualListScrollHandle::new(),
             reflog_entries: Rc::new(Vec::new()),
             submodules: Vec::new(),
             worktrees: snap.worktrees,

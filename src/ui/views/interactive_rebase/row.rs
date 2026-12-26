@@ -1,9 +1,12 @@
 use crate::foundation::{Catalog, PathFinderPalette};
 use crate::git::{RebaseAction, RebaseTodoItem};
-use crate::state::{ActiveModal, PathFinderApp};
+use crate::state::{ActiveModal, ActiveSpecialView, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::pill_btn;
-use gpui_kit::{Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder as _, px};
+use gpui_kit::{
+    Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder as _, px,
+};
 
 const ALL_ACTIONS: [RebaseAction; 6] = [
     RebaseAction::Pick,
@@ -17,6 +20,7 @@ const ALL_ACTIONS: [RebaseAction; 6] = [
 pub(super) fn render_rebase_row(
     idx: usize,
     item: RebaseTodoItem,
+    is_selected: bool,
     p: &PathFinderPalette,
     cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
@@ -26,6 +30,8 @@ pub(super) fn render_rebase_row(
     let border = color_to_hsla(p.border);
     let accent = color_to_hsla(p.accent_blue);
     let accent_fg = color_to_hsla(p.accent_blue_fg);
+    let sel_bg = color_to_hsla(p.list_active_selection_bg);
+    let hover = color_to_hsla(p.list_hover_bg);
 
     let mut act_row = div().flex().items_center().gap(px(4.0));
     let sh_for_reword = item.short_hash.clone();
@@ -67,11 +73,25 @@ pub(super) fn render_rebase_row(
     let edit_msg_lbl = cat.t("irebase.edit_msg").to_string();
 
     div()
+        .id(SharedString::from(format!("ir-row-{idx}")))
+        .debug_selector(move || format!("ir-row-{idx}"))
+        .flex_shrink_0()
         .p(px(8.0))
         .rounded(px(5.0))
-        .bg(color_to_hsla(p.sidebar_bg))
+        .bg(if is_selected { sel_bg } else { color_to_hsla(p.sidebar_bg) })
+        .hover(move |s| if is_selected { s.bg(sel_bg) } else { s.bg(hover) })
         .border_1()
-        .border_color(border)
+        .border_color(if is_selected { accent } else { border })
+        .cursor_pointer()
+        .on_click(cx.listener(move |this, _, w, cx| {
+            this.focus_special_view_root(w, cx);
+            if let Some(tab) = this.active_tab_mut()
+                && let ActiveSpecialView::InteractiveRebase { selected_idx, .. } = &mut tab.special_view
+            {
+                *selected_idx = Some(idx);
+            }
+            cx.notify();
+        }))
         .flex()
         .items_center()
         .justify_between()

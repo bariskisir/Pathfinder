@@ -62,6 +62,7 @@ pub(super) fn render_group_header(
     let g_drop = gname.to_string();
     div()
         .id(SharedString::from(format!("repo-grp-{g_idx}")))
+        .flex_shrink_0()
         .w_full()
         .px(px(4.0))
         .py(px(2.0))

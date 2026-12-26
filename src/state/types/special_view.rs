@@ -62,6 +62,7 @@ pub enum ActiveSpecialView {
         case_insensitive: bool,
         use_regex: bool,
         matches: Vec<GrepMatch>,
+        selected_idx: Option<usize>,
     },
     InteractiveRebase {
         base_ref: String,

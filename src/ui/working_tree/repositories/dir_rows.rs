@@ -51,6 +51,7 @@ pub(super) fn push_active_dir_rows(
         rows.push(
             div()
                 .id(SharedString::from(format!("dir-row-{row_id}")))
+                .flex_shrink_0()
                 .w_full()
                 .pl(px(indent_px + 18.0 + (depth as f32) * 14.0))
                 .pr(px(6.0))

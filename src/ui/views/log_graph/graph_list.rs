@@ -16,6 +16,7 @@ use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::v_virtual_list;
 use gpui_kit::div;
+use gpui_kit::px;
 use std::rc::Rc;
 
 pub(super) fn render_graph_list(
@@ -81,6 +82,7 @@ pub(super) fn render_graph_list(
         .debug_selector(|| "log-graph-container".to_string())
         .relative()
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_hidden()
         .bg(bg)

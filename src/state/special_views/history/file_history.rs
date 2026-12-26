@@ -7,6 +7,7 @@ impl PathFinderApp {
         self.open_menu = None;
         self.detail_windows.focus_special_view = true;
         self.special_view_focus = crate::state::SplitFocusArea::List;
+        self.fh_list_scroll.set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
         let target = path.or_else(|| self.active_tab().and_then(|t| t.selected_files.first().cloned()));
         let Some(rel_path) = target else {
             let msg = self.t("toast.select_file_history").to_string();

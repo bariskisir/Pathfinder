@@ -2,7 +2,7 @@ use super::context_menu::{CtxEntry, build_context_entries};
 use super::menu_bar::{MenuEntry, build_menu_entries};
 use super::shortcut_ids::{bound_action, command_id};
 use crate::foundation::ShortcutRegistry;
-use crate::state::{PathFinderApp, TopMenu};
+use crate::state::{ActiveModal, PathFinderApp, TopMenu};
 use crate::ui::widgets::AppActionFn;
 use gpui_kit::{Context, Keystroke, Subscription};
 
@@ -121,11 +121,34 @@ pub(crate) fn subscribe(cx: &mut Context<PathFinderApp>) -> Subscription {
             || mods.platform
             || mods.alt
             || key.key.strip_prefix('f').is_some_and(|n| n.parse::<u8>().is_ok());
-        if event
-            .context_stack
-            .iter()
-            .any(|c| c.contains("Input") || c.contains("Textarea") || c.contains("PathfinderModal"))
-        {
+        if event.context_stack.iter().any(|c| c.contains("PathfinderModal")) {
+            let plain_home_end = !mods.control
+                && !mods.platform
+                && !mods.alt
+                && !mods.shift
+                && matches!(key.key.as_str(), "home" | "end");
+            if plain_home_end {
+                let mut handled = false;
+                let _ = owner.update(cx, |app, cx| {
+                    let empty = match &app.modal {
+                        ActiveModal::Integration(_) => app.revision_filter.read(cx).value().is_empty(),
+                        ActiveModal::CommandPalette | ActiveModal::FindObject { .. } => {
+                            app.modal_input_1.read(cx).value().is_empty()
+                        }
+                        _ => false,
+                    };
+                    if empty {
+                        handled =
+                            app.navigate_revisions(&key.key, cx) || app.navigate_quick_find(&key.key, window, cx);
+                    }
+                });
+                if handled {
+                    cx.stop_propagation();
+                }
+            }
+            return;
+        }
+        if event.context_stack.iter().any(|c| c.contains("Input") || c.contains("Textarea")) {
             return;
         }
         let _ = owner.update(cx, |app, cx| {

@@ -5,6 +5,7 @@ impl PathFinderApp {
     pub fn open_reflog(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.detail_windows.focus_special_view = true;
+        self.reflog_scroll.set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             return;
         };
@@ -43,6 +44,9 @@ impl PathFinderApp {
         let t = target_ref.clone();
         self.modal = ActiveModal::None;
         self.detail_windows.focus_special_view = true;
+        self.special_view_focus = crate::state::SplitFocusArea::List;
+        self.cmp_files_scroll.scroll_to_item(0, gpui_kit::ScrollStrategy::Top);
+        self.cmp_files_scroll.base_handle().set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
         let busy = self.tf("busy.comparing_refs", &[("base", &base_ref), ("target", &target_ref)]);
         self.begin_job(busy, cx);
 

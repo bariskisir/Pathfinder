@@ -1,45 +1,31 @@
 use super::actions_tab::render_quick_find_tabs;
 use crate::foundation::PathFinderPalette;
-use crate::state::ActiveModal;
-use crate::state::PathFinderApp;
+use crate::state::{ActiveModal, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::secondary_btn;
-use gpui_kit::AnyElement;
-use gpui_kit::Context;
-use gpui_kit::FontWeight;
-use gpui_kit::InteractiveElement;
-use gpui_kit::IntoElement;
-use gpui_kit::ParentElement;
-use gpui_kit::SharedString;
-use gpui_kit::StatefulInteractiveElement;
-use gpui_kit::Styled;
-use gpui_kit::component::Sizable;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement;
-use gpui_kit::div;
-use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::px;
+use gpui_kit::component::{Sizable, v_virtual_list};
+use gpui_kit::{
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px, size,
+};
+use std::rc::Rc;
 
-struct ObjectHit {
-    kind: &'static str,
-    primary: String,
-    secondary: String,
-    value: String,
+const OBJECT_HIT_ROW_HEIGHT: f32 = 26.0;
+
+pub(crate) struct ObjectHit {
+    pub kind: &'static str,
+    pub primary: String,
+    pub secondary: String,
+    pub value: String,
 }
 
-pub(super) fn render(
-    app: &mut PathFinderApp,
+pub(crate) fn filtered_object_hits(
+    app: &PathFinderApp,
     tracked_files: &[String],
-    p: &PathFinderPalette,
-    cx: &mut Context<PathFinderApp>,
-) -> (String, f32, AnyElement) {
-    let cat = app.catalog.clone();
-    let t = |k: &str| cat.t(k).to_string();
-    let fg = color_to_hsla(p.editor_fg);
-    let muted = color_to_hsla(p.muted_fg);
-    let border = color_to_hsla(p.border);
-    let hover = color_to_hsla(p.list_hover_bg);
-
+    cx: &Context<PathFinderApp>,
+) -> Vec<ObjectHit> {
     let query = app.modal_input_1.read(cx).value().trim().to_lowercase();
     let mut results: Vec<ObjectHit> = Vec::new();
 
@@ -107,69 +93,121 @@ pub(super) fn render(
         }
     }
     results.truncate(50);
+    results
+}
 
-    let mut list = div()
-        .id("find-obj-list")
-        .debug_selector(|| "find-obj-list".to_string())
-        .w_full()
-        .max_h(px(340.0))
-        .overflow_y_scrollbar()
-        .border_1()
-        .border_color(border)
-        .rounded(px(4.0))
-        .flex()
-        .flex_col();
+pub(super) fn render(
+    app: &mut PathFinderApp,
+    tracked_files: &[String],
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+) -> (String, f32, AnyElement) {
+    let cat = app.catalog.clone();
+    let t = |k: &str| cat.t(k).to_string();
+    let muted = color_to_hsla(p.muted_fg);
+    let border = color_to_hsla(p.border);
 
-    if results.is_empty() {
-        list = list.child(div().p(px(12.0)).text_xs().text_color(muted).child(t("palette.no_matches")));
+    let results = filtered_object_hits(app, tracked_files, cx);
+    let scroll = app.quick_find_scroll.clone();
+    let list_el: AnyElement = if results.is_empty() {
+        div()
+            .id("find-obj-list")
+            .debug_selector(|| "find-obj-list".to_string())
+            .w_full()
+            .border_1()
+            .border_color(border)
+            .rounded(px(4.0))
+            .p(px(12.0))
+            .text_xs()
+            .text_color(muted)
+            .child(t("palette.no_matches"))
+            .into_any_element()
     } else {
-        for (idx, hit) in results.into_iter().enumerate() {
-            let kind = hit.kind;
-            let val = hit.value;
-            let badge = match kind {
-                "repo" => t("palette.kind_repo"),
-                "branch" => t("palette.kind_branch"),
-                "tag" => t("palette.kind_tag"),
-                "commit" => t("palette.kind_commit"),
-                _ => t("palette.kind_file"),
-            };
-            list = list.child(
-                div()
-                    .id(SharedString::from(format!("find-obj-{idx}")))
-                    .debug_selector(move || format!("find-obj-{idx}"))
-                    .w_full()
-                    .h(px(26.0))
-                    .pl(px(10.0))
-                    .pr(px(16.0))
-                    .border_b_1()
-                    .border_color(border.opacity(0.45))
-                    .flex()
-                    .items_center()
-                    .gap(px(6.0))
-                    .cursor_pointer()
-                    .text_xs()
-                    .hover(move |s| s.bg(hover))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.open_object_target(kind, val.clone(), cx);
-                    }))
-                    .child(div().flex_shrink_0().text_color(muted).child(badge))
-                    .child(
-                        div().flex_shrink_0().font_weight(FontWeight::SEMIBOLD).text_color(fg).child(hit.primary),
-                    )
-                    .when(!hit.secondary.is_empty(), |el| {
-                        el.child(
+        let len = results.len();
+        let list_h = (len as f32 * OBJECT_HIT_ROW_HEIGHT).clamp(OBJECT_HIT_ROW_HEIGHT, 340.0);
+        let hits_rc = Rc::new(results);
+        let row_sizes = Rc::new(vec![size(px(0.0), px(OBJECT_HIT_ROW_HEIGHT)); len]);
+        let vlist = v_virtual_list(cx.entity(), "find-obj-vlist", row_sizes, move |this, range, _, cx| {
+            let p = this.palette.clone();
+            let cat_v = this.catalog.clone();
+            let fg = color_to_hsla(p.editor_fg);
+            let muted = color_to_hsla(p.muted_fg);
+            let border = color_to_hsla(p.border);
+            let sel_bg = color_to_hsla(p.list_active_selection_bg);
+            let sel_fg = color_to_hsla(p.list_active_selection_fg);
+            let hover = color_to_hsla(p.list_hover_bg);
+            let sel_idx = this.quick_find_selected_idx.min(hits_rc.len().saturating_sub(1));
+            let end = range.end.min(hits_rc.len());
+            let mut out = Vec::with_capacity(end.saturating_sub(range.start));
+            for (idx, hit) in hits_rc.iter().enumerate().take(end).skip(range.start) {
+                let on = idx == sel_idx;
+                let kind = hit.kind;
+                let val = hit.value.clone();
+                let badge = match kind {
+                    "repo" => cat_v.t("palette.kind_repo").to_string(),
+                    "branch" => cat_v.t("palette.kind_branch").to_string(),
+                    "tag" => cat_v.t("palette.kind_tag").to_string(),
+                    "commit" => cat_v.t("palette.kind_commit").to_string(),
+                    _ => cat_v.t("palette.kind_file").to_string(),
+                };
+                out.push(
+                    div()
+                        .id(SharedString::from(format!("find-obj-{idx}")))
+                        .debug_selector(move || format!("find-obj-{idx}"))
+                        .w_full()
+                        .h(px(OBJECT_HIT_ROW_HEIGHT))
+                        .pl(px(10.0))
+                        .pr(px(16.0))
+                        .border_b_1()
+                        .border_color(border.opacity(0.45))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.0))
+                        .cursor_pointer()
+                        .text_xs()
+                        .bg(if on { sel_bg } else { gpui_kit::transparent_black() })
+                        .hover(move |s| if on { s.bg(sel_bg) } else { s.bg(hover) })
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.open_object_target(kind, val.clone(), cx);
+                        }))
+                        .child(div().flex_shrink_0().text_color(if on { sel_fg } else { muted }).child(badge))
+                        .child(
                             div()
-                                .flex_1()
-                                .min_w(px(0.0))
-                                .overflow_hidden()
-                                .whitespace_nowrap()
-                                .text_color(muted)
-                                .child(format!("– {}", hit.secondary)),
+                                .flex_shrink_0()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(if on { sel_fg } else { fg })
+                                .child(hit.primary.clone()),
                         )
-                    }),
-            );
-        }
-    }
+                        .when(!hit.secondary.is_empty(), |el| {
+                            el.child(
+                                div()
+                                    .flex_1()
+                                    .min_w(px(0.0))
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_color(if on { sel_fg } else { muted })
+                                    .child(format!("– {}", hit.secondary)),
+                            )
+                        }),
+                );
+            }
+            out
+        })
+        .track_scroll(&scroll);
+        div()
+            .id("find-obj-list")
+            .debug_selector(|| "find-obj-list".to_string())
+            .relative()
+            .w_full()
+            .h(px(list_h))
+            .overflow_hidden()
+            .border_1()
+            .border_color(border)
+            .rounded(px(4.0))
+            .child(vlist)
+            .vertical_scrollbar(&scroll)
+            .into_any_element()
+    };
 
     (
         t("palette.object_title"),
@@ -180,7 +218,7 @@ pub(super) fn render(
             .gap(px(8.0))
             .child(render_quick_find_tabs(false, p, &cat, cx))
             .child(Input::new(&app.modal_input_1).small())
-            .child(list)
+            .child(list_el)
             .child(div().flex().justify_end().child(secondary_btn(
                 "find-obj-close",
                 t("common.close"),

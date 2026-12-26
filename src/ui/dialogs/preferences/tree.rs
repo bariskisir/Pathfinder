@@ -61,6 +61,7 @@ pub(super) fn render_prefs_tree(
         let mut row = div()
             .id(SharedString::from(tab_id))
             .debug_selector(move || tab_dbg)
+            .flex_shrink_0()
             .w_full()
             .when(matched.is_some(), |row| row.min_h(px(25.0)).py(px(3.0)))
             .when(matched.is_none(), |row| row.h(px(25.0)))

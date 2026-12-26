@@ -147,9 +147,17 @@ pub fn render_special_view(
             file_history::render_file_history_view(app, path, commits, selected_idx, selected_diffs, cx)
                 .into_any_element(),
         ),
-        ActiveSpecialView::GrepSearch { query, case_insensitive, use_regex, matches } => Some(
-            grep_search::render_grep_search_view(app, query, case_insensitive, use_regex, matches, cx)
-                .into_any_element(),
+        ActiveSpecialView::GrepSearch { query, case_insensitive, use_regex, matches, selected_idx } => Some(
+            grep_search::render_grep_search_view(
+                app,
+                query,
+                case_insensitive,
+                use_regex,
+                matches,
+                selected_idx,
+                cx,
+            )
+            .into_any_element(),
         ),
         ActiveSpecialView::InteractiveRebase { base_ref, items, selected_idx } => Some(
             interactive_rebase::render_interactive_rebase_view(app, base_ref, items, selected_idx, cx)

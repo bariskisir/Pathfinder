@@ -41,6 +41,7 @@ pub fn render_output_pane(
     let mut log_list = div()
         .id("output-scroll")
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_y_scrollbar()
         .p(px(6.0))

@@ -4,6 +4,9 @@ mod action_catalog_git;
 mod actions_tab;
 mod objects_tab;
 
+pub(crate) use actions_tab::filtered_palette_commands;
+pub(crate) use objects_tab::filtered_object_hits;
+
 use crate::foundation::PathFinderPalette;
 use crate::state::ActiveModal;
 use crate::state::PathFinderApp;

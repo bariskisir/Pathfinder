@@ -48,6 +48,7 @@ pub(super) fn render_files_section(
             files_list = files_list.child(
                 div()
                     .id(SharedString::from(format!("cd-file-{i}")))
+                    .flex_shrink_0()
                     .px(px(4.0))
                     .py(px(2.0))
                     .rounded(px(3.0))

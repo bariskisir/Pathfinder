@@ -1,16 +1,19 @@
+mod patch;
+
 use crate::git::{InvestigateEntry, InvestigateMode, InvestigateQuery};
-use crate::state::PathFinderApp;
+use crate::state::{PathFinderApp, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::{pill_btn, special_header, toggle_pill_btn};
 use crate::ui::widgets::primary_btn;
+use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::{
     Sizable,
     input::Input,
     resizable::{h_resizable, resizable_panel},
 };
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder as _, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
 
 pub fn render_investigate_view(
@@ -32,9 +35,6 @@ pub fn render_investigate_view(
     let sel_bg = color_to_hsla(p.list_active_selection_bg);
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
-    let add_fg = color_to_hsla(p.git_added);
-    let del_fg = color_to_hsla(p.git_deleted);
-    let hunk_fg = color_to_hsla(p.accent_blue);
 
     let actions = pill_btn(
         "inv-close".into(),
@@ -46,6 +46,7 @@ pub fn render_investigate_view(
     .into_any_element();
 
     let mode_bar = div()
+        .flex_shrink_0()
         .px(px(10.0))
         .py(px(6.0))
         .bg(side_bg)
@@ -117,15 +118,23 @@ pub fn render_investigate_view(
     let list_scroll = app.fh_list_scroll.clone();
     let mut left_list = div()
         .id("inv-commits-scroll")
+        .debug_selector(|| "inv-commits-scroll".to_string())
         .size_full()
         .overflow_y_scroll()
         .track_scroll(&list_scroll)
         .bg(side_bg)
         .p(px(6.0))
-        .pr(px(12.0))
+        .pr(px(14.0))
         .flex()
         .flex_col()
-        .gap(px(3.0));
+        .gap(px(3.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.special_view_focus = SplitFocusArea::List;
+                this.focus_special_view_root(w, cx);
+            }),
+        );
 
     if let Some(err_msg) = error {
         left_list = left_list.child(
@@ -146,6 +155,8 @@ pub fn render_investigate_view(
             left_list = left_list.child(
                 div()
                     .id(SharedString::from(format!("inv-row-{idx}")))
+                    .debug_selector(move || format!("inv-row-{idx}"))
+                    .flex_shrink_0()
                     .px(px(8.0))
                     .py(px(5.0))
                     .rounded(px(4.0))
@@ -154,7 +165,9 @@ pub fn render_investigate_view(
                     .bg(if is_sel { sel_bg } else { gpui_kit::transparent_black() })
                     .text_color(if is_sel { sel_fg } else { fg })
                     .hover(move |s| if is_sel { s.bg(sel_bg) } else { s.bg(hover) })
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .on_click(cx.listener(move |this, _, w, cx| {
+                        this.special_view_focus = SplitFocusArea::List;
+                        this.focus_special_view_root(w, cx);
                         this.select_investigate_entry(idx, cx);
                     }))
                     .child(
@@ -166,105 +179,21 @@ pub fn render_investigate_view(
                             .child(
                                 div().font_weight(gpui_kit::FontWeight::SEMIBOLD).child(entry.short_hash.clone()),
                             )
-                            .child(div().text_color(muted).child(date_short.to_string())),
+                            .child(
+                                div()
+                                    .text_color(if is_sel { sel_fg } else { muted })
+                                    .child(date_short.to_string()),
+                            ),
                     )
                     .child(div().overflow_hidden().whitespace_nowrap().child(entry.subject.clone()))
-                    .child(div().text_color(muted).child(entry.author.clone())),
+                    .child(div().text_color(if is_sel { sel_fg } else { muted }).child(entry.author.clone())),
             );
         }
     }
 
     let selected_entry = selected_idx.and_then(|idx| entries.get(idx)).cloned();
     let patch_scroll = app.error_dialog_scroll_handle.clone();
-    let mut right_pane = div().size_full().bg(color_to_hsla(p.editor_bg)).flex().flex_col().overflow_hidden();
-
-    if let Some(entry) = selected_entry {
-        let path_for_blame = query.path.clone();
-        let path_for_hist = query.path;
-        let sha_for_blame = entry.hash.clone();
-        let sha_for_inspect = entry.hash.clone();
-        let header = div()
-            .px(px(10.0))
-            .py(px(6.0))
-            .border_b_1()
-            .border_color(border)
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(8.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .overflow_hidden()
-                    .text_xs()
-                    .text_color(fg)
-                    .child(format!("{} — {} ({})", entry.short_hash, entry.subject, entry.author)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(4.0))
-                    .when(!path_for_blame.is_empty(), |el| {
-                        el.child(pill_btn(
-                            "inv-blame".into(),
-                            t("toolbar.blame"),
-                            color_to_hsla(p.widget_bg),
-                            fg,
-                            cx.listener(move |this, _, _, cx| {
-                                this.open_blame(Some(path_for_blame.clone()), Some(sha_for_blame.clone()), cx);
-                            }),
-                        ))
-                        .child(pill_btn(
-                            "inv-hist".into(),
-                            t("menu.query.file_history"),
-                            color_to_hsla(p.widget_bg),
-                            fg,
-                            cx.listener(move |this, _, _, cx| {
-                                this.open_file_history(Some(path_for_hist.clone()), cx);
-                            }),
-                        ))
-                    })
-                    .child(pill_btn(
-                        "inv-inspect".into(),
-                        t("ctx.commit.inspect"),
-                        color_to_hsla(p.widget_bg),
-                        fg,
-                        cx.listener(move |this, _, _, cx| {
-                            this.inspect_commit_popup(sha_for_inspect.clone(), cx);
-                        }),
-                    )),
-            );
-
-        let mut lines_box = div()
-            .id("inv-patch-scroll")
-            .flex_1()
-            .overflow_y_scroll()
-            .track_scroll(&patch_scroll)
-            .p(px(10.0))
-            .pr(px(14.0))
-            .text_xs()
-            .flex()
-            .flex_col();
-
-        for line in entry.patch.lines() {
-            let color = if line.starts_with("@@") {
-                hunk_fg
-            } else if line.starts_with('+') && !line.starts_with("+++") {
-                add_fg
-            } else if line.starts_with('-') && !line.starts_with("---") {
-                del_fg
-            } else {
-                fg
-            };
-            lines_box = lines_box.child(div().text_color(color).child(line.to_string()));
-        }
-
-        right_pane = right_pane.child(header).child(lines_box);
-    } else {
-        right_pane = right_pane.child(div().p(px(16.0)).text_xs().text_color(muted).child(t("investigate.empty")));
-    }
+    let right_pane = patch::render_patch_pane(selected_entry, query.path, patch_scroll, &p, &cat, cx);
 
     div()
         .size_full()
@@ -275,9 +204,19 @@ pub fn render_investigate_view(
         .child(special_header(t("view.investigate_title"), &p, actions))
         .child(mode_bar)
         .child(
-            div().flex_1().overflow_hidden().child(
+            div().flex_1().min_h(px(0.0)).w_full().overflow_hidden().child(
                 h_resizable("inv-split")
-                    .child(resizable_panel().size(px(320.0)).child(left_list))
+                    .child(
+                        resizable_panel().size(px(320.0)).child(
+                            div()
+                                .id("inv-commits-wrap")
+                                .relative()
+                                .size_full()
+                                .overflow_hidden()
+                                .child(left_list)
+                                .vertical_scrollbar(&list_scroll),
+                        ),
+                    )
                     .child(resizable_panel().child(right_pane)),
             ),
         )

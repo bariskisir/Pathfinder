@@ -8,7 +8,7 @@ mod local;
 mod message_dialog;
 mod modal_overlay;
 mod preferences;
-mod quick_find;
+pub(crate) mod quick_find;
 mod repository;
 mod review_configure;
 mod ssh_host_dialog;

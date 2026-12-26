@@ -112,6 +112,7 @@ pub(super) fn render_conflict_vlist_body(
     div()
         .id("conflict-solver-body-wrap")
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_hidden()
         .flex()

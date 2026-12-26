@@ -16,7 +16,8 @@ impl PathFinderApp {
         self.context_menu = None;
         self.context_menu_scroll_offset = 0;
         self.commit_inspector_focus = SplitFocusArea::List;
-        self.commit_inspector_files_scroll.set_offset(point(px(0.0), px(0.0)));
+        self.commit_inspector_files_scroll.scroll_to_item(0, gpui_kit::ScrollStrategy::Top);
+        self.commit_inspector_files_scroll.base_handle().set_offset(point(px(0.0), px(0.0)));
 
         let Some((repo, canonical_root)) = self.active_tab_mut().map(|tab| {
             tab.previewing_stash = Some(selector.clone());

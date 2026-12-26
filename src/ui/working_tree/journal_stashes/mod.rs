@@ -8,7 +8,6 @@ use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{AppCtxFn, pf_icon};
 use crate::ui::working_tree::{PaneTabSpec, render_pane_tab_header};
 use gpui_kit::component::VirtualListScrollHandle;
-use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled,
     Window, deferred, div, prelude::FluentBuilder as _, px, rems,
@@ -33,6 +32,7 @@ pub fn render_journal_stashes_pane(
         journal_row_sizes,
         journal_scroll_handle,
         stash_rows,
+        stashes_scroll_handle,
         previewing_stash,
     ) = match app.active_tab() {
         Some(tab) => (
@@ -42,6 +42,7 @@ pub fn render_journal_stashes_pane(
             tab.journal_row_sizes.clone(),
             tab.journal_scroll_handle.clone(),
             tab.stashes.clone(),
+            tab.stashes_scroll_handle.clone(),
             tab.previewing_stash.clone(),
         ),
         None => (
@@ -51,6 +52,7 @@ pub fn render_journal_stashes_pane(
             Rc::new(Vec::new()),
             VirtualListScrollHandle::new(),
             Rc::new(Vec::new()),
+            VirtualListScrollHandle::new(),
             None,
         ),
     };
@@ -258,30 +260,7 @@ pub fn render_journal_stashes_pane(
             journal::render_journal_list(journal_row_sizes, journal_scroll_handle, &p, &cat, cx)
         }
         RightLowerTab::Stashes => {
-            let stash_body = div()
-                .id("rl-scroll")
-                .flex_1()
-                .w_full()
-                .overflow_y_scrollbar()
-                .bg(bg)
-                .flex()
-                .flex_col()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, _, w, cx| this.focus_pane(FocusedPane::Journal, w, cx)),
-                );
-            stashes::append_stash_rows(
-                stash_body,
-                &stash_rows,
-                previewing_stash.as_deref(),
-                &app.settings.date_format,
-                &app.settings.time_format,
-                app.settings.verbose_dates,
-                &p,
-                &cat,
-                cx,
-            )
-            .into_any_element()
+            stashes::render_stashes_list(stash_rows, stashes_scroll_handle, previewing_stash, &p, &cat, cx)
         }
     };
 

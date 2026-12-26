@@ -119,6 +119,7 @@ pub(super) fn render_blame_lines(
                 .id("blame-lines-container")
                 .relative()
                 .flex_1()
+                .min_h(px(0.0))
                 .w_full()
                 .overflow_hidden()
                 .bg(bg)

@@ -8,6 +8,8 @@ impl PathFinderApp {
         self.context_menu = None;
         self.detail_windows.focus_special_view = true;
         self.special_view_focus = SplitFocusArea::List;
+        self.fh_list_scroll.set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
+        self.error_dialog_scroll_handle.set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
 
         let target_path =
             path.or_else(|| self.active_tab().and_then(|t| t.selected_files.first().cloned())).unwrap_or_default();

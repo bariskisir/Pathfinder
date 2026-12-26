@@ -229,6 +229,11 @@ impl PathFinderApp {
         }) else {
             return;
         };
+        self.review_ui.files_scroll.scroll_to_item(0, gpui_kit::ScrollStrategy::Top);
+        self.review_ui
+            .files_scroll
+            .base_handle()
+            .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
 
         self.review_ui.review_gen = self.review_ui.review_gen.wrapping_add(1);
         let req_gen = self.review_ui.review_gen;

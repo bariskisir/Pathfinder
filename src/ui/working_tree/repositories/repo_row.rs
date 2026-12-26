@@ -72,6 +72,7 @@ pub(super) fn render_repo_row(
     div()
         .id(SharedString::from(format!("repo-bm-{idx}")))
         .debug_selector(move || format!("repo-bm-{idx}"))
+        .flex_shrink_0()
         .w_full()
         .pl(px(4.0 + indent_px))
         .pr(px(6.0))

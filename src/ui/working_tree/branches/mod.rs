@@ -97,6 +97,7 @@ pub fn render_branches_pane(
             .id("branches-scroll-container")
             .relative()
             .flex_1()
+            .min_h(px(0.0))
             .w_full()
             .overflow_hidden()
             .bg(bg)

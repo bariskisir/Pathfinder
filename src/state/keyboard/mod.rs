@@ -1,10 +1,14 @@
 mod activate;
 mod graph;
+mod quick_find;
 mod special;
 mod views;
 
+use crate::git::DirectoryNode;
 use crate::state::{ActiveSpecialView, BranchListRow, FocusedPane, PathFinderApp};
 use gpui_kit::{Context, ScrollStrategy, Window};
+use std::collections::HashSet;
+use std::path::PathBuf;
 
 pub(super) fn resolve_next_index(cur: Option<usize>, len: usize, delta: isize) -> usize {
     match cur {
@@ -143,19 +147,91 @@ impl PathFinderApp {
     }
 
     fn move_selection_repositories(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let ordered = self.settings.ordered_repos();
-        let len = ordered.len();
+        let entries = self.visible_repo_list_entries();
+        let len = entries.len();
         if len == 0 {
             return;
         }
-        let cur = self.selected_repo_path.as_deref().and_then(|p| ordered.iter().position(|r| r.path == p));
+        let cur = self
+            .selected_repo_path
+            .as_deref()
+            .and_then(|p| entries.iter().position(|(path, _)| path.as_path() == p));
         let next_idx = resolve_next_index(cur, len, delta);
-        self.repos_scroll.scroll_to_item(next_idx);
+        let (path, dom_idx) = entries[next_idx].clone();
+        views::scroll_list_handle_to_item(&self.repos_scroll, dom_idx);
         if cur == Some(next_idx) {
             cx.notify();
             return;
         }
-        let path = ordered[next_idx].path.clone();
         self.select_repo_bookmark(path, cx);
     }
+
+    fn visible_repo_list_entries(&self) -> Vec<(PathBuf, usize)> {
+        let repos = self.settings.ordered_repos();
+        if repos.is_empty() {
+            return Vec::new();
+        }
+        let active_root = self.active_tab().map(|t| t.repo.root().to_path_buf());
+        let active_dir_rows = if self.active_repo_dirs_expanded {
+            self.active_tab().map(|t| count_visible_dir_rows(&t.dir_tree, &t.expanded_dirs)).unwrap_or(0)
+        } else {
+            0
+        };
+        let groups = &self.settings.repo_groups;
+        let mut out = Vec::with_capacity(repos.len());
+        let mut dom_idx = 0usize;
+        if groups.len() <= 1 {
+            for repo in repos {
+                let is_active = active_root.as_deref() == Some(repo.path.as_path());
+                out.push((repo.path, dom_idx));
+                dom_idx += 1;
+                if is_active {
+                    dom_idx += active_dir_rows;
+                }
+            }
+        } else {
+            for grp in groups {
+                dom_idx += 1;
+                if !grp.expanded {
+                    continue;
+                }
+                for repo in
+                    repos.iter().filter(|r| r.group.as_deref().unwrap_or("Repositories") == grp.name.as_str())
+                {
+                    let is_active = active_root.as_deref() == Some(repo.path.as_path());
+                    out.push((repo.path.clone(), dom_idx));
+                    dom_idx += 1;
+                    if is_active {
+                        dom_idx += active_dir_rows;
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+fn count_visible_dir_rows(tree: &DirectoryNode, expanded: &HashSet<String>) -> usize {
+    fn visit(node: &DirectoryNode, expanded: &HashSet<String>, count: &mut usize) {
+        if *count >= 400 {
+            return;
+        }
+        *count += 1;
+        if !node.children.is_empty() && expanded.contains(&node.rel_path) {
+            for child in &node.children {
+                visit(child, expanded, count);
+                if *count >= 400 {
+                    return;
+                }
+            }
+        }
+    }
+    let mut count = 0usize;
+    for child in &tree.children {
+        visit(child, expanded, &mut count);
+        if count >= 400 {
+            break;
+        }
+    }
+    count.min(400)
 }

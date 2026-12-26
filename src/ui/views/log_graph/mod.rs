@@ -75,7 +75,7 @@ pub fn render_log_graph_perspective(
     let active_drag = app.active_col_resize.map(|d| d.target);
     let files_panel = details_files::render_commit_files_panel(
         snap.selected_hash.as_deref(),
-        &snap.commit_files,
+        snap.commit_files.clone(),
         snap.selected_file_idx,
         selected_file_actions,
         app.log_commit_files_scroll.clone(),
@@ -124,9 +124,11 @@ pub fn render_log_graph_perspective(
         cx,
     );
 
+    let commit_diff_scope =
+        snap.selected_hash.clone().map(DiffScope::Commit).unwrap_or(DiffScope::WorkingTreeVsHead);
     let commit_diff_view = render_diff_body(
         active_diff,
-        &DiffScope::WorkingTreeVsHead,
+        &commit_diff_scope,
         diff_mode,
         &empty_sel,
         &p,

@@ -6,12 +6,14 @@ impl PathFinderApp {
         self.open_menu = None;
         self.detail_windows.focus_special_view = true;
         self.modal_input_1.update(cx, |s, cx| s.set_value("", window, cx));
+        self.grep_scroll.set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
         if let Some(tab) = self.active_tab_mut() {
             tab.special_view = ActiveSpecialView::GrepSearch {
                 query: String::new(),
                 case_insensitive: true,
                 use_regex: false,
                 matches: Vec::new(),
+                selected_idx: None,
             };
         }
         cx.notify();
@@ -43,9 +45,11 @@ impl PathFinderApp {
             let _ = this.update(cx, |app, cx| {
                 app.end_job(cx);
                 if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == root)
-                    && let ActiveSpecialView::GrepSearch { matches, .. } = &mut tab.special_view
+                    && let ActiveSpecialView::GrepSearch { matches, selected_idx, .. } = &mut tab.special_view
                 {
+                    *selected_idx = (!found.is_empty()).then_some(0);
                     *matches = found;
+                    app.grep_scroll.set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
                 }
                 cx.notify();
             });

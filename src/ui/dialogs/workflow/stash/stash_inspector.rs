@@ -46,8 +46,7 @@ pub(super) fn render(
     let files_box = render_stash_files_list(
         &selector,
         &message,
-        &diffs,
-        show_paths,
+        diffs.clone(),
         active_idx,
         ci_focus == SplitFocusArea::List,
         app.commit_inspector_files_scroll.clone(),

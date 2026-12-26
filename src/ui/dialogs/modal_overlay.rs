@@ -176,11 +176,29 @@ pub(super) fn wrap_modal(
             )
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Middle, |_, _, cx| cx.stop_propagation())
-            .on_key_down(cx.listener(move |this, evt: &gpui_kit::KeyDownEvent, window, cx| {
-                if this.navigate_revisions(&evt.keystroke.key, cx) {
-                    cx.stop_propagation();
+            .capture_key_down(cx.listener(|this, evt: &gpui_kit::KeyDownEvent, window, cx| {
+                let m = evt.keystroke.modifiers;
+                if m.control || m.platform || m.alt || m.shift {
                     return;
                 }
+                let key = evt.keystroke.key.as_str();
+                if matches!(key, "home" | "end") {
+                    let filter_empty = match &this.modal {
+                        ActiveModal::Integration(_) => this.revision_filter.read(cx).value().is_empty(),
+                        ActiveModal::CommandPalette | ActiveModal::FindObject { .. } => {
+                            this.modal_input_1.read(cx).value().is_empty()
+                        }
+                        _ => false,
+                    };
+                    if !filter_empty {
+                        return;
+                    }
+                }
+                if this.navigate_revisions(key, cx) || this.navigate_quick_find(key, window, cx) {
+                    cx.stop_propagation();
+                }
+            }))
+            .on_key_down(cx.listener(move |this, evt: &gpui_kit::KeyDownEvent, window, cx| {
                 if matches!(this.modal, ActiveModal::CommitInspector { .. } | ActiveModal::StashInspector { .. })
                     && !this.is_modal_input_focused(window, cx)
                     && this.handle_commit_inspector_key(&evt.keystroke.key, cx)

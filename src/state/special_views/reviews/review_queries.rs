@@ -93,6 +93,11 @@ impl PathFinderApp {
             state.detail_tab = tab_kind;
             state.inline_draft = None;
         }
+        self.special_view_focus = if tab_kind == ReviewDetailTab::Files {
+            crate::state::SplitFocusArea::Code
+        } else {
+            crate::state::SplitFocusArea::List
+        };
         cx.notify();
     }
 
@@ -101,14 +106,14 @@ impl PathFinderApp {
         if creating {
             self.seed_create_pr_inputs(window, cx);
         }
-        let mut init_repos = None;
-        if let Some((src, dst)) = &defaults
+        let init_repos = if defaults.is_some()
             && let Some(tab) = self.active_tab()
             && let ActiveSpecialView::ReviewBoard(state) = &tab.special_view
         {
-            let _ = (src, dst);
-            init_repos = Some(self.default_create_pr_repos(&state.available_targets, state.target.as_ref()));
-        }
+            Some(self.default_create_pr_repos(&state.available_targets, state.target.as_ref()))
+        } else {
+            None
+        };
         if let Some(tab) = self.active_tab_mut()
             && let ActiveSpecialView::ReviewBoard(state) = &mut tab.special_view
         {
@@ -254,18 +259,13 @@ impl PathFinderApp {
                     if let Ok(brs) = src_client.list_repo_branches() {
                         branch_map.insert(src_target.project_path.clone(), brs);
                     }
-                    if !dst_target.project_path.eq_ignore_ascii_case(&src_target.project_path)
-                        && let Ok(dst_client) = ReviewClient::new(dst_target.clone(), token.clone())
-                        && let Ok(brs) = dst_client.list_repo_branches()
-                    {
-                        branch_map.insert(dst_target.project_path.clone(), brs);
-                    }
-                    if let Some(ref par) = parent
-                        && !branch_map.contains_key(&par.project_path)
-                        && let Ok(par_client) = ReviewClient::new(par.clone(), token)
-                        && let Ok(brs) = par_client.list_repo_branches()
-                    {
-                        branch_map.insert(par.project_path.clone(), brs);
+                    for extra in [Some(&dst_target), parent.as_ref()].into_iter().flatten() {
+                        if !branch_map.contains_key(&extra.project_path)
+                            && let Ok(client) = ReviewClient::new(extra.clone(), token.clone())
+                            && let Ok(brs) = client.list_repo_branches()
+                        {
+                            branch_map.insert(extra.project_path.clone(), brs);
+                        }
                     }
                     Some((parent, branch_map))
                 })

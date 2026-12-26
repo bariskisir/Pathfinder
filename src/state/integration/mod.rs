@@ -83,10 +83,18 @@ impl PathFinderApp {
 
     pub(crate) fn navigate_revisions(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
         let ActiveModal::Integration(picker) = &self.modal else { return false };
-        let current = picker.selection.unwrap_or(0);
+        let len = picker.visible.len();
+        if len == 0 {
+            return matches!(key, "up" | "down" | "pageup" | "pagedown" | "home" | "end");
+        }
+        let current = picker.selection.unwrap_or(0).min(len - 1);
         let next = match key {
             "up" => current.saturating_sub(1),
-            "down" => current + 1,
+            "down" => (current + 1).min(len - 1),
+            "pageup" => current.saturating_sub(15),
+            "pagedown" => (current + 15).min(len - 1),
+            "home" => 0,
+            "end" => len - 1,
             _ => return false,
         };
         self.select_revision(next, cx);

@@ -25,6 +25,7 @@ impl PathFinderApp {
     pub fn open_interactive_rebase(&mut self, base_ref: String, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.detail_windows.focus_special_view = true;
+        self.interactive_rebase_scroll.set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             return;
         };

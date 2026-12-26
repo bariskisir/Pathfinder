@@ -2,7 +2,7 @@ use crate::state::PathFinderApp;
 use crate::state::diff_cache::{CommitDiffKey, WorkingTreeDiffKey};
 use crate::state::repo_tab::{compute_file_diff, load_commit_detail};
 use crate::ui::views::overview_ruler::compute_diff_overview_ruler;
-use gpui_kit::{AsyncApp, Context, WeakEntity, point, px};
+use gpui_kit::{AsyncApp, Context, ScrollStrategy, WeakEntity, point, px};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -152,12 +152,12 @@ impl PathFinderApp {
             return;
         }
 
-        self.log_commit_files_scroll.scroll_to_item(0);
-        self.log_commit_files_scroll.set_offset(point(px(0.0), px(0.0)));
-        self.wf_commit_files_scroll.scroll_to_item(0);
-        self.wf_commit_files_scroll.set_offset(point(px(0.0), px(0.0)));
-        self.commit_inspector_files_scroll.scroll_to_item(0);
-        self.commit_inspector_files_scroll.set_offset(point(px(0.0), px(0.0)));
+        self.log_commit_files_scroll.scroll_to_item(0, ScrollStrategy::Top);
+        self.log_commit_files_scroll.base_handle().set_offset(point(px(0.0), px(0.0)));
+        self.wf_commit_files_scroll.scroll_to_item(0, ScrollStrategy::Top);
+        self.wf_commit_files_scroll.base_handle().set_offset(point(px(0.0), px(0.0)));
+        self.commit_inspector_files_scroll.scroll_to_item(0, ScrollStrategy::Top);
+        self.commit_inspector_files_scroll.base_handle().set_offset(point(px(0.0), px(0.0)));
         self.commit_gen = self.commit_gen.wrapping_add(1);
         self.commit_file_gen = self.commit_file_gen.wrapping_add(1);
         let my_gen = self.commit_gen;

@@ -35,6 +35,7 @@ pub(super) fn render_center_top(
         .id("wf-graph-container")
         .relative()
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_hidden()
         .bg(bg)

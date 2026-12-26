@@ -58,9 +58,8 @@ pub(super) fn render(
     let show_paths = app.ci_show_file_paths;
     let flist = render_files_list(
         &hash,
-        &files,
+        files.clone(),
         is_loading,
-        show_paths,
         selected_file_idx,
         ci_focus == SplitFocusArea::List,
         app.commit_inspector_files_scroll.clone(),

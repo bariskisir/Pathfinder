@@ -40,7 +40,7 @@ fn step_keys(
 
 #[gpui_kit::test]
 fn test_keyboard_file_navigation_scrolls_selection_into_view(cx: &mut TestAppContext) {
-    let names: Vec<String> = (0..45).map(|i| format!("src/file_{i:02}.rs")).collect();
+    let names: Vec<String> = (0..60).map(|i| format!("src/file_{i:02}.rs")).collect();
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
     let (repo_dir, repo) = create_repo_with_files(&refs);
     for u in 0..6usize {
@@ -87,7 +87,7 @@ fn test_keyboard_file_navigation_scrolls_selection_into_view(cx: &mut TestAppCon
     vcx.simulate_keystrokes("end");
     vcx.run_until_parked();
     draw(&mut vcx);
-    assert_row_visible(&mut vcx, "file-row", 44, wt_box, "wt end");
+    assert_row_visible(&mut vcx, "file-row", 59, wt_box, "wt end");
     let wt_bot_gen = app.update(&mut vcx, |a, _| {
         a.active_tab_mut().unwrap().diff_cache.clear_all();
         a.diff_gen
@@ -118,7 +118,7 @@ fn test_keyboard_file_navigation_scrolls_selection_into_view(cx: &mut TestAppCon
     assert_row_visible(&mut vcx, "lg-cf", 30, lg_box, "lg pagedown");
     step_keys(&mut vcx, "down", "lg-cf", 31..=36, lg_box);
     app.read_with(&vcx, |a, _| {
-        assert!(a.log_commit_files_scroll.offset().y < px(0.0));
+        assert!(a.log_commit_files_scroll.base_handle().offset().y < px(0.0));
     });
     vcx.simulate_keystrokes("pageup");
     vcx.simulate_keystrokes("pageup");
@@ -156,15 +156,17 @@ fn test_keyboard_file_navigation_scrolls_selection_into_view(cx: &mut TestAppCon
     let ci_box = bounds_of(&mut vcx, "ci-files");
     vcx.simulate_keystrokes("pagedown");
     vcx.simulate_keystrokes("pagedown");
+    vcx.simulate_keystrokes("pagedown");
     draw(&mut vcx);
-    assert_row_visible(&mut vcx, "ci-f", 30, ci_box, "ci pagedown");
-    step_keys(&mut vcx, "down", "ci-f", 31..=36, ci_box);
+    assert_row_visible(&mut vcx, "ci-f", 45, ci_box, "ci pagedown");
+    step_keys(&mut vcx, "down", "ci-f", 46..=51, ci_box);
     app.read_with(&vcx, |a, _| {
         assert!(
-            a.commit_inspector_files_scroll.offset().y < px(0.0),
+            a.commit_inspector_files_scroll.base_handle().offset().y < px(0.0),
             "CommitInspector file list must scroll when keyboard selection moves past bottom"
         );
     });
+    vcx.simulate_keystrokes("pageup");
     vcx.simulate_keystrokes("pageup");
     vcx.simulate_keystrokes("pageup");
     draw(&mut vcx);
@@ -208,15 +210,60 @@ fn test_keyboard_file_navigation_scrolls_selection_into_view(cx: &mut TestAppCon
     let wf_box = bounds_of(&mut vcx, "wf-cfiles-scroll");
     vcx.simulate_keystrokes("pagedown");
     vcx.simulate_keystrokes("pagedown");
+    vcx.simulate_keystrokes("pagedown");
     draw(&mut vcx);
-    assert_row_visible(&mut vcx, "wf-cf", 30, wf_box, "wf pagedown");
-    step_keys(&mut vcx, "down", "wf-cf", 31..=36, wf_box);
+    assert_row_visible(&mut vcx, "wf-cf", 45, wf_box, "wf pagedown");
+    step_keys(&mut vcx, "down", "wf-cf", 46..=51, wf_box);
     app.read_with(&vcx, |a, _| {
-        assert!(a.wf_commit_files_scroll.offset().y < px(0.0));
+        assert!(a.wf_commit_files_scroll.base_handle().offset().y < px(0.0));
     });
+    vcx.simulate_keystrokes("pageup");
     vcx.simulate_keystrokes("pageup");
     vcx.simulate_keystrokes("pageup");
     draw(&mut vcx);
     assert_row_visible(&mut vcx, "wf-cf", 6, wf_box, "wf pageup");
     step_keys(&mut vcx, "up", "wf-cf", (0..6).rev(), wf_box);
+}
+
+#[gpui_kit::test]
+fn test_detached_commit_inspector_keyboard_scroll(cx: &mut TestAppContext) {
+    let names: Vec<String> =
+        (0..45).map(|i| format!("src/nested/module_{i:02}/file_long_name_{i:02}.rs")).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (repo_dir, _repo) = create_repo_with_files(&refs);
+    let (_cfg, app, mut vcx) = init_app(cx, Some(repo_dir.path().to_path_buf()));
+
+    app.update(&mut vcx, |a, cx| {
+        a.set_detached_detail_windows(true);
+        a.ci_show_file_paths = true;
+        let h = a.active_tab().unwrap().journal.last().unwrap().commit.hash.clone();
+        a.inspect_commit_popup(h, cx);
+    });
+    vcx.run_until_parked();
+    draw(&mut vcx);
+    vcx.run_until_parked();
+    draw(&mut vcx);
+
+    let inspector_win = vcx.update(|_, cx| cx.windows().into_iter().nth(1).expect("detached inspector window"));
+    let mut ivcx = VisualTestContext::from_window(inspector_win, cx);
+    draw(&mut ivcx);
+    ivcx.run_until_parked();
+    draw(&mut ivcx);
+
+    let ci_box = bounds_of(&mut ivcx, "ci-files");
+    step_keys(&mut ivcx, "down", "ci-f", 1..=35, ci_box);
+    app.read_with(&ivcx, |a, _| {
+        assert!(
+            a.commit_inspector_files_scroll.base_handle().offset().y < px(0.0),
+            "detached CommitInspector file list must scroll down row-by-row"
+        );
+    });
+    step_keys(&mut ivcx, "up", "ci-f", (0..35).rev(), ci_box);
+    app.read_with(&ivcx, |a, _| {
+        assert_eq!(
+            a.commit_inspector_files_scroll.base_handle().offset().y,
+            px(0.0),
+            "detached CommitInspector file list must return to y=0 at row 0"
+        );
+    });
 }

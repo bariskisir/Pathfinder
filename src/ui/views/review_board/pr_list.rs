@@ -1,14 +1,14 @@
 use super::pr_list_nav::{hex_color_tint, render_pagination_bar, render_search_bar};
 use crate::assets::PathfinderIcon;
 use crate::review::{PullRequestState, pr_local_branch_name};
-use crate::state::{PathFinderApp, ReviewBoardState};
+use crate::state::{PathFinderApp, ReviewBoardState, SplitFocusArea};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::render_loading_panel;
 use crate::ui::widgets::pf_icon;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder as _, px,
+    Context, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
 
 pub(super) fn render_pr_list(
@@ -78,7 +78,14 @@ pub(super) fn render_pr_list(
             .pr(px(12.0))
             .flex()
             .flex_col()
-            .gap(px(4.0));
+            .gap(px(4.0))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, w, cx| {
+                    this.special_view_focus = SplitFocusArea::List;
+                    this.focus_special_view_root(w, cx);
+                }),
+            );
 
         for pr in filtered {
             let num = pr.number;
@@ -110,6 +117,7 @@ pub(super) fn render_pr_list(
             let mut item_col = div()
                 .id(SharedString::from(format!("rb-pr-{num}")))
                 .debug_selector(move || format!("rb-pr-{num}"))
+                .flex_shrink_0()
                 .w_full()
                 .px(px(8.0))
                 .py(px(7.0))
@@ -117,7 +125,11 @@ pub(super) fn render_pr_list(
                 .cursor_pointer()
                 .bg(if active { sel_bg } else { gpui_kit::transparent_black() })
                 .hover(move |s| if active { s.bg(sel_bg) } else { s.bg(hover) })
-                .on_click(cx.listener(move |this, _, _, cx| this.select_review_pull_request(num, cx)))
+                .on_click(cx.listener(move |this, _, w, cx| {
+                    this.special_view_focus = SplitFocusArea::List;
+                    this.focus_special_view_root(w, cx);
+                    this.select_review_pull_request(num, cx);
+                }))
                 .flex()
                 .flex_col()
                 .gap(px(3.0))

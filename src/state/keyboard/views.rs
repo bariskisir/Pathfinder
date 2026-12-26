@@ -1,6 +1,13 @@
 use super::resolve_next_index;
 use crate::state::{ActiveModal, DIFF_LINE_HEIGHT, PathFinderApp, SplitFocusArea};
-use gpui_kit::{Context, ScrollHandle, point, px};
+use gpui_kit::{Context, ScrollHandle, ScrollStrategy, point, px};
+
+pub(crate) fn scroll_list_handle_to_item(handle: &ScrollHandle, index: usize) {
+    if index == 0 {
+        handle.set_offset(point(handle.offset().x, px(0.0)));
+    }
+    handle.scroll_to_item(index);
+}
 
 pub(crate) fn scroll_handle_by_delta(handle: &ScrollHandle, delta: isize, line_step: f32) {
     let cur = handle.offset();
@@ -70,7 +77,7 @@ impl PathFinderApp {
                     return true;
                 }
                 let next_idx = resolve_next_index(Some(selected_file_idx.min(len - 1)), len, delta);
-                self.commit_inspector_files_scroll.scroll_to_item(next_idx);
+                self.commit_inspector_files_scroll.scroll_to_item(next_idx, ScrollStrategy::Nearest);
                 if next_idx == selected_file_idx {
                     cx.notify();
                     return true;
@@ -88,7 +95,7 @@ impl PathFinderApp {
                     return true;
                 }
                 let next_idx = resolve_next_index(Some(selected_file_idx.min(len - 1)), len, delta);
-                self.commit_inspector_files_scroll.scroll_to_item(next_idx);
+                self.commit_inspector_files_scroll.scroll_to_item(next_idx, ScrollStrategy::Nearest);
                 if next_idx == selected_file_idx {
                     cx.notify();
                     return true;
@@ -115,8 +122,10 @@ impl PathFinderApp {
         }
         let next_idx = resolve_next_index(Some(cur.min(len - 1)), len, delta);
         match self.perspective {
-            crate::foundation::Perspective::Workflow => self.wf_commit_files_scroll.scroll_to_item(next_idx),
-            _ => self.log_commit_files_scroll.scroll_to_item(next_idx),
+            crate::foundation::Perspective::Workflow => {
+                self.wf_commit_files_scroll.scroll_to_item(next_idx, ScrollStrategy::Nearest)
+            }
+            _ => self.log_commit_files_scroll.scroll_to_item(next_idx, ScrollStrategy::Nearest),
         }
         if next_idx == cur {
             cx.notify();
