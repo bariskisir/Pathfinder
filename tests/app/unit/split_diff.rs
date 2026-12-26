@@ -4,7 +4,6 @@ use crate::git::parse_unified_diff;
 use crate::state::DIFF_LINE_HEIGHT;
 use crate::ui::views::diff_gutter::SplitBlockKind;
 use crate::ui::views::wrap::{count_wrapped_lines, estimate_split_cols, wrapped_text_height};
-use std::collections::HashSet;
 
 #[test]
 fn zero_gap_split_doc_omits_blank_rows_and_emits_bezier_blocks() {
@@ -31,9 +30,11 @@ index 1111111..2222222 100644
     let fd = &diffs[0];
     assert_eq!(count_split_blocks(fd), 3);
 
-    let doc = build_split_diff_doc(fd, 84, true, true, &HashSet::new(), None);
+    let doc = build_split_diff_doc(fd, 84, true, true, false, None);
     assert_eq!(doc.hunks.len(), 1);
     let hunk = &doc.hunks[0];
+    assert_eq!(hunk.hidden_before, 31);
+    assert_eq!(hunk.header_h, DIFF_LINE_HEIGHT);
 
     assert_eq!(hunk.left_lines.len(), 8);
 
@@ -81,8 +82,10 @@ fn piecewise_scroll_sync_aligns_top_middle_and_bottom() {
         raw.push_str(&format!(" let a{i} = {i};\n"));
     }
     let diffs = parse_unified_diff(&raw, false);
-    let doc = build_split_diff_doc(&diffs[0], 80, false, false, &HashSet::new(), None);
+    let doc = build_split_diff_doc(&diffs[0], 80, false, false, false, None);
     let hunk = &doc.hunks[0];
+    assert_eq!(hunk.hidden_before, 0);
+    assert_eq!(hunk.header_h, 0.0);
     let vh = 300.0;
     assert_eq!(interp_hunk_scroll(hunk, 0.0, vh), (0.0, 0.0));
     let max_s = (hunk.body_height - vh).max(0.0);
@@ -94,20 +97,14 @@ fn piecewise_scroll_sync_aligns_top_middle_and_bottom() {
 #[test]
 fn connector_x_stops_stay_flat_behind_gutter_buttons_before_curving() {
     use super::bezier::compute_connector_x_stops;
-    use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
+    use crate::ui::views::diff_gutter::{DIFF_GUTTER_BTN_COL_W, DIFF_GUTTER_CURVE_INSET, DIFF_GUTTER_WIDTH};
 
-    let (xl, xr) = compute_connector_x_stops(100.0, DIFF_GUTTER_WIDTH, 5.0, 32.0);
-    assert!((xl - 105.0).abs() < 0.01);
-    assert!((xr - (100.0 + DIFF_GUTTER_WIDTH - 32.0)).abs() < 0.01);
-    assert!(xr - xl >= 8.0);
-
-    let (xl2, xr2) = compute_connector_x_stops(100.0, DIFF_GUTTER_WIDTH, 32.0, 5.0);
-    assert!((xl2 - 132.0).abs() < 0.01);
-    assert!((xr2 - (100.0 + DIFF_GUTTER_WIDTH - 5.0)).abs() < 0.01);
-
-    let (xl3, xr3) = compute_connector_x_stops(100.0, DIFF_GUTTER_WIDTH, 18.0, 18.0);
-    assert!((xl3 - 118.0).abs() < 0.01);
-    assert!((xr3 - (100.0 + DIFF_GUTTER_WIDTH - 18.0)).abs() < 0.01);
+    let (xl, xr) =
+        compute_connector_x_stops(100.0, DIFF_GUTTER_WIDTH, DIFF_GUTTER_CURVE_INSET, DIFF_GUTTER_CURVE_INSET);
+    assert!((xl - (100.0 + DIFF_GUTTER_CURVE_INSET)).abs() < 0.01);
+    assert!((xr - (100.0 + DIFF_GUTTER_WIDTH - DIFF_GUTTER_CURVE_INSET)).abs() < 0.01);
+    assert!(xr - xl >= 28.0);
+    const { assert!(DIFF_GUTTER_CURVE_INSET >= 2.0 * DIFF_GUTTER_BTN_COL_W + 2.0) };
 
     let (xl4, xr4) = compute_connector_x_stops(10.0, 20.0, 32.0, 32.0);
     assert!(xr4 - xl4 >= 7.99);

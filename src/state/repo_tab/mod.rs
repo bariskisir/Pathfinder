@@ -2,6 +2,7 @@ pub(crate) mod agents;
 pub(crate) mod agents_tree;
 mod branch_tree;
 mod cache;
+pub(crate) mod diff_cache;
 mod lifecycle;
 mod load;
 mod refresh;
@@ -108,6 +109,7 @@ pub struct RepoTabState {
     pub diff_loading: bool,
     pub current_diffs: Rc<Vec<FileDiff>>,
     pub current_file_eol: Option<&'static str>,
+    pub(crate) diff_cache: diff_cache::DiffPrefetchCache,
     pub diff_scroll_handle: VirtualListScrollHandle,
     pub pending_diff_scroll:
         std::rc::Rc<std::cell::Cell<Option<crate::ui::views::split_diff::PendingSplitScroll>>>,

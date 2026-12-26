@@ -1,7 +1,7 @@
 use super::block_push::HunkBuilder;
 use super::model::{ScrollAnchor, SplitHunkLayout};
 use crate::git::{DiffHunk, DiffLineKind};
-use crate::state::{DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT};
+use crate::state::DIFF_LINE_HEIGHT;
 use crate::ui::views::diff_gutter::SplitBlockKind;
 
 #[allow(clippy::too_many_arguments)]
@@ -9,12 +9,12 @@ pub(super) fn build_hunk_layout(
     hunk: &DiffHunk,
     h_idx: usize,
     y_top: f32,
+    header_h: f32,
+    hidden_before: u32,
     cols: usize,
     word_wrap: bool,
     is_untracked: bool,
-    untracked_path: &str,
     disp_path: &str,
-    sel_count: usize,
     next_block_id: &mut usize,
     block_lookup: &mut Vec<(usize, usize)>,
 ) -> (SplitHunkLayout, f32) {
@@ -90,12 +90,11 @@ pub(super) fn build_hunk_layout(
         SplitHunkLayout {
             h_idx,
             header: hunk.header.clone(),
+            hidden_before,
             is_untracked_file: is_untracked,
-            untracked_path: untracked_path.to_string(),
-            sel_count,
             y_top,
-            header_h: DIFF_HUNK_HEIGHT,
-            body_y_top: y_top + DIFF_HUNK_HEIGHT,
+            header_h,
+            body_y_top: y_top + header_h,
             body_height,
             left_total_h: b.ly,
             right_total_h: b.ry,

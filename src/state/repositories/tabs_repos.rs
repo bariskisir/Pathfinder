@@ -192,7 +192,28 @@ impl PathFinderApp {
         }));
     }
 
+    pub fn start_diff_cache_cleanup_loop(&mut self, cx: &mut Context<Self>) {
+        self.diff_cache_cleanup_task =
+            Some(cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+                loop {
+                    cx.background_executor().timer(Duration::from_secs(15)).await;
+                    let alive = this.update(cx, |app, _| app.prune_expired_diff_caches()).is_ok();
+                    if !alive {
+                        break;
+                    }
+                }
+            }));
+    }
+
+    pub fn prune_expired_diff_caches(&mut self) {
+        let now = Instant::now();
+        for tab in &mut self.tabs {
+            tab.diff_cache.prune_expired(now);
+        }
+    }
+
     pub fn poll_watchers(&mut self, cx: &mut Context<Self>) {
+        self.prune_expired_diff_caches();
         if !self.settings.auto_refresh_enabled || self.refresh_in_flight || self.active_jobs > 0 {
             return;
         }

@@ -78,6 +78,7 @@ impl Element for SplitDiffViewport {
             gid,
             &self.file_diff,
             self.cfg.is_wt,
+            self.cfg.is_file_compare,
             &self.selected_lines,
             &self.truncated_notice,
             cols,

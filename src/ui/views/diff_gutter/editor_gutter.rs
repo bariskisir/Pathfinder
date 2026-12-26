@@ -1,4 +1,4 @@
-use super::DIFF_GUTTER_WIDTH;
+use super::CONFLICT_GUTTER_WIDTH;
 use crate::foundation::PathFinderPalette;
 use crate::state::{GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
@@ -30,7 +30,7 @@ pub(crate) fn render_editor_transfer_gutter(
     idle_ink.a = 0.84;
 
     let mut col = div()
-        .w(px(DIFF_GUTTER_WIDTH))
+        .w(px(CONFLICT_GUTTER_WIDTH))
         .h_full()
         .flex_shrink_0()
         .bg(bg)

@@ -111,6 +111,7 @@ impl RepoTabState {
             diff_loading: false,
             current_diffs: Rc::new(Vec::new()),
             current_file_eol: None,
+            diff_cache: super::diff_cache::DiffPrefetchCache::new(),
             diff_scroll_handle: VirtualListScrollHandle::new(),
             pending_diff_scroll: std::rc::Rc::new(std::cell::Cell::new(None)),
             previewing_stash: None,

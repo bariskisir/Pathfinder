@@ -41,6 +41,10 @@ impl PathFinderApp {
                     }
                     let next = resolve_next_index(selected_idx, commits.len(), delta);
                     self.fh_list_scroll.scroll_to_item(next);
+                    if selected_idx == Some(next) {
+                        cx.notify();
+                        return;
+                    }
                     if let Some(tab) = self.active_tab() {
                         tab.commit_diff_scroll_handle.base_handle().set_offset(point(px(0.0), px(0.0)));
                     }
@@ -55,6 +59,11 @@ impl PathFinderApp {
                     }
                     let next =
                         resolve_next_index(Some(selected_file_idx.min(diffs.len() - 1)), diffs.len(), delta);
+                    self.cmp_files_scroll.scroll_to_item(next);
+                    if next == selected_file_idx {
+                        cx.notify();
+                        return;
+                    }
                     if let Some(tab) = self.active_tab_mut() {
                         if let ActiveSpecialView::CompareDiff { selected_file_idx: cur, .. } =
                             &mut tab.special_view
@@ -63,7 +72,6 @@ impl PathFinderApp {
                         }
                         tab.commit_diff_scroll_handle.base_handle().set_offset(point(px(0.0), px(0.0)));
                     }
-                    self.cmp_files_scroll.scroll_to_item(next);
                     cx.notify();
                 }
                 SplitFocusArea::Code => self.scroll_commit_diff(delta, cx),
@@ -100,6 +108,10 @@ impl PathFinderApp {
                 }
                 let next = resolve_next_index(selected_idx, entries.len(), delta);
                 self.fh_list_scroll.scroll_to_item(next);
+                if selected_idx == Some(next) {
+                    cx.notify();
+                    return;
+                }
                 self.select_investigate_entry(next, cx);
             }
             ActiveSpecialView::ReviewBoard(state) => {
@@ -121,8 +133,12 @@ impl PathFinderApp {
                 }
                 let cur = state.selected_number.and_then(|n| visible.iter().position(|p| *p == n));
                 let next = resolve_next_index(cur, visible.len(), delta);
-                let num = visible[next];
                 self.review_ui.list_scroll.scroll_to_item(next);
+                if cur == Some(next) {
+                    cx.notify();
+                    return;
+                }
+                let num = visible[next];
                 self.select_review_pull_request(num, cx);
             }
         }
@@ -150,6 +166,10 @@ impl PathFinderApp {
                 let cur = files.iter().position(|f| f.as_str() == current_path);
                 let next = resolve_next_index(cur, files.len(), delta);
                 self.blame_files_scroll_handle.scroll_to_item(next, ScrollStrategy::Nearest);
+                if cur == Some(next) {
+                    cx.notify();
+                    return;
+                }
                 let target = files[next].clone();
                 self.open_blame(Some(target), None, cx);
             }

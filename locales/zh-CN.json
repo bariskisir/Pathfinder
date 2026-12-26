@@ -183,7 +183,6 @@
   "busy.writing_index": "正在写入暂存索引内容...",
   "changes.binary": "二进制文件存在差异。",
   "changes.compact": "紧凑",
-  "changes.discard_hunk": "放弃块",
   "changes.discard_lines": "放弃选中行",
   "changes.find_no_matches": "无匹配项",
   "changes.find_placeholder": "在差异中查找...",

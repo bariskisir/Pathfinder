@@ -183,7 +183,6 @@
   "busy.writing_index": "Writing staged index content...",
   "changes.binary": "Binary file differs.",
   "changes.compact": "Compact",
-  "changes.discard_hunk": "Discard Hunk",
   "changes.discard_lines": "Discard Lines",
   "changes.find_no_matches": "No matches",
   "changes.find_placeholder": "Find in diff...",

@@ -262,8 +262,10 @@ pub(super) fn render_files_body(
 
     div()
         .id("files-scroll-container")
+        .debug_selector(|| "files-scroll-container".to_string())
         .relative()
         .flex_1()
+        .min_h(px(0.0))
         .w_full()
         .overflow_hidden()
         .bg(bg)

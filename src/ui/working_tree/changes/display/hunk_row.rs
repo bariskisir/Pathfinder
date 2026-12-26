@@ -1,192 +1,209 @@
 use crate::foundation::{Catalog, PathFinderPalette};
-use crate::state::{DIFF_HUNK_HEIGHT, PathFinderApp};
-use crate::theme_bridge::color_to_hsla;
+use crate::state::{DIFF_CODE_LINE_HEIGHT, DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT, DiffExpandTarget, PathFinderApp};
+use crate::theme_bridge::{CODE_FONT_SIZE_REMS, active_mono_font_family, color_to_hsla};
+use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
-    div, px,
+    Context, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
+    Styled, div, prelude::FluentBuilder as _, px, rems,
 };
 
+fn hidden_band_colors(p: &PathFinderPalette) -> (Hsla, Hsla, Hsla, Hsla) {
+    let editor_bg = color_to_hsla(p.editor_bg);
+    let band_bg = color_to_hsla(if p.mode.is_dark() { p.diff_hunk_bg } else { p.panel_bg });
+    let hover_bg = color_to_hsla(p.list_hover_bg);
+    let mut gutter_border = color_to_hsla(p.border);
+    gutter_border.a = if p.mode.is_dark() { 0.75 } else { 0.65 };
+    (editor_bg, band_bg, hover_bg, gutter_border)
+}
+
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn render_hunk_header_row(
-    idx: usize,
-    h_idx: usize,
-    header: &str,
-    sel_count: usize,
-    is_untracked_file: bool,
-    untracked_path: &str,
-    interactive_hunks: bool,
-    is_wt: bool,
-    is_staged: bool,
-    p: &PathFinderPalette,
-    cat_v: &Catalog,
+fn render_hidden_band(
+    band_id: String,
+    show_id: String,
+    hidden_count: u32,
+    expand_target: Option<DiffExpandTarget>,
+    gap_idx: usize,
+    band_bg: Hsla,
+    hover_bg: Hsla,
+    muted: Hsla,
+    fg: Hsla,
+    cat: &Catalog,
     cx: &mut Context<PathFinderApp>,
 ) -> gpui_kit::AnyElement {
-    let fg = color_to_hsla(p.editor_fg);
-    let border = color_to_hsla(p.border);
-    let accent = color_to_hsla(p.accent_blue);
-    let accent_fg = color_to_hsla(p.accent_blue_fg);
-    let hunk_bg = color_to_hsla(p.diff_hunk_bg);
-    let hunk_fg = color_to_hsla(p.diff_hunk_fg);
-    let widget_bg = color_to_hsla(p.widget_bg);
-    let err_fg = color_to_hsla(p.error_fg);
+    let count_s = hidden_count.to_string();
+    let hidden_lbl = format!("▲ {}", cat.tf("changes.lines_hidden", &[("count", &count_s)]));
+    let show_lbl = format!("▲ {}", cat.t("changes.show_context"));
+    let dbg_band = band_id.clone();
+    let dbg_show = show_id.clone();
 
-    let muted = color_to_hsla(p.muted_fg);
-    let hover = color_to_hsla(p.list_hover_bg);
-    let (hidden_label, fn_ctx) = format_compact_hunk_label(h_idx, header, cat_v);
-
-    let mut left_info = div()
+    let mut band = div()
+        .id(SharedString::from(band_id))
+        .debug_selector(move || dbg_band)
         .flex_1()
         .min_w(px(0.0))
+        .h_full()
+        .px(px(4.0))
+        .bg(band_bg)
         .overflow_hidden()
         .whitespace_nowrap()
         .flex()
         .items_center()
-        .gap(px(8.0))
-        .child(div().text_color(muted).child(hidden_label));
-    if interactive_hunks && !is_untracked_file {
-        left_info = left_info.child(
-            div()
-                .id(SharedString::from(format!("diff-hk-expand-{idx}")))
-                .px(px(5.0))
-                .py(px(1.0))
-                .rounded(px(3.0))
-                .cursor_pointer()
-                .text_color(hunk_fg)
-                .hover(move |s| s.bg(hover))
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_diff_compact(cx)))
-                .child(format!("▾ {}", cat_v.t("changes.show_context"))),
-        );
-    }
-    if let Some(ctx) = fn_ctx {
-        left_info = left_info.child(div().overflow_hidden().whitespace_nowrap().text_color(hunk_fg).child(ctx));
+        .gap(px(10.0))
+        .font_family(active_mono_font_family())
+        .text_size(rems(CODE_FONT_SIZE_REMS))
+        .line_height(px(DIFF_CODE_LINE_HEIGHT))
+        .text_color(muted)
+        .child(hidden_lbl);
+
+    if let Some(target) = expand_target {
+        band = band
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover_bg).text_color(fg))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.expand_diff_hidden_gap(target, gap_idx, cx);
+            }))
+            .child(
+                div()
+                    .id(SharedString::from(show_id))
+                    .debug_selector(move || dbg_show)
+                    .px(px(3.0))
+                    .rounded(px(2.0))
+                    .child(show_lbl),
+            );
     }
 
-    let mut hunk_bar = div()
-        .id(SharedString::from(format!("diff-hk-{idx}")))
-        .h(px(DIFF_HUNK_HEIGHT))
+    band.into_any_element()
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_split_hidden_gap_row(
+    prefix: &'static str,
+    gap_idx: usize,
+    hidden_count: u32,
+    show_line_numbers: bool,
+    line_no_w: f32,
+    expand_target: Option<DiffExpandTarget>,
+    p: &PathFinderPalette,
+    cat: &Catalog,
+    cx: &mut Context<PathFinderApp>,
+) -> gpui_kit::AnyElement {
+    let (editor_bg, band_bg, hover_bg, gutter_border) = hidden_band_colors(p);
+    let muted = color_to_hsla(p.muted_fg);
+    let fg = color_to_hsla(p.editor_fg);
+
+    let left_band = render_hidden_band(
+        format!("{prefix}-gap-left-{gap_idx}"),
+        format!("{prefix}-gap-show-{gap_idx}"),
+        hidden_count,
+        expand_target,
+        gap_idx,
+        band_bg,
+        hover_bg,
+        muted,
+        fg,
+        cat,
+        cx,
+    );
+    let right_band = render_hidden_band(
+        format!("{prefix}-gap-right-{gap_idx}"),
+        format!("{prefix}-gap-show-r-{gap_idx}"),
+        hidden_count,
+        expand_target,
+        gap_idx,
+        band_bg,
+        hover_bg,
+        muted,
+        fg,
+        cat,
+        cx,
+    );
+
+    let side_pane = |band: gpui_kit::AnyElement| {
+        div()
+            .flex_1()
+            .min_w(px(0.0))
+            .h_full()
+            .overflow_hidden()
+            .flex()
+            .items_center()
+            .bg(editor_bg)
+            .child(div().w(px(2.0)).h_full().flex_shrink_0())
+            .when(show_line_numbers, |el| el.child(div().w(px(line_no_w)).h_full().flex_shrink_0()))
+            .when(!show_line_numbers, |el| el.child(div().w(px(6.0)).h_full().flex_shrink_0()))
+            .child(band)
+    };
+
+    let row_dbg = format!("{prefix}-gap-row-{gap_idx}");
+    let center_dbg = format!("{prefix}-gap-center-{gap_idx}");
+    let center_gutter = div()
+        .id(SharedString::from(center_dbg.clone()))
+        .debug_selector(move || center_dbg)
+        .w(px(DIFF_GUTTER_WIDTH))
+        .h_full()
+        .flex_shrink_0()
+        .bg(editor_bg)
+        .border_l_1()
+        .border_r_1()
+        .border_color(gutter_border);
+
+    div()
+        .id(SharedString::from(row_dbg.clone()))
+        .debug_selector(move || row_dbg)
         .w_full()
-        .pl(px(8.0))
-        .pr(px(14.0))
-        .bg(hunk_bg)
-        .border_y_1()
-        .border_color(border)
-        .text_xs()
+        .h(px(DIFF_LINE_HEIGHT))
+        .overflow_hidden()
+        .flex()
+        .items_stretch()
+        .child(side_pane(left_band))
+        .child(center_gutter)
+        .child(side_pane(right_band))
+        .into_any_element()
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_unified_hidden_gap_row(
+    gap_idx: usize,
+    hidden_count: u32,
+    show_line_numbers: bool,
+    expand_target: Option<DiffExpandTarget>,
+    p: &PathFinderPalette,
+    cat: &Catalog,
+    cx: &mut Context<PathFinderApp>,
+) -> gpui_kit::AnyElement {
+    let (editor_bg, band_bg, hover_bg, _) = hidden_band_colors(p);
+    let muted = color_to_hsla(p.muted_fg);
+    let fg = color_to_hsla(p.editor_fg);
+
+    let band = render_hidden_band(
+        format!("uni-gap-band-{gap_idx}"),
+        format!("uni-gap-show-{gap_idx}"),
+        hidden_count,
+        expand_target,
+        gap_idx,
+        band_bg,
+        hover_bg,
+        muted,
+        fg,
+        cat,
+        cx,
+    );
+
+    let row_dbg = format!("uni-gap-row-{gap_idx}");
+    div()
+        .id(SharedString::from(row_dbg.clone()))
+        .debug_selector(move || row_dbg)
+        .h(px(DIFF_LINE_HEIGHT))
+        .w_full()
+        .pr(px(12.0))
+        .bg(editor_bg)
+        .overflow_hidden()
         .flex()
         .items_center()
-        .justify_between()
-        .child(left_info);
-
-    if interactive_hunks && (is_wt || is_staged) {
-        let mut h_acts = div().flex().items_center().gap(px(5.0)).flex_shrink_0();
-        if is_untracked_file {
-            let up = untracked_path.to_string();
-            h_acts = h_acts.child(
-                div()
-                    .id(SharedString::from(format!("stage-new-file-{h_idx}")))
-                    .px(px(8.0))
-                    .py(px(2.0))
-                    .rounded(px(3.0))
-                    .bg(accent)
-                    .text_color(accent_fg)
-                    .cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.stage_single_file(up.clone(), cx);
-                    }))
-                    .child(cat_v.t("changes.stage_file").to_string()),
-            );
-        } else if is_wt {
-            if sel_count > 0 {
-                let stage_lines_txt = format!("{} ({sel_count})", cat_v.t("changes.stage_lines"));
-                h_acts = h_acts
-                    .child(
-                        div()
-                            .id(SharedString::from(format!("stage-lines-{h_idx}")))
-                            .px(px(6.0))
-                            .py(px(1.0))
-                            .rounded(px(3.0))
-                            .bg(accent)
-                            .text_color(accent_fg)
-                            .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.stage_selected_lines(h_idx, cx);
-                            }))
-                            .child(stage_lines_txt),
-                    )
-                    .child(
-                        div()
-                            .id(SharedString::from(format!("disc-lines-{h_idx}")))
-                            .px(px(6.0))
-                            .py(px(1.0))
-                            .rounded(px(3.0))
-                            .bg(widget_bg)
-                            .text_color(err_fg)
-                            .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.discard_selected_lines(h_idx, cx);
-                            }))
-                            .child(cat_v.t("changes.discard_lines").to_string()),
-                    );
-            }
-            h_acts = h_acts
-                .child(
-                    div()
-                        .id(SharedString::from(format!("stage-hunk-{h_idx}")))
-                        .px(px(6.0))
-                        .py(px(1.0))
-                        .rounded(px(3.0))
-                        .bg(accent)
-                        .text_color(accent_fg)
-                        .cursor_pointer()
-                        .on_click(cx.listener(move |this, _, _, cx| this.stage_hunk(h_idx, cx)))
-                        .child(cat_v.t("changes.stage_hunk").to_string()),
-                )
-                .child(
-                    div()
-                        .id(SharedString::from(format!("disc-hunk-{h_idx}")))
-                        .px(px(6.0))
-                        .py(px(1.0))
-                        .rounded(px(3.0))
-                        .bg(widget_bg)
-                        .text_color(err_fg)
-                        .cursor_pointer()
-                        .on_click(cx.listener(move |this, _, _, cx| this.discard_hunk(h_idx, cx)))
-                        .child(cat_v.t("changes.discard_hunk").to_string()),
-                );
-        } else if is_staged {
-            if sel_count > 0 {
-                let unstage_lines_txt = format!("{} ({sel_count})", cat_v.t("changes.unstage_lines"));
-                h_acts = h_acts.child(
-                    div()
-                        .id(SharedString::from(format!("unstage-lines-{h_idx}")))
-                        .px(px(6.0))
-                        .py(px(1.0))
-                        .rounded(px(3.0))
-                        .bg(accent)
-                        .text_color(accent_fg)
-                        .cursor_pointer()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.unstage_selected_lines(h_idx, cx);
-                        }))
-                        .child(unstage_lines_txt),
-                );
-            }
-            h_acts = h_acts.child(
-                div()
-                    .id(SharedString::from(format!("unstage-hunk-{h_idx}")))
-                    .px(px(6.0))
-                    .py(px(1.0))
-                    .rounded(px(3.0))
-                    .bg(widget_bg)
-                    .text_color(fg)
-                    .cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| this.unstage_hunk(h_idx, cx)))
-                    .child(cat_v.t("changes.unstage_hunk").to_string()),
-            );
-        }
-        hunk_bar = hunk_bar.child(h_acts);
-    }
-
-    hunk_bar.into_any_element()
+        .child(div().w(px(3.0)).h_full().flex_shrink_0())
+        .when(show_line_numbers, |el| el.child(div().w(px(80.0)).h_full().flex_shrink_0()))
+        .child(div().w(px(14.0)).h_full().flex_shrink_0())
+        .child(band)
+        .into_any_element()
 }
 
 pub(crate) fn render_truncated_row(idx: usize, text: &str, p: &PathFinderPalette) -> gpui_kit::AnyElement {
@@ -202,35 +219,4 @@ pub(crate) fn render_truncated_row(idx: usize, text: &str, p: &PathFinderPalette
         .text_xs()
         .child(text.to_string())
         .into_any_element()
-}
-
-fn format_compact_hunk_label(h_idx: usize, header: &str, cat: &Catalog) -> (String, Option<String>) {
-    let trimmed = header.trim();
-    let Some(rest) = trimmed.strip_prefix("@@") else {
-        return (header.to_string(), None);
-    };
-    let Some((range_part, after)) = rest.split_once("@@") else {
-        return (header.to_string(), None);
-    };
-    let ctx = after.trim();
-    let fn_ctx = (!ctx.is_empty()).then(|| ctx.to_string());
-    let new_start = range_part
-        .split_whitespace()
-        .find_map(|tok| tok.strip_prefix('+'))
-        .and_then(|s| s.split(',').next())
-        .and_then(|n| n.parse::<usize>().ok());
-
-    let label = if h_idx == 0 {
-        if let Some(start) = new_start
-            && start > 1
-        {
-            let hidden = (start - 1).to_string();
-            format!("▲ {}", cat.tf("changes.lines_hidden", &[("count", &hidden)]))
-        } else {
-            format!("@@{}@@", range_part.trim())
-        }
-    } else {
-        format!("▲ {}", range_part.trim())
-    };
-    (label, fn_ctx)
 }

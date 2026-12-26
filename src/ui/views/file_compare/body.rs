@@ -52,6 +52,7 @@ pub(super) fn render_diff_body(
                 is_wt,
                 is_staged,
                 is_file_compare: true,
+                expand_target: None,
                 can_edit_right,
                 editing_right_line,
                 word_wrap,

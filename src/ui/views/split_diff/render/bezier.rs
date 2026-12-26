@@ -1,5 +1,6 @@
 use crate::foundation::PathFinderPalette;
 use crate::theme_bridge::color_to_hsla;
+use crate::ui::views::diff_gutter::DIFF_GUTTER_BTN_COL_W;
 use gpui_kit::{Bounds, Hsla, IntoElement, PathBuilder, Pixels, Styled, Window, canvas, point, px};
 
 #[derive(Clone, Copy)]
@@ -10,6 +11,8 @@ pub(crate) struct VisibleConnector {
     pub right_sy1: f32,
     pub left_flat_w: f32,
     pub right_flat_w: f32,
+    pub left_btn_count: u8,
+    pub right_btn_count: u8,
     pub fill: Hsla,
     pub stroke: Hsla,
     pub is_hovered: bool,
@@ -23,6 +26,14 @@ pub(crate) fn compute_connector_x_stops(x0: f32, w: f32, left_flat_w: f32, right
     let lf = left_flat_w.max(0.0) * scale;
     let rf = right_flat_w.max(0.0) * scale;
     (x0 + lf, x0 + w - rf)
+}
+
+fn paint_vertical_divider(window: &mut Window, x: f32, y_top: f32, y_bot: f32, color: Hsla) {
+    let height = y_bot - y_top;
+    if height > 1.0 {
+        let rect = Bounds { origin: point(px(x), px(y_top)), size: gpui_kit::size(px(1.0), px(height)) };
+        window.paint_quad(gpui_kit::fill(rect, color));
+    }
 }
 
 pub(crate) fn paint_bezier_gutter_canvas(
@@ -78,6 +89,19 @@ pub(crate) fn paint_bezier_gutter_canvas(
                     if let Ok(path) = edge.build() {
                         window.paint_path(path, conn.stroke);
                     }
+                }
+
+                if conn.left_btn_count == 2 {
+                    let mid_div = x0 + 1.0 + DIFF_GUTTER_BTN_COL_W;
+                    let outer_div = x0 + 2.0 + DIFF_GUTTER_BTN_COL_W * 2.0;
+                    paint_vertical_divider(window, mid_div, ly0, ly1, conn.stroke);
+                    paint_vertical_divider(window, outer_div, ly0, ly1, conn.stroke);
+                }
+                if conn.right_btn_count == 2 {
+                    let outer_div = x1 - 3.0 - DIFF_GUTTER_BTN_COL_W * 2.0;
+                    let mid_div = x1 - 2.0 - DIFF_GUTTER_BTN_COL_W;
+                    paint_vertical_divider(window, outer_div, ry0, ry1, conn.stroke);
+                    paint_vertical_divider(window, mid_div, ry0, ry1, conn.stroke);
                 }
             }
         },

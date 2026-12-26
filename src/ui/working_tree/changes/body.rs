@@ -1,11 +1,11 @@
 use super::binary::render_binary_preview;
-use super::hunk_row::{render_hunk_header_row, render_truncated_row};
+use super::hunk_row::{render_truncated_row, render_unified_hidden_gap_row};
 use super::line_rows::render_unified_line_row;
 use super::rows::{DiffVirtualRow, build_unified_diff_rows};
 use super::split_body::render_split_diff_panel;
 use crate::foundation::{Catalog, DiffViewMode, PathFinderPalette};
 use crate::git::{DiffScope, FileDiff};
-use crate::state::{FocusedPane, PathFinderApp};
+use crate::state::{DiffExpandTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::split_diff::PendingSplitScroll;
 use gpui_kit::component::scroll::ScrollableElement;
@@ -72,6 +72,13 @@ pub(super) fn render_diff_body_inner(
     let file_path =
         syntax_override.map(|ext| format!("override.{ext}")).unwrap_or_else(|| fd.display_path().to_string());
     let is_changes_pane = vlist_id == "changes-diff-vlist";
+    let expand_target = if is_changes_pane {
+        Some(DiffExpandTarget::WorkingTree)
+    } else if matches!(scope, DiffScope::Commit(_)) {
+        Some(DiffExpandTarget::Commit)
+    } else {
+        None
+    };
 
     if mode == DiffViewMode::Split {
         return render_split_diff_panel(
@@ -85,6 +92,7 @@ pub(super) fn render_diff_body_inner(
             is_wt,
             is_staged,
             is_changes_pane,
+            expand_target,
             scroll_handle,
             pending_scroll,
             active_change_idx,
@@ -119,22 +127,11 @@ pub(super) fn render_diff_body_inner(
         let mut out = Vec::with_capacity(end.saturating_sub(range.start));
         for (idx, row) in rows_rc.iter().enumerate().take(end).skip(range.start) {
             let el = match row {
-                DiffVirtualRow::HunkHeader {
-                    h_idx,
-                    header,
-                    sel_count_in_hunk,
-                    is_untracked_file,
-                    untracked_path,
-                } => render_hunk_header_row(
-                    idx,
-                    *h_idx,
-                    header,
-                    *sel_count_in_hunk,
-                    *is_untracked_file,
-                    untracked_path,
-                    interactive_hunks,
-                    is_wt,
-                    is_staged,
+                DiffVirtualRow::HiddenGap { gap_idx, hidden_count } => render_unified_hidden_gap_row(
+                    *gap_idx,
+                    *hidden_count,
+                    show_line_numbers,
+                    expand_target,
                     &p,
                     &cat_v,
                     cx,

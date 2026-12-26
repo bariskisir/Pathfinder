@@ -18,16 +18,15 @@ impl PathFinderApp {
         if self.focused_pane != FocusedPane::Files {
             return;
         }
-        let search = self.file_filter_input.read(cx).value().to_string();
-        let filters = self.settings.file_filters.clone();
         let prev_anchor = self.file_selection_anchor.clone();
         let prev_cursor = self.file_selection_cursor.clone();
+        let Some((root, files, _)) = self.active_filtered_files(cx) else {
+            return;
+        };
         let updated = {
             let Some(tab) = self.active_tab_mut() else {
                 return;
             };
-            let root = tab.repo.root().to_path_buf();
-            let (files, _) = tab.get_filtered_files(&filters, &search);
             if files.is_empty() {
                 return;
             }
@@ -53,12 +52,21 @@ impl PathFinderApp {
             };
             let lo = anchor_idx.min(next_idx);
             let hi = anchor_idx.max(next_idx);
-            tab.selected_files = files[lo..=hi].iter().map(|f| f.path.clone()).collect();
-            if !tab.diff_scope_explicit {
-                tab.diff_scope = DiffScope::WorkingTreeVsIndex;
-            }
+            let next_selection: Vec<String> = files[lo..=hi].iter().map(|f| f.path.clone()).collect();
             tab.files_scroll_handle.scroll_to_item(next_idx, ScrollStrategy::Nearest);
-            (root, files[anchor_idx].path.clone(), files[next_idx].path.clone())
+            if cur_idx == Some(next_idx) && tab.selected_files == next_selection {
+                None
+            } else {
+                tab.selected_files = next_selection;
+                if !tab.diff_scope_explicit {
+                    tab.diff_scope = DiffScope::WorkingTreeVsIndex;
+                }
+                Some((root, files[anchor_idx].path.clone(), files[next_idx].path.clone()))
+            }
+        };
+        let Some(updated) = updated else {
+            cx.notify();
+            return;
         };
         self.file_selection_anchor = Some((updated.0.clone(), updated.1));
         self.file_selection_cursor = Some((updated.0, updated.2));

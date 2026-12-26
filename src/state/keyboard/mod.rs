@@ -50,15 +50,14 @@ impl PathFinderApp {
     }
 
     fn move_selection_files(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let search = self.file_filter_input.read(cx).value().to_string();
-        let filters = self.settings.file_filters.clone();
         let prev_cursor = self.file_selection_cursor.clone();
-        let next_path = {
+        let Some((root, files, _)) = self.active_filtered_files(cx) else {
+            return;
+        };
+        let Some(next_path) = ({
             let Some(tab) = self.active_tab_mut() else {
                 return;
             };
-            let root = tab.repo.root().to_path_buf();
-            let (files, _) = tab.get_filtered_files(&filters, &search);
             if files.is_empty() {
                 return;
             }
@@ -69,7 +68,18 @@ impl PathFinderApp {
                 .or_else(|| tab.selected_files.last().and_then(|sel| files.iter().position(|f| &f.path == sel)));
             let next_idx = resolve_next_index(cur, files.len(), delta);
             tab.files_scroll_handle.scroll_to_item(next_idx, ScrollStrategy::Nearest);
-            files[next_idx].path.clone()
+            let candidate = files[next_idx].path.clone();
+            if cur == Some(next_idx)
+                && tab.selected_files.len() == 1
+                && tab.selected_files.first().map(String::as_str) == Some(candidate.as_str())
+            {
+                None
+            } else {
+                Some(candidate)
+            }
+        }) else {
+            cx.notify();
+            return;
         };
         self.select_file(next_path, false, cx);
     }
@@ -110,6 +120,11 @@ impl PathFinderApp {
         });
         let target_sel_pos = resolve_next_index(cur_pos, selectable.len(), delta);
         let target_row_idx = selectable[target_sel_pos];
+        tab.branches_scroll_handle.scroll_to_item(target_row_idx, ScrollStrategy::Nearest);
+        if cur_pos == Some(target_sel_pos) {
+            cx.notify();
+            return;
+        }
         match &rows[target_row_idx] {
             BranchListRow::LocalBranch { name, .. } | BranchListRow::RemoteBranch { name, .. } => {
                 tab.selected_branch = Some(name.clone());
@@ -124,7 +139,6 @@ impl PathFinderApp {
             | BranchListRow::SectionHeader { .. }
             | BranchListRow::Folder { .. } => {}
         }
-        tab.branches_scroll_handle.scroll_to_item(target_row_idx, ScrollStrategy::Nearest);
         cx.notify();
     }
 
@@ -137,6 +151,10 @@ impl PathFinderApp {
         let cur = self.selected_repo_path.as_deref().and_then(|p| ordered.iter().position(|r| r.path == p));
         let next_idx = resolve_next_index(cur, len, delta);
         self.repos_scroll.scroll_to_item(next_idx);
+        if cur == Some(next_idx) {
+            cx.notify();
+            return;
+        }
         let path = ordered[next_idx].path.clone();
         self.select_repo_bookmark(path, cx);
     }

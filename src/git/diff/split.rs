@@ -56,6 +56,7 @@ pub fn build_untracked_file_diff_limited(rel_path: &str, content: &str, max_line
         deletions: 0,
         truncated,
         total_lines,
+        new_file_lines: Some(total_lines.min(u32::MAX as usize) as u32),
     }
 }
 

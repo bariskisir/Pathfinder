@@ -56,6 +56,7 @@ pub fn parse_unified_diff_with_limit(raw: &str, compute_word_diff: bool, max_lin
                 deletions: 0,
                 truncated: false,
                 total_lines: 0,
+                new_file_lines: None,
             });
             continue;
         }

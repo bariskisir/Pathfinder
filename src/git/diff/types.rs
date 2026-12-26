@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum DiffScope {
     WorkingTreeVsIndex,
     IndexVsHead,
@@ -9,7 +9,7 @@ pub enum DiffScope {
     Range { base: String, target: String },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct DiffOptions {
     pub context_lines: u32,
     pub ignore_whitespace: bool,
@@ -89,11 +89,46 @@ pub struct FileDiff {
     pub truncated: bool,
     #[serde(default)]
     pub total_lines: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_file_lines: Option<u32>,
 }
 
 impl FileDiff {
     pub fn display_path(&self) -> &str {
         if !self.new_path.is_empty() && self.new_path != "/dev/null" { &self.new_path } else { &self.old_path }
+    }
+
+    pub fn hidden_lines_before_hunk(&self, h_idx: usize) -> u32 {
+        if self.is_binary || self.is_new_file || self.is_deleted_file {
+            return 0;
+        }
+        let Some(hunk) = self.hunks.get(h_idx) else {
+            return 0;
+        };
+        if h_idx == 0 {
+            if hunk.old_start <= 1 || hunk.new_start <= 1 {
+                return 0;
+            }
+            return hunk.new_start.saturating_sub(1).min(hunk.old_start.saturating_sub(1));
+        }
+        let prev = &self.hunks[h_idx - 1];
+        let prev_old_end = prev.old_start.saturating_add(prev.old_lines);
+        let prev_new_end = prev.new_start.saturating_add(prev.new_lines);
+        hunk.new_start.saturating_sub(prev_new_end).min(hunk.old_start.saturating_sub(prev_old_end))
+    }
+
+    pub fn hidden_lines_after_last_hunk(&self) -> u32 {
+        if self.is_binary || self.is_new_file || self.is_deleted_file || self.truncated {
+            return 0;
+        }
+        let Some(last) = self.hunks.last() else {
+            return 0;
+        };
+        let Some(total) = self.new_file_lines else {
+            return 0;
+        };
+        let last_shown = last.new_start.saturating_add(last.new_lines).saturating_sub(1);
+        total.saturating_sub(last_shown)
     }
 }
 

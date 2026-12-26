@@ -9,6 +9,7 @@ mod keyboard;
 mod navigation;
 mod repo_tab;
 pub(crate) use repo_tab::agents_tree::{AgentWorktreeRow, build_agent_worktree_rows, linked_worktrees};
+pub(crate) use repo_tab::diff_cache;
 mod repositories;
 mod settings_i18n;
 mod special_views;
@@ -17,7 +18,7 @@ pub mod types;
 mod updater;
 mod windows;
 
-pub use async_ops::{AsyncSuccessCallback, PendingSshRetry, SshRemoteHint};
+pub use async_ops::{AsyncSuccessCallback, DiffExpandTarget, PendingSshRetry, SshRemoteHint};
 pub use integration::{Integration, IntegrationAction, RevisionPicker};
 pub use repo_tab::{
     BLAME_FILE_ROW_HEIGHT, BRANCH_ROW_HEIGHT, BranchListRow, BranchSectionKind, DIFF_CODE_LINE_HEIGHT,
@@ -121,8 +122,10 @@ pub struct PathFinderApp {
     pub(crate) open_repo_gen: u64,
     pub(crate) refresh_gen: u64,
     pub(crate) diff_gen: u64,
+    pub(crate) wt_prefetch_gen: u64,
     pub(crate) commit_gen: u64,
     pub(crate) commit_file_gen: u64,
+    pub(crate) commit_prefetch_gen: u64,
     pub(crate) stash_gen: u64,
     pub(crate) log_page_gen: u64,
     pub(crate) journal_load_gen: u64,
@@ -202,6 +205,7 @@ pub struct PathFinderApp {
     pub(crate) detail_windows: crate::ui::DetailWindowsState,
     pub(crate) watcher_task: Option<gpui_kit::Task<()>>,
     pub(crate) auto_fetch_task: Option<gpui_kit::Task<()>>,
+    pub(crate) diff_cache_cleanup_task: Option<gpui_kit::Task<()>>,
 
     pub(super) _subscriptions: Vec<Subscription>,
 }

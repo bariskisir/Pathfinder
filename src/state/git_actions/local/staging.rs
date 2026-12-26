@@ -54,6 +54,7 @@ impl PathFinderApp {
         self.run_async_git_op(busy, ok, |repo| repo.unstage_all(), cx);
     }
 
+    #[cfg(test)]
     pub fn stage_hunk(&mut self, hunk_idx: usize, cx: &mut Context<Self>) {
         let Some(fd) = self.active_tab().and_then(|t| t.current_diffs.first().cloned()) else {
             return;
@@ -63,6 +64,7 @@ impl PathFinderApp {
         self.run_async_git_op(busy, ok, move |repo| repo.stage_hunk(&fd, hunk_idx), cx);
     }
 
+    #[cfg(test)]
     pub fn unstage_hunk(&mut self, hunk_idx: usize, cx: &mut Context<Self>) {
         let Some(fd) = self.active_tab().and_then(|t| t.current_diffs.first().cloned()) else {
             return;
@@ -70,15 +72,6 @@ impl PathFinderApp {
         let busy = self.t("busy.unstaging").to_string();
         let ok = self.t("toast.unstaged_hunk").to_string();
         self.run_async_git_op(busy, ok, move |repo| repo.unstage_hunk(&fd, hunk_idx), cx);
-    }
-
-    pub fn discard_hunk(&mut self, hunk_idx: usize, cx: &mut Context<Self>) {
-        let Some(fd) = self.active_tab().and_then(|t| t.current_diffs.first().cloned()) else {
-            return;
-        };
-        let busy = self.t("busy.discarding").to_string();
-        let ok = self.t("toast.discarded_hunk").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.discard_hunk(&fd, hunk_idx), cx);
     }
 
     pub fn stage_selected_lines(&mut self, hunk_idx: usize, cx: &mut Context<Self>) {

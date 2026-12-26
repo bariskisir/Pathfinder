@@ -82,6 +82,7 @@ fn test_overview_ruler_coalesces_large_files_cheaply() {
         deletions: 0,
         total_lines: lines.len(),
         truncated: false,
+        new_file_lines: None,
         hunks: vec![DiffHunk {
             header: "@@ -1,400 +1,800 @@".into(),
             old_start: 1,

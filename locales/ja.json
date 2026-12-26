@@ -183,7 +183,6 @@
   "busy.writing_index": "ステージされたインデックス内容を書き込んでいます...",
   "changes.binary": "バイナリファイルが異なります。",
   "changes.compact": "コンパクト",
-  "changes.discard_hunk": "ハンクを破棄",
   "changes.discard_lines": "選択行を破棄",
   "changes.find_no_matches": "一致なし",
   "changes.find_placeholder": "差分内を検索...",

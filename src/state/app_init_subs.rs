@@ -171,6 +171,7 @@ impl PathFinderApp {
         if !cfg!(any(test, feature = "test-support")) {
             self.start_watcher_poll_loop(cx);
             self.start_inactive_auto_fetch_loop(cx);
+            self.start_diff_cache_cleanup_loop(cx);
             self.refresh_review_auth_status_async(cx);
         }
     }

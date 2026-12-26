@@ -119,6 +119,7 @@ pub(super) fn render(
                 .id(SharedString::from(format!("rb-file-{idx}")))
                 .debug_selector(move || format!("rb-file-{idx}"))
                 .h(px(20.0))
+                .flex_shrink_0()
                 .w_full()
                 .pl(px(8.0))
                 .pr(px(14.0))

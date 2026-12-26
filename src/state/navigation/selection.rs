@@ -1,9 +1,34 @@
 use crate::foundation::Perspective;
-use crate::git::DiffScope;
+use crate::git::{DiffScope, FileStatusEntry};
 use crate::state::{ActiveSpecialView, FocusedPane, PathFinderApp};
-use gpui_kit::Context;
+use gpui_kit::{Context, Pixels, Size};
+use std::path::PathBuf;
+use std::rc::Rc;
+
+pub(crate) type ActiveFilteredFiles = (PathBuf, Rc<Vec<FileStatusEntry>>, Rc<Vec<Size<Pixels>>>);
 
 impl PathFinderApp {
+    pub(crate) fn active_filtered_files(&mut self, cx: &Context<Self>) -> Option<ActiveFilteredFiles> {
+        let search = self.file_filter_input.read(cx).value().to_string();
+        let filters = self.settings.file_filters.clone();
+        let changes_scope = self.settings.changes_scope;
+        let group_dirs = self.settings.changes_group_directories;
+        let status_filter = self.files_status_filter;
+        let use_regex = self.settings.file_filter_regex;
+        let match_mode = self.settings.filename_match_mode;
+        let tab = self.active_tab_mut()?;
+        let root = tab.repo.root().to_path_buf();
+        let (files, row_sizes) = tab.get_filtered_files_scoped(
+            &filters,
+            changes_scope,
+            group_dirs,
+            status_filter,
+            &search,
+            use_regex,
+            match_mode,
+        );
+        Some((root, files, row_sizes))
+    }
     pub fn select_directory(&mut self, dir: Option<String>, cx: &mut Context<Self>) {
         if let Some(tab) = self.active_tab_mut() {
             tab.selected_dir = dir;
@@ -50,16 +75,15 @@ impl PathFinderApp {
     }
 
     pub fn select_file_range(&mut self, target_path: String, additive: bool, cx: &mut Context<Self>) {
-        let search = self.file_filter_input.read(cx).value().to_string();
-        let filters = self.settings.file_filters.clone();
         let auto_scope = self.settings.diff_scope_automatic;
         let prev_anchor = self.file_selection_anchor.clone();
+        let Some((root, files, _)) = self.active_filtered_files(cx) else {
+            return;
+        };
         let updated = {
             let Some(tab) = self.active_tab_mut() else {
                 return;
             };
-            let root = tab.repo.root().to_path_buf();
-            let (files, _) = tab.get_filtered_files(&filters, &search);
             let Some(target_idx) = files.iter().position(|f| f.path == target_path) else {
                 drop(files);
                 return self.select_file(target_path, additive, cx);
@@ -109,15 +133,14 @@ impl PathFinderApp {
         if !wt_files_visible || !matches!(self.focused_pane, FocusedPane::Files | FocusedPane::Changes) {
             return;
         }
-        let search = self.file_filter_input.read(cx).value().to_string();
-        let filters = self.settings.file_filters.clone();
         let auto_scope = self.settings.diff_scope_automatic;
+        let Some((root, files, _)) = self.active_filtered_files(cx) else {
+            return;
+        };
         let endpoints = {
             let Some(tab) = self.active_tab_mut() else {
                 return;
             };
-            let root = tab.repo.root().to_path_buf();
-            let (files, _) = tab.get_filtered_files(&filters, &search);
             if files.is_empty() {
                 return;
             }

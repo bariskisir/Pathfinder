@@ -68,6 +68,7 @@ impl RepoTabState {
         self.log_has_more = false;
         self.log_loading_more = false;
         self.current_diffs = Rc::new(Vec::new());
+        self.diff_cache.clear_all();
         self.loading_commit_hash = None;
         self.selected_commit_files = Rc::new(Vec::new());
         self.selected_commit_diffs = Rc::new(Vec::new());

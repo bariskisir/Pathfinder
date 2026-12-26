@@ -1,30 +1,31 @@
 use super::model::SplitConnectorBlock;
 use crate::foundation::PathFinderPalette;
-use crate::state::{DIFF_LINE_HEIGHT, GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
+use crate::state::{GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::views::diff_gutter::{SplitBlockKind, gutter_icon_btn};
+use crate::ui::views::diff_gutter::{DIFF_GUTTER_BTN_COL_W, SplitBlockKind, gutter_lane_btn};
 use gpui_kit::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 
-fn side_row(top_y: f32, left_aligned: bool) -> gpui_kit::Div {
+fn side_lane(top_y: f32, height: f32, is_left: bool, col_count: usize) -> gpui_kit::Div {
+    let gap_w = if col_count > 1 { (col_count - 1) as f32 } else { 0.0 };
+    let lane_w = DIFF_GUTTER_BTN_COL_W * (col_count as f32) + gap_w;
     let base = div()
         .absolute()
         .top(px(top_y))
-        .left(px(0.0))
-        .right(px(0.0))
-        .h(px(DIFF_LINE_HEIGHT))
-        .px(px(2.0))
+        .h(px(height))
+        .w(px(lane_w))
+        .overflow_hidden()
         .flex()
-        .items_center()
+        .items_stretch()
         .gap(px(1.0));
-    if left_aligned { base.justify_start() } else { base.justify_end() }
+    if is_left { base.left(px(1.0)) } else { base.right(px(1.0)) }
 }
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn render_block_gutter_overlay(
     prefix: &'static str,
     block: &SplitConnectorBlock,
-    left_btn_y: Option<f32>,
-    right_btn_y: Option<f32>,
+    left_span: Option<(f32, f32)>,
+    right_span: Option<(f32, f32)>,
     hovered: Option<&HoveredGutterBlock>,
     is_wt: bool,
     is_staged: bool,
@@ -47,12 +48,12 @@ pub(crate) fn render_block_gutter_overlay(
 
     let mut out = Vec::new();
     if is_wt && act.is_untracked_file {
-        if let Some(ry) = right_btn_y {
+        if let Some((ry, rh)) = right_span {
             let up = act.file_path.clone();
             let hk = GutterHoverActionKind::StageToLeft;
             out.push(
-                side_row(ry, false)
-                    .child(gutter_icon_btn(
+                side_lane(ry, rh, false, 1)
+                    .child(gutter_lane_btn(
                         format!("{prefix}-gutter-stage-{bid}"),
                         "«",
                         ink,
@@ -77,11 +78,11 @@ pub(crate) fn render_block_gutter_overlay(
         let stg_hk = GutterHoverActionKind::StageToLeft;
         match act.kind {
             SplitBlockKind::PureAddition => {
-                if let Some(ry) = right_btn_y {
+                if let Some((ry, rh)) = right_span {
                     let hk = GutterHoverActionKind::DiscardAddedRight;
                     out.push(
-                        side_row(ry, false)
-                            .child(gutter_icon_btn(
+                        side_lane(ry, rh, false, 2)
+                            .child(gutter_lane_btn(
                                 format!("{prefix}-gutter-revert-{bid}"),
                                 "×",
                                 ink,
@@ -97,7 +98,7 @@ pub(crate) fn render_block_gutter_overlay(
                                 },
                                 cx,
                             ))
-                            .child(gutter_icon_btn(
+                            .child(gutter_lane_btn(
                                 format!("{prefix}-gutter-stage-{bid}"),
                                 "«",
                                 ink,
@@ -118,11 +119,11 @@ pub(crate) fn render_block_gutter_overlay(
                 }
             }
             SplitBlockKind::PureDeletion => {
-                if let Some(ly) = left_btn_y {
+                if let Some((ly, lh)) = left_span {
                     let hk = GutterHoverActionKind::RevertToRight;
                     out.push(
-                        side_row(ly, true)
-                            .child(gutter_icon_btn(
+                        side_lane(ly, lh, true, 2)
+                            .child(gutter_lane_btn(
                                 format!("{prefix}-gutter-revert-{bid}"),
                                 "»",
                                 ink,
@@ -138,9 +139,9 @@ pub(crate) fn render_block_gutter_overlay(
                                 },
                                 cx,
                             ))
-                            .child(gutter_icon_btn(
+                            .child(gutter_lane_btn(
                                 format!("{prefix}-gutter-stage-{bid}"),
-                                "«",
+                                "×",
                                 ink,
                                 accent,
                                 hov(stg_hk),
@@ -159,11 +160,11 @@ pub(crate) fn render_block_gutter_overlay(
                 }
             }
             SplitBlockKind::Modified => {
-                if let Some(ly) = left_btn_y {
+                if let Some((ly, lh)) = left_span {
                     let hk = GutterHoverActionKind::RevertToRight;
                     out.push(
-                        side_row(ly, true)
-                            .child(gutter_icon_btn(
+                        side_lane(ly, lh, true, 1)
+                            .child(gutter_lane_btn(
                                 format!("{prefix}-gutter-revert-{bid}"),
                                 "»",
                                 ink,
@@ -182,10 +183,10 @@ pub(crate) fn render_block_gutter_overlay(
                             .into_any_element(),
                     );
                 }
-                if let Some(ry) = right_btn_y {
+                if let Some((ry, rh)) = right_span {
                     out.push(
-                        side_row(ry, false)
-                            .child(gutter_icon_btn(
+                        side_lane(ry, rh, false, 1)
+                            .child(gutter_lane_btn(
                                 format!("{prefix}-gutter-stage-{bid}"),
                                 "«",
                                 ink,
@@ -208,8 +209,8 @@ pub(crate) fn render_block_gutter_overlay(
         }
     } else if is_staged {
         let is_add = act.kind == SplitBlockKind::PureAddition;
-        let target_y = if is_add { right_btn_y } else { left_btn_y };
-        if let Some(ty) = target_y {
+        let target_span = if is_add { right_span } else { left_span };
+        if let Some((ty, th)) = target_span {
             let (sym, hover_fg, hk) = if is_add {
                 ("×", err_fg, GutterHoverActionKind::UnstageAdded)
             } else {
@@ -217,8 +218,8 @@ pub(crate) fn render_block_gutter_overlay(
             };
             let un_l = act.line_indices.clone();
             out.push(
-                side_row(ty, !is_add)
-                    .child(gutter_icon_btn(
+                side_lane(ty, th, !is_add, 1)
+                    .child(gutter_lane_btn(
                         format!("{prefix}-gutter-unstage-{bid}"),
                         sym,
                         ink,

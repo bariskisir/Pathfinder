@@ -207,5 +207,89 @@ pub(crate) fn render_changes_inline_strip(
         return Some(bar.into_any_element());
     }
 
+    if app.settings.diff_mode == DiffViewMode::Unified
+        && let Some(tab) = app.active_tab()
+        && !tab.selected_diff_lines.is_empty()
+        && let Some(&(h_idx, _)) = tab.selected_diff_lines.iter().next()
+    {
+        let count = tab.selected_diff_lines.iter().filter(|(h, _)| *h == h_idx).count();
+        let is_wt = tab.diff_scope == DiffScope::WorkingTreeVsIndex;
+        let is_staged = tab.diff_scope == DiffScope::IndexVsHead;
+        if count > 0 && (is_wt || is_staged) {
+            let err_fg = color_to_hsla(p.error_fg);
+            let mut strip = div()
+                .id("changes-line-sel-strip")
+                .w_full()
+                .px(px(8.0))
+                .py(px(3.0))
+                .bg(bg)
+                .border_b_1()
+                .border_color(border)
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .text_xs();
+            if is_wt {
+                strip = strip
+                    .child(
+                        div()
+                            .id("ch-sel-stage-lines")
+                            .px(px(6.0))
+                            .py(px(1.0))
+                            .rounded(px(3.0))
+                            .bg(accent)
+                            .text_color(accent_fg)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| this.stage_selected_lines(h_idx, cx)))
+                            .child(format!("{} ({count})", cat.t("changes.stage_lines"))),
+                    )
+                    .child(
+                        div()
+                            .id("ch-sel-disc-lines")
+                            .px(px(6.0))
+                            .py(px(1.0))
+                            .rounded(px(3.0))
+                            .bg(widget_bg)
+                            .text_color(err_fg)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| this.discard_selected_lines(h_idx, cx)))
+                            .child(cat.t("changes.discard_lines").to_string()),
+                    );
+            } else {
+                strip = strip.child(
+                    div()
+                        .id("ch-sel-unstage-lines")
+                        .px(px(6.0))
+                        .py(px(1.0))
+                        .rounded(px(3.0))
+                        .bg(accent)
+                        .text_color(accent_fg)
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| this.unstage_selected_lines(h_idx, cx)))
+                        .child(format!("{} ({count})", cat.t("changes.unstage_lines"))),
+                );
+            }
+            strip = strip.child(
+                div()
+                    .id("ch-sel-clear-lines")
+                    .ml_auto()
+                    .px(px(5.0))
+                    .py(px(1.0))
+                    .rounded(px(3.0))
+                    .text_color(muted)
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(hover).text_color(fg))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if let Some(t) = this.active_tab_mut() {
+                            t.selected_diff_lines.clear();
+                        }
+                        cx.notify();
+                    }))
+                    .child("×"),
+            );
+            return Some(strip.into_any_element());
+        }
+    }
+
     None
 }

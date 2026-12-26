@@ -1,7 +1,9 @@
 use crate::state::PathFinderApp;
+use crate::state::diff_cache::WorkingTreeDiffKey;
 use crate::state::repo_tab::RepoTabState;
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 use std::rc::Rc;
+use std::time::Instant;
 
 impl PathFinderApp {
     pub fn refresh_active_repo(&mut self, cx: &mut Context<Self>) {
@@ -32,6 +34,8 @@ impl PathFinderApp {
         let allow_fallback = !tab.diff_scope_explicit;
         let diff_generation = self.diff_gen;
 
+        let selected_file_cache = selected_file.clone();
+        let current_scope_cache = current_scope.clone();
         self.refresh_gen = self.refresh_gen.wrapping_add(1);
         self.journal_load_gen = self.journal_load_gen.wrapping_add(1);
         let my_gen = self.refresh_gen;
@@ -85,14 +89,37 @@ impl PathFinderApp {
                 if my_gen == app.refresh_gen {
                     app.refresh_in_flight = false;
                     let current_log = log_generation == app.log_page_gen && perspective == app.perspective;
+                    let had_diff_update = diff_generation == app.diff_gen && snap.diff_update.is_some();
                     if diff_generation != app.diff_gen {
                         snap.diff_update = None;
                     }
                     if !current_log {
                         snap.log_page = None;
                     }
+                    let mut should_prefetch_wt = false;
                     if let Some(tab) = app.tabs.iter_mut().find(|tab| tab.session_id == session) {
                         tab.apply_refresh(snap);
+                        if had_diff_update
+                            && tab.previewing_stash.is_none()
+                            && let Some(ref sel_path) = selected_file_cache
+                            && tab.selected_files.first().map(String::as_str) == Some(sel_path.as_str())
+                        {
+                            let key = WorkingTreeDiffKey {
+                                status_revision: tab.status_revision,
+                                path: sel_path.clone(),
+                                requested_scope: current_scope_cache.clone(),
+                                allow_fallback,
+                                options: diff_opts,
+                            };
+                            tab.diff_cache.insert_working_tree(
+                                key,
+                                tab.diff_scope.clone(),
+                                tab.current_diffs.clone(),
+                                tab.current_file_eol,
+                                Instant::now(),
+                            );
+                            should_prefetch_wt = true;
+                        }
                         if current_log && let Ok(trees) = worktrees {
                             tab.apply_worktree_list(trees);
                             if perspective == crate::foundation::Perspective::Agents {
@@ -112,6 +139,9 @@ impl PathFinderApp {
                         && perspective == crate::foundation::Perspective::WorkingTree
                     {
                         app.reload_journal_comparison(cx);
+                    }
+                    if should_prefetch_wt && app.active_tab().is_some_and(|tab| tab.session_id == session) {
+                        app.prefetch_working_tree_neighbors(cx);
                     }
                     cx.notify();
                 }

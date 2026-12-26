@@ -4,6 +4,12 @@ use gpui_kit::{Context, ScrollStrategy};
 
 impl PathFinderApp {
     pub(super) fn move_selection_log_graph(&mut self, delta: isize, cx: &mut Context<Self>) {
+        enum LogNav {
+            Select(String),
+            Unchanged,
+            NextPage,
+            PrevPage,
+        }
         let action = {
             let Some(tab) = self.active_tab_mut() else {
                 return;
@@ -17,19 +23,24 @@ impl PathFinderApp {
                 .as_deref()
                 .and_then(|h| tab.log_graph.iter().position(|r| r.commit.hash == h));
             if cur == Some(len - 1) && delta > 0 && tab.log_has_more && !tab.log_loading_more {
-                Err(true)
+                LogNav::NextPage
             } else if cur == Some(0) && delta < 0 && tab.log_page_offset > 0 && !tab.log_loading_more {
-                Err(false)
+                LogNav::PrevPage
             } else {
                 let next_idx = resolve_next_index(cur, len, delta);
                 tab.log_scroll_handle.scroll_to_item(next_idx, ScrollStrategy::Nearest);
-                Ok(tab.log_graph[next_idx].commit.hash.clone())
+                if cur == Some(next_idx) && tab.selected_commit_hashes.len() <= 1 {
+                    LogNav::Unchanged
+                } else {
+                    LogNav::Select(tab.log_graph[next_idx].commit.hash.clone())
+                }
             }
         };
         match action {
-            Ok(hash) => self.select_commit_single(hash, cx),
-            Err(true) => self.load_next_log_page(cx),
-            Err(false) => self.load_prev_log_page(cx),
+            LogNav::Select(hash) => self.select_commit_single(hash, cx),
+            LogNav::Unchanged => cx.notify(),
+            LogNav::NextPage => self.load_next_log_page(cx),
+            LogNav::PrevPage => self.load_prev_log_page(cx),
         }
     }
 
@@ -37,6 +48,7 @@ impl PathFinderApp {
         enum WfNav {
             WorkingTree,
             Commit(String),
+            Unchanged,
             NextPage,
         }
         let nav = {
@@ -60,7 +72,9 @@ impl PathFinderApp {
                     None => 0,
                 };
                 tab.workflow_graph_scroll_handle.scroll_to_item(next_vis, ScrollStrategy::Nearest);
-                if next_vis == 0 {
+                if cur == Some(next_vis) && (next_vis == 0 || tab.selected_commit_hashes.len() <= 1) {
+                    WfNav::Unchanged
+                } else if next_vis == 0 {
                     tab.workflow_show_working_tree = true;
                     WfNav::WorkingTree
                 } else {
@@ -77,6 +91,9 @@ impl PathFinderApp {
             WfNav::Commit(hash) => {
                 self.select_commit_single(hash, cx);
             }
+            WfNav::Unchanged => {
+                cx.notify();
+            }
             WfNav::NextPage => {
                 self.load_next_log_page(cx);
             }
@@ -87,6 +104,7 @@ impl PathFinderApp {
         enum JournalNav {
             Commit(String, bool),
             Stash(String),
+            Unchanged(bool),
             None,
         }
         let nav = {
@@ -107,7 +125,11 @@ impl PathFinderApp {
                         tab.journal_scroll_handle.scroll_to_item(next_idx, ScrollStrategy::Nearest);
                         let should_load_more =
                             next_idx + 6 >= len && tab.journal_has_more && !tab.journal_loading_more;
-                        JournalNav::Commit(tab.journal[next_idx].commit.hash.clone(), should_load_more)
+                        if cur == Some(next_idx) && tab.selected_commit_hashes.len() <= 1 {
+                            JournalNav::Unchanged(should_load_more)
+                        } else {
+                            JournalNav::Commit(tab.journal[next_idx].commit.hash.clone(), should_load_more)
+                        }
                     }
                 }
                 RightLowerTab::Stashes => {
@@ -129,7 +151,11 @@ impl PathFinderApp {
                                 }
                             }
                         };
-                        JournalNav::Stash(tab.stashes[next_idx].selector.clone())
+                        if cur == Some(next_idx) {
+                            JournalNav::Unchanged(false)
+                        } else {
+                            JournalNav::Stash(tab.stashes[next_idx].selector.clone())
+                        }
                     }
                 }
             }
@@ -142,6 +168,12 @@ impl PathFinderApp {
                 }
             }
             JournalNav::Stash(sel) => self.select_stash(&sel, cx),
+            JournalNav::Unchanged(load_more) => {
+                cx.notify();
+                if load_more {
+                    self.load_more_journal_commits(cx);
+                }
+            }
             JournalNav::None => {}
         }
     }

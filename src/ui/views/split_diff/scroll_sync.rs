@@ -22,13 +22,15 @@ pub(crate) fn cached_split_doc(
     global_id: &GlobalElementId,
     file_diff: &FileDiff,
     is_wt: bool,
+    is_file_compare: bool,
     selected_lines: &HashSet<(usize, usize)>,
     truncated_notice: &Option<String>,
     cols: usize,
     live_wrap: bool,
     window: &mut Window,
 ) -> Rc<SplitDiffDoc> {
-    let sig = file_diff_signature(file_diff, is_wt, selected_lines.len(), truncated_notice.as_deref());
+    let sig =
+        file_diff_signature(file_diff, is_wt, is_file_compare, selected_lines.len(), truncated_notice.as_deref());
     window.with_element_state(global_id, |prev: Option<CachedSplitDoc>, _| {
         if let Some(c) = prev
             && c.sig == sig
@@ -43,7 +45,7 @@ pub(crate) fn cached_split_doc(
             cols,
             live_wrap,
             is_wt,
-            selected_lines,
+            is_file_compare,
             truncated_notice.clone(),
         ));
         let next = CachedSplitDoc { sig, cols, word_wrap: live_wrap, doc: built.clone() };

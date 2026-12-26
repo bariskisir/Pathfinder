@@ -183,7 +183,6 @@
   "busy.writing_index": "Hazırlanmış dizin içeriği yazılıyor...",
   "changes.binary": "İkili (binary) dosya farklı.",
   "changes.compact": "Kompakt",
-  "changes.discard_hunk": "Bloğu At",
   "changes.discard_lines": "Satırları At",
   "changes.find_no_matches": "Eşleşme yok",
   "changes.find_placeholder": "Farkta ara...",

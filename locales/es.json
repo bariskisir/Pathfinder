@@ -183,7 +183,6 @@
   "busy.writing_index": "Escribiendo contenido del índice preparado...",
   "changes.binary": "El archivo binario difiere.",
   "changes.compact": "Compacto",
-  "changes.discard_hunk": "Descartar bloque",
   "changes.discard_lines": "Descartar líneas",
   "changes.find_no_matches": "Sin coincidencias",
   "changes.find_placeholder": "Buscar en el diff...",

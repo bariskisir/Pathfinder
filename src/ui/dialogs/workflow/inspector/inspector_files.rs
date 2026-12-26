@@ -30,11 +30,37 @@ pub(super) fn render_files_list(
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
 
-    let mut rows = div().min_w_full().p(px(4.0)).pr(px(14.0)).pb(px(14.0)).flex().flex_col().gap(px(2.0));
+    let mut flist = div()
+        .id("ci-files")
+        .debug_selector(|| "ci-files".to_string())
+        .size_full()
+        .overflow_scroll()
+        .track_scroll(&scroll_handle)
+        .p(px(4.0))
+        .pr(px(14.0))
+        .pb(px(14.0))
+        .flex()
+        .flex_col()
+        .items_start()
+        .gap(px(2.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, window, cx| {
+                this.commit_inspector_focus = SplitFocusArea::List;
+                window.focus(&this.modal_focus_handle, cx);
+                cx.notify();
+            }),
+        );
     const MAX_RENDERED_FILES: usize = 500;
     if files.is_empty() && is_loading {
-        rows = rows.child(
-            div().px(px(6.0)).py(px(6.0)).text_xs().text_color(muted).child(cat.t("common.loading").to_string()),
+        flist = flist.child(
+            div()
+                .flex_shrink_0()
+                .px(px(6.0))
+                .py(px(6.0))
+                .text_xs()
+                .text_color(muted)
+                .child(cat.t("common.loading").to_string()),
         );
     }
     for (i, f) in files.iter().take(MAX_RENDERED_FILES).enumerate() {
@@ -46,11 +72,12 @@ pub(super) fn render_files_list(
         let fp_tip = f.path.clone();
         let label =
             if show_paths { f.path.clone() } else { f.path.rsplit('/').next().unwrap_or(&f.path).to_string() };
-        rows = rows.child(
+        flist = flist.child(
             div()
                 .id(SharedString::from(format!("ci-f-{i}")))
                 .debug_selector(move || format!("ci-f-{i}"))
-                .w_full()
+                .min_w_full()
+                .flex_shrink_0()
                 .px(px(6.0))
                 .py(px(3.0))
                 .rounded(px(3.0))
@@ -109,8 +136,9 @@ pub(super) fn render_files_list(
     if files.len() > MAX_RENDERED_FILES {
         let shown_s = MAX_RENDERED_FILES.to_string();
         let total_s = files.len().to_string();
-        rows = rows.child(
+        flist = flist.child(
             div()
+                .flex_shrink_0()
                 .px(px(6.0))
                 .py(px(4.0))
                 .text_xs()
@@ -118,24 +146,6 @@ pub(super) fn render_files_list(
                 .child(cat.tf("log.files_truncated", &[("shown", &shown_s), ("total", &total_s)])),
         );
     }
-    let flist = div()
-        .id("ci-files")
-        .debug_selector(|| "ci-files".to_string())
-        .size_full()
-        .overflow_scroll()
-        .track_scroll(&scroll_handle)
-        .flex()
-        .flex_col()
-        .items_start()
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|this, _, window, cx| {
-                this.commit_inspector_focus = SplitFocusArea::List;
-                window.focus(&this.modal_focus_handle, cx);
-                cx.notify();
-            }),
-        )
-        .child(rows);
     div()
         .id("ci-files-wrap")
         .relative()

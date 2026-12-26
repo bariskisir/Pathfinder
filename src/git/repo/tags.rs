@@ -4,7 +4,7 @@ use crate::git::runner::GitCommandSpec;
 
 impl GitRepository {
     pub fn list_tags(&self) -> GitResult<Vec<TagInfo>> {
-        let fmt = "%(refname:short)\x1f%(objecttype)\x1f%(objectname:short)\x1f%(*objectname:short)\x1f%(contents:subject)\x1f%(creatordate:short)\x1f%(refname)\x1e";
+        let fmt = "%(refname:short)\x1f%(objecttype)\x1f%(objectname:short)\x1f%(*objectname:short)\x1f%(contents:subject)\x1f%(creatordate:short)\x1f%(refname)\x1f%(creatordate:unix)\x1e";
         let out = self.runner.run(
             &GitCommandSpec::new(
                 &self.root,
@@ -26,11 +26,12 @@ impl GitRepository {
                 continue;
             }
             let f: Vec<&str> = trimmed.split('\x1f').collect();
-            if f.len() < 7 {
+            if f.len() < 8 {
                 continue;
             }
             let is_annotated = f[1] == "tag";
             let target_hash = if !f[3].is_empty() { f[3] } else { f[2] }.to_string();
+            let creator_timestamp = f[7].trim().parse::<i64>().unwrap_or(0);
             tags.push(TagInfo {
                 name: f[0].to_string(),
                 full_ref: f[6].to_string(),
@@ -38,8 +39,16 @@ impl GitRepository {
                 is_annotated,
                 message: f[4].to_string(),
                 tagger_date: f[5].to_string(),
+                creator_timestamp,
             });
         }
+        tags.sort_by(|a, b| {
+            b.creator_timestamp
+                .cmp(&a.creator_timestamp)
+                .then_with(|| b.tagger_date.cmp(&a.tagger_date))
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                .then_with(|| a.name.cmp(&b.name))
+        });
         Ok(tags)
     }
 

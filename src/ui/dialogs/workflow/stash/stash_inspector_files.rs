@@ -29,7 +29,27 @@ pub(super) fn render_stash_files_list(
     let sel_fg = color_to_hsla(p.list_active_selection_fg);
     let hover = color_to_hsla(p.list_hover_bg);
 
-    let mut rows = div().min_w_full().p(px(4.0)).pr(px(14.0)).pb(px(14.0)).flex().flex_col().gap(px(2.0));
+    let mut flist = div()
+        .id("si-files")
+        .debug_selector(|| "si-files".to_string())
+        .size_full()
+        .overflow_scroll()
+        .track_scroll(&files_scroll)
+        .p(px(4.0))
+        .pr(px(14.0))
+        .pb(px(14.0))
+        .flex()
+        .flex_col()
+        .items_start()
+        .gap(px(2.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, w, cx| {
+                this.commit_inspector_focus = SplitFocusArea::List;
+                w.focus(&this.modal_focus_handle, cx);
+                cx.notify();
+            }),
+        );
 
     for (i, fd) in diffs.iter().enumerate() {
         let on = i == active_idx;
@@ -48,11 +68,12 @@ pub(super) fn render_stash_files_list(
         } else {
             full_path.rsplit('/').next().unwrap_or(&full_path).to_string()
         };
-        rows = rows.child(
+        flist = flist.child(
             div()
                 .id(SharedString::from(format!("si-f-{i}")))
                 .debug_selector(move || format!("si-f-{i}"))
-                .w_full()
+                .min_w_full()
+                .flex_shrink_0()
                 .px(px(6.0))
                 .py(px(3.0))
                 .rounded(px(3.0))
@@ -102,25 +123,6 @@ pub(super) fn render_stash_files_list(
                 ),
         );
     }
-
-    let flist = div()
-        .id("si-files")
-        .debug_selector(|| "si-files".to_string())
-        .size_full()
-        .overflow_scroll()
-        .track_scroll(&files_scroll)
-        .flex()
-        .flex_col()
-        .items_start()
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|this, _, w, cx| {
-                this.commit_inspector_focus = SplitFocusArea::List;
-                w.focus(&this.modal_focus_handle, cx);
-                cx.notify();
-            }),
-        )
-        .child(rows);
 
     div()
         .id("si-files-wrap")

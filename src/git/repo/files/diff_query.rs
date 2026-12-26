@@ -1,5 +1,6 @@
 use crate::git::diff::{
-    DiffOptions, DiffScope, FileDiff, build_untracked_file_diff_limited, parse_unified_diff_with_limit,
+    DiffOptions, DiffScope, FileDiff, build_untracked_file_diff_limited, count_file_lines,
+    parse_unified_diff_with_limit,
 };
 use crate::git::error::GitResult;
 use crate::git::repo::GitRepository;
@@ -68,6 +69,9 @@ impl GitRepository {
                 if opts.ignore_case {
                     apply_ignore_case_filter(&mut parsed);
                 }
+                if path.is_some() && opts.context_lines < 10_000 {
+                    self.populate_new_file_lines(scope, &mut parsed);
+                }
                 return Ok(parsed);
             }
             DiffScope::Range { base, target } => {
@@ -84,6 +88,9 @@ impl GitRepository {
         let mut parsed = parse_unified_diff_with_limit(&out.stdout_lossy(), opts.word_level, opts.max_lines);
         if opts.ignore_case {
             apply_ignore_case_filter(&mut parsed);
+        }
+        if path.is_some() && opts.context_lines < 10_000 {
+            self.populate_new_file_lines(scope, &mut parsed);
         }
 
         if parsed.is_empty()
@@ -122,6 +129,7 @@ impl GitRepository {
                             deletions: 0,
                             truncated: false,
                             total_lines: 0,
+                            new_file_lines: None,
                         }]);
                     }
                     let text = String::from_utf8_lossy(&bytes);
@@ -135,6 +143,39 @@ impl GitRepository {
         }
 
         Ok(parsed)
+    }
+
+    pub fn read_file_bytes_for_diff_scope(&self, scope: &DiffScope, path: &str) -> Option<Vec<u8>> {
+        match scope {
+            DiffScope::WorkingTreeVsIndex | DiffScope::WorkingTreeVsHead => {
+                std::fs::read(self.root.join(path)).ok()
+            }
+            DiffScope::IndexVsHead => {
+                let spec = format!(":{path}");
+                let out = self
+                    .runner
+                    .run_raw(
+                        &GitCommandSpec::new(&self.root, ["--no-optional-locks", "cat-file", "-p", &spec])
+                            .silent(),
+                    )
+                    .ok()?;
+                out.success.then_some(out.stdout)
+            }
+            DiffScope::Commit(hash) => self.read_commit_file_bytes(hash, path),
+            DiffScope::Range { target, .. } => self.read_commit_file_bytes(target, path),
+        }
+    }
+
+    fn populate_new_file_lines(&self, scope: &DiffScope, parsed: &mut [FileDiff]) {
+        if parsed.len() != 1 {
+            return;
+        }
+        let fd = &mut parsed[0];
+        if fd.is_binary || fd.is_new_file || fd.is_deleted_file || fd.truncated || fd.hunks.is_empty() {
+            return;
+        }
+        fd.new_file_lines =
+            self.read_file_bytes_for_diff_scope(scope, fd.display_path()).map(|b| count_file_lines(&b));
     }
 }
 

@@ -1,6 +1,6 @@
 use crate::foundation::{Catalog, PathFinderPalette};
 use crate::git::{DiffScope, FileDiff};
-use crate::state::{FocusedPane, PathFinderApp};
+use crate::state::{DiffExpandTarget, FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::views::split_diff::{PendingSplitScroll, SplitDiffConfig, render_zero_gap_split_diff};
 use gpui_kit::component::VirtualListScrollHandle;
@@ -25,6 +25,7 @@ pub(super) fn render_split_diff_panel(
     is_wt: bool,
     is_staged: bool,
     is_changes_pane: bool,
+    expand_target: Option<DiffExpandTarget>,
     scroll_handle: VirtualListScrollHandle,
     pending_scroll: Option<Rc<Cell<Option<PendingSplitScroll>>>>,
     active_change_idx: Option<usize>,
@@ -52,6 +53,7 @@ pub(super) fn render_split_diff_panel(
             is_wt,
             is_staged,
             is_file_compare: false,
+            expand_target,
             can_edit_right: false,
             editing_right_line: None,
             word_wrap,

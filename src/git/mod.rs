@@ -43,8 +43,9 @@ pub use bisect::BisectStepOutput;
 pub use conflict::{ConflictBlock, ConflictDocument, ConflictResolution};
 pub use diff::{
     DiffHunk, DiffLine, DiffLineKind, DiffOptions, DiffScope, FileDiff, InlineHighlightSpan, SplitDiffRow,
-    build_untracked_file_diff, build_untracked_file_diff_limited, diff_texts_in_memory, parse_unified_diff,
-    parse_unified_diff_with_limit, to_split_rows,
+    build_untracked_file_diff, build_untracked_file_diff_limited, count_file_lines, diff_texts_in_memory,
+    expand_file_diff_gap, parse_file_lines_for_context, parse_unified_diff, parse_unified_diff_with_limit,
+    to_split_rows,
 };
 pub use error::Error;
 pub use error::GitError;

@@ -2,12 +2,12 @@ use crate::foundation::PathFinderPalette;
 use crate::git::ConflictResolution;
 use crate::state::{GutterHoverActionKind, HoveredGutterBlock, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::views::diff_gutter::{DIFF_GUTTER_WIDTH, gutter_icon_btn};
+use crate::ui::views::diff_gutter::{CONFLICT_GUTTER_WIDTH, gutter_icon_btn};
 use gpui_kit::{Context, Hsla, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px};
 
 pub(super) fn empty_gutter(bg: Hsla, border: Hsla) -> gpui_kit::AnyElement {
     div()
-        .w(px(DIFF_GUTTER_WIDTH))
+        .w(px(CONFLICT_GUTTER_WIDTH))
         .h_full()
         .flex_shrink_0()
         .border_x_1()
@@ -30,7 +30,7 @@ pub(super) fn conflict_side_gutter(
 ) -> gpui_kit::AnyElement {
     let border = frame_col.unwrap_or_else(|| color_to_hsla(p.border));
     let mut strip = div()
-        .w(px(DIFF_GUTTER_WIDTH))
+        .w(px(CONFLICT_GUTTER_WIDTH))
         .h_full()
         .flex_shrink_0()
         .border_x_1()

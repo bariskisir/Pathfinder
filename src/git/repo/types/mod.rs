@@ -26,6 +26,8 @@ pub struct TagInfo {
     pub is_annotated: bool,
     pub message: String,
     pub tagger_date: String,
+    #[serde(default)]
+    pub creator_timestamp: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

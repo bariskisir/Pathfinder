@@ -64,6 +64,7 @@ fn test_large_repo_performance_2000_files_1000_branches_5000_commits(cx: &mut Te
                 is_annotated: i % 2 == 0,
                 message: format!("release {i}"),
                 tagger_date: "2026-01-01".into(),
+                creator_timestamp: 1_767_225_600 + (i as i64),
             });
         }
         tab.tags = Rc::new(tags);

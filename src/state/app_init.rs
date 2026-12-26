@@ -167,8 +167,10 @@ impl PathFinderApp {
             open_repo_gen: 0,
             refresh_gen: 0,
             diff_gen: 0,
+            wt_prefetch_gen: 0,
             commit_gen: 0,
             commit_file_gen: 0,
+            commit_prefetch_gen: 0,
             stash_gen: 0,
             log_page_gen: 0,
             journal_load_gen: 0,
@@ -248,6 +250,7 @@ impl PathFinderApp {
             detail_windows: crate::ui::DetailWindowsState::new(window, cx),
             watcher_task: None,
             auto_fetch_task: None,
+            diff_cache_cleanup_task: None,
             _subscriptions: Vec::new(),
         };
         app._subscriptions = app.register_subscriptions(window, cx);

@@ -70,8 +70,12 @@ impl PathFinderApp {
                     return true;
                 }
                 let next_idx = resolve_next_index(Some(selected_file_idx.min(len - 1)), len, delta);
-                self.modal = ActiveModal::CommitInspector { hash, selected_file_idx: next_idx };
                 self.commit_inspector_files_scroll.scroll_to_item(next_idx);
+                if next_idx == selected_file_idx {
+                    cx.notify();
+                    return true;
+                }
+                self.modal = ActiveModal::CommitInspector { hash, selected_file_idx: next_idx };
                 if let Some(tab) = self.active_tab() {
                     tab.commit_diff_scroll_handle.base_handle().set_offset(point(px(0.0), px(0.0)));
                 }
@@ -84,8 +88,12 @@ impl PathFinderApp {
                     return true;
                 }
                 let next_idx = resolve_next_index(Some(selected_file_idx.min(len - 1)), len, delta);
-                self.modal = ActiveModal::StashInspector { selector, message, selected_file_idx: next_idx };
                 self.commit_inspector_files_scroll.scroll_to_item(next_idx);
+                if next_idx == selected_file_idx {
+                    cx.notify();
+                    return true;
+                }
+                self.modal = ActiveModal::StashInspector { selector, message, selected_file_idx: next_idx };
                 if let Some(tab) = self.active_tab() {
                     tab.commit_diff_scroll_handle.base_handle().set_offset(point(px(0.0), px(0.0)));
                 }
@@ -106,8 +114,14 @@ impl PathFinderApp {
             return;
         }
         let next_idx = resolve_next_index(Some(cur.min(len - 1)), len, delta);
-        self.log_commit_files_scroll.scroll_to_item(next_idx);
-        self.wf_commit_files_scroll.scroll_to_item(next_idx);
+        match self.perspective {
+            crate::foundation::Perspective::Workflow => self.wf_commit_files_scroll.scroll_to_item(next_idx),
+            _ => self.log_commit_files_scroll.scroll_to_item(next_idx),
+        }
+        if next_idx == cur {
+            cx.notify();
+            return;
+        }
         if let Some(tab) = self.active_tab() {
             tab.commit_diff_scroll_handle.base_handle().set_offset(point(px(0.0), px(0.0)));
         }

@@ -62,6 +62,7 @@ pub fn render_compare_view(
         files_list = files_list.child(
             div()
                 .id(SharedString::from(format!("cmp-f-{idx}")))
+                .flex_shrink_0()
                 .px(px(8.0))
                 .py(px(4.0))
                 .rounded(px(3.0))

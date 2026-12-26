@@ -10,6 +10,7 @@ use crate::git::GitRepository;
 use crate::state::{PathFinderApp, ToastKind};
 use gpui_kit::{AppContext, AsyncApp, Context, WeakEntity, Window};
 
+pub use history::DiffExpandTarget;
 pub use ssh_host::{PendingSshRetry, SshRemoteHint};
 
 pub type AsyncSuccessCallback = Box<dyn FnOnce(&mut PathFinderApp, &mut Context<PathFinderApp>)>;

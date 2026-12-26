@@ -67,8 +67,10 @@ impl PathFinderApp {
                         app.dismiss_clean_dialog();
                         app.tabs.clear();
                         app.refresh_gen = app.refresh_gen.wrapping_add(1);
+                        app.wt_prefetch_gen = app.wt_prefetch_gen.wrapping_add(1);
                         app.commit_gen = app.commit_gen.wrapping_add(1);
                         app.commit_file_gen = app.commit_file_gen.wrapping_add(1);
+                        app.commit_prefetch_gen = app.commit_prefetch_gen.wrapping_add(1);
                         app.stash_gen = app.stash_gen.wrapping_add(1);
                         app.journal_load_gen = app.journal_load_gen.wrapping_add(1);
                         app.refresh_in_flight = false;

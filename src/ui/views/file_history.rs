@@ -78,6 +78,7 @@ pub fn render_file_history_view(
         list = list.child(
             div()
                 .id(SharedString::from(format!("fh-row-{idx}")))
+                .flex_shrink_0()
                 .px(px(8.0))
                 .py(px(5.0))
                 .rounded(px(4.0))

@@ -88,8 +88,7 @@ impl PathFinderApp {
                 }
             };
             let (lo, hi) = (anchor_idx.min(next_idx), anchor_idx.max(next_idx));
-            tab.selected_commit_hashes = ordered[lo..=hi].to_vec();
-            tab.commit_selection_anchor = ordered.get(anchor_idx).cloned();
+            let next_selection = ordered[lo..=hi].to_vec();
             if pane == FocusedPane::WorkflowGraph {
                 tab.workflow_show_working_tree = false;
                 tab.workflow_graph_scroll_handle.scroll_to_item(next_idx + 1, ScrollStrategy::Nearest);
@@ -98,7 +97,17 @@ impl PathFinderApp {
             } else {
                 tab.log_scroll_handle.scroll_to_item(next_idx, ScrollStrategy::Nearest);
             }
-            ordered[next_idx].clone()
+            if cur_idx == Some(next_idx) && tab.selected_commit_hashes == next_selection {
+                None
+            } else {
+                tab.selected_commit_hashes = next_selection;
+                tab.commit_selection_anchor = ordered.get(anchor_idx).cloned();
+                Some(ordered[next_idx].clone())
+            }
+        };
+        let Some(next_hash) = next_hash else {
+            cx.notify();
+            return;
         };
         self.select_commit_async(next_hash, cx);
     }

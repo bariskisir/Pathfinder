@@ -54,6 +54,7 @@ pub(super) fn append_stash_rows<E: ParentElement>(
                 .id(SharedString::from(format!("st-{idx}")))
                 .debug_selector(move || format!("st-{idx}"))
                 .h(px(JOURNAL_ROW_HEIGHT))
+                .flex_shrink_0()
                 .w_full()
                 .pl(px(10.0))
                 .pr(px(14.0))

@@ -1,6 +1,6 @@
 use crate::foundation::{Catalog, PathFinderPalette};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::views::diff_gutter::DIFF_GUTTER_WIDTH;
+use crate::ui::views::diff_gutter::CONFLICT_GUTTER_WIDTH;
 use crate::ui::views::overview_ruler::OVERVIEW_RULER_WIDTH;
 use gpui_kit::{Hsla, IntoElement, ParentElement, Styled, div, px};
 
@@ -53,7 +53,7 @@ pub(super) fn render_col_headers(
     let merged_accent = if unresolved > 0 { color_to_hsla(p.git_conflict) } else { color_to_hsla(p.gutter_added) };
 
     let spacer = |b: Hsla, bg: Hsla| {
-        div().w(px(DIFF_GUTTER_WIDTH)).h_full().flex_shrink_0().border_x_1().border_color(b).bg(bg)
+        div().w(px(CONFLICT_GUTTER_WIDTH)).h_full().flex_shrink_0().border_x_1().border_color(b).bg(bg)
     };
 
     div()

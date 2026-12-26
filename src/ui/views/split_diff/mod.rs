@@ -24,7 +24,7 @@ pub(crate) use model::count_split_blocks;
 pub(crate) use viewport_render::render_inline_line_input;
 
 use crate::git::{DiffScope, FileDiff};
-use crate::state::PathFinderApp;
+use crate::state::{DiffExpandTarget, PathFinderApp};
 use gpui_kit::component::VirtualListScrollHandle;
 use gpui_kit::{Context, ElementId, ScrollStrategy};
 use std::cell::Cell;
@@ -53,6 +53,7 @@ pub(crate) struct SplitDiffConfig {
     pub is_wt: bool,
     pub is_staged: bool,
     pub is_file_compare: bool,
+    pub expand_target: Option<DiffExpandTarget>,
     pub can_edit_right: bool,
     pub editing_right_line: Option<usize>,
     pub word_wrap: bool,

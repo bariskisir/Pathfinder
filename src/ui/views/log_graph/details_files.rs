@@ -145,6 +145,7 @@ pub(super) fn render_commit_files_panel(
                 .id(SharedString::from(format!("lg-cf-{i}")))
                 .debug_selector(move || format!("lg-cf-{i}"))
                 .h(px(20.0))
+                .flex_shrink_0()
                 .w_full()
                 .pl(px(8.0))
                 .pr(px(14.0))
@@ -233,6 +234,13 @@ pub(super) fn render_commit_files_panel(
     }
 
     div().id("lg-commit-files-wrap").size_full().flex().flex_col().bg(bg).child(header).child(col_header).child(
-        div().relative().flex_1().w_full().overflow_hidden().child(files_col).vertical_scrollbar(&scroll_handle),
+        div()
+            .relative()
+            .flex_1()
+            .min_h(px(0.0))
+            .w_full()
+            .overflow_hidden()
+            .child(files_col)
+            .vertical_scrollbar(&scroll_handle),
     )
 }

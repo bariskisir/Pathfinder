@@ -2,7 +2,22 @@ use super::BranchListRow;
 use super::branch_tree::TreeInput;
 use crate::git::{GitRepository, TagInfo};
 use regex::Regex;
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
+
+pub(in crate::state::repo_tab) fn compare_tags_newest_first(
+    a_display: &str,
+    a: &TagInfo,
+    b_display: &str,
+    b: &TagInfo,
+) -> Ordering {
+    b.creator_timestamp
+        .cmp(&a.creator_timestamp)
+        .then_with(|| b.tagger_date.cmp(&a.tagger_date))
+        .then_with(|| a_display.to_lowercase().cmp(&b_display.to_lowercase()))
+        .then_with(|| a_display.cmp(b_display))
+        .then_with(|| a.name.cmp(&b.name))
+}
 
 #[derive(Default)]
 pub(super) struct TagGroups(Vec<TagGroup>);
@@ -74,7 +89,7 @@ impl TagGroups {
         if self.0.is_empty() {
             return items;
         }
-        let mut groups: BTreeMap<usize, Vec<(String, String)>> = BTreeMap::new();
+        let mut groups: BTreeMap<usize, Vec<(String, &'a TagInfo)>> = BTreeMap::new();
         let mut ungrouped = Vec::new();
         for item in items {
             let matched = self.0.iter().enumerate().find_map(|(index, group)| {
@@ -86,7 +101,7 @@ impl TagGroups {
                 Some((index, display_name))
             });
             if let Some((index, display_name)) = matched {
-                groups.entry(index).or_default().push((display_name, item.payload.name.clone()));
+                groups.entry(index).or_default().push((display_name, item.payload));
             } else {
                 ungrouped.push(item);
             }
@@ -97,9 +112,9 @@ impl TagGroups {
             let expanded = force_expand || expanded_folders.contains(&key);
             rows.push(BranchListRow::Folder { key, label: group.label.clone(), depth: 0, expanded });
             if expanded {
-                tags.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()).then_with(|| a.cmp(b)));
-                rows.extend(tags.into_iter().map(|(display_name, name)| BranchListRow::Tag {
-                    name,
+                tags.sort_by(|a, b| compare_tags_newest_first(&a.0, a.1, &b.0, b.1));
+                rows.extend(tags.into_iter().map(|(display_name, tag)| BranchListRow::Tag {
+                    name: tag.name.clone(),
                     display_name,
                     depth: 1,
                 }));

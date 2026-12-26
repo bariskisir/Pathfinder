@@ -6,17 +6,18 @@ use super::model::SplitHunkLayout;
 use super::palette::compute_split_block_palette;
 use super::scroll_sync::{interp_hunk_scroll, visible_line_range};
 use crate::foundation::PathFinderPalette;
-use crate::state::{DIFF_LINE_HEIGHT, HoveredGutterBlock, PathFinderApp};
-use crate::ui::views::diff_gutter::{DIFF_GUTTER_WIDTH, SplitBlockKind};
+use crate::state::{HoveredGutterBlock, PathFinderApp};
+use crate::ui::views::diff_gutter::{DIFF_GUTTER_CURVE_INSET, DIFF_GUTTER_WIDTH, SplitBlockKind};
 use gpui_kit::component::input::InputState;
 use gpui_kit::{Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
 
-fn side_flat_width(btn_count: usize) -> f32 {
-    match btn_count {
-        0 => 5.0,
-        1 => 18.0,
-        _ => 32.0,
+fn visible_side_span(sy0: f32, sy1: f32, slice_h: f32) -> Option<(f32, f32)> {
+    if sy1 - sy0 < 4.0 {
+        return None;
     }
+    let va = sy0.max(0.0);
+    let vb = sy1.min(slice_h);
+    (vb - va >= 8.0).then_some((va, vb - va))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -91,22 +92,6 @@ pub(super) fn render_hunk_body_slice(
 
     let mut connectors = Vec::new();
     let mut btn_overlays = Vec::new();
-    let mut last_left_bot = 0.0_f32;
-    let mut last_right_bot = 0.0_f32;
-    let next_side_y = |sy0: f32, sy1: f32, last_bot: &mut f32| -> Option<f32> {
-        let (va, vb) = (sy0.max(0.0), sy1.min(slice_h));
-        if vb <= va + 1.0 {
-            return None;
-        }
-        let max_top = (vb - DIFF_LINE_HEIGHT).max(va);
-        let y = va.clamp(0.0, (slice_h - DIFF_LINE_HEIGHT).max(0.0)).max(*last_bot).min(max_top);
-        if y + DIFF_LINE_HEIGHT <= slice_h + 2.0 {
-            *last_bot = y + DIFF_LINE_HEIGHT;
-            Some(y)
-        } else {
-            None
-        }
-    };
 
     for blk in &hunk.blocks {
         let (lsy0, lsy1) = (blk.left_y0 - l_orig, blk.left_y1 - l_orig);
@@ -118,7 +103,7 @@ pub(super) fn render_hunk_body_slice(
         let hov_act = hovered.filter(|h| h.prefix == cfg.prefix && h.block_id == bid).map(|h| h.action);
         let bp = compute_split_block_palette(blk.action.kind, cfg.active_change_idx == Some(bid), hov_act, p);
 
-        let (mut left_btns, mut right_btns) = (0usize, 0usize);
+        let (mut left_btns, mut right_btns) = (0u8, 0u8);
         if cfg.interactive && (cfg.is_wt || cfg.is_staged) {
             let need_left = if cfg.is_wt {
                 !blk.action.is_untracked_file && blk.action.kind != SplitBlockKind::PureAddition
@@ -130,12 +115,12 @@ pub(super) fn render_hunk_body_slice(
             } else {
                 blk.action.kind == SplitBlockKind::PureAddition
             };
-            let left_btn_y = need_left.then(|| next_side_y(lsy0, lsy1, &mut last_left_bot)).flatten();
-            let right_btn_y = need_right.then(|| next_side_y(rsy0, rsy1, &mut last_right_bot)).flatten();
-            if left_btn_y.is_some() {
+            let left_span = need_left.then(|| visible_side_span(lsy0, lsy1, slice_h)).flatten();
+            let right_span = need_right.then(|| visible_side_span(rsy0, rsy1, slice_h)).flatten();
+            if need_left {
                 left_btns = if cfg.is_wt && blk.action.kind == SplitBlockKind::PureDeletion { 2 } else { 1 };
             }
-            if right_btn_y.is_some() {
+            if need_right {
                 right_btns = if cfg.is_wt
                     && !blk.action.is_untracked_file
                     && blk.action.kind == SplitBlockKind::PureAddition
@@ -148,8 +133,8 @@ pub(super) fn render_hunk_body_slice(
             btn_overlays.extend(render_block_gutter_overlay(
                 cfg.prefix,
                 blk,
-                left_btn_y,
-                right_btn_y,
+                left_span,
+                right_span,
                 hovered,
                 cfg.is_wt,
                 cfg.is_staged,
@@ -159,13 +144,17 @@ pub(super) fn render_hunk_body_slice(
             ));
         }
 
+        let curve_inset =
+            if cfg.interactive && (cfg.is_wt || cfg.is_staged) { DIFF_GUTTER_CURVE_INSET } else { 10.0 };
         connectors.push(VisibleConnector {
             left_sy0: lsy0,
             left_sy1: lsy1,
             right_sy0: rsy0,
             right_sy1: rsy1,
-            left_flat_w: side_flat_width(left_btns),
-            right_flat_w: side_flat_width(right_btns),
+            left_flat_w: curve_inset,
+            right_flat_w: curve_inset,
+            left_btn_count: left_btns,
+            right_btn_count: right_btns,
             fill: bp.ribbon_fill,
             stroke: bp.stroke,
             is_hovered: bp.is_hovered,

@@ -1,7 +1,6 @@
 use crate::git::{DiffLine, DiffLineKind, FileDiff};
-use crate::state::DIFF_HUNK_HEIGHT;
+use crate::state::{DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT};
 use crate::ui::views::diff_gutter::{SplitBlockAction, SplitBlockKind};
-use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -40,9 +39,8 @@ pub(crate) struct ScrollAnchor {
 pub(crate) struct SplitHunkLayout {
     pub h_idx: usize,
     pub header: String,
+    pub hidden_before: u32,
     pub is_untracked_file: bool,
-    pub untracked_path: String,
-    pub sel_count: usize,
     pub y_top: f32,
     pub header_h: f32,
     pub body_y_top: f32,
@@ -58,6 +56,7 @@ pub(crate) struct SplitHunkLayout {
 #[derive(Clone, Default)]
 pub(crate) struct SplitDiffDoc {
     pub hunks: Vec<SplitHunkLayout>,
+    pub trailing_gap: Option<(f32, u32)>,
     pub total_height: f32,
     pub max_content_px: f32,
     pub truncated_notice: Option<String>,
@@ -67,6 +66,7 @@ pub(crate) struct SplitDiffDoc {
 pub(crate) fn file_diff_signature(
     fd: &FileDiff,
     is_wt: bool,
+    is_file_compare: bool,
     selected_count: usize,
     truncated_notice: Option<&str>,
 ) -> u64 {
@@ -77,7 +77,9 @@ pub(crate) fn file_diff_signature(
     fd.is_deleted_file.hash(&mut h);
     fd.additions.hash(&mut h);
     fd.deletions.hash(&mut h);
+    fd.new_file_lines.hash(&mut h);
     is_wt.hash(&mut h);
+    is_file_compare.hash(&mut h);
     selected_count.hash(&mut h);
     truncated_notice.hash(&mut h);
     fd.hunks.len().hash(&mut h);
@@ -122,7 +124,7 @@ pub(crate) fn build_split_diff_doc(
     cols_per_pane: usize,
     word_wrap: bool,
     is_wt: bool,
-    selected_lines: &HashSet<(usize, usize)>,
+    is_file_compare: bool,
     truncated_notice: Option<String>,
 ) -> SplitDiffDoc {
     let mut hunks = Vec::with_capacity(fd.hunks.len());
@@ -134,17 +136,24 @@ pub(crate) fn build_split_diff_doc(
     let disp_path = fd.display_path();
 
     for (h_idx, hunk) in fd.hunks.iter().enumerate() {
-        let sel_count = selected_lines.iter().filter(|(h, _)| *h == h_idx).count();
+        let hidden_before = if is_file_compare { 0 } else { fd.hidden_lines_before_hunk(h_idx) };
+        let header_h = if is_file_compare {
+            DIFF_HUNK_HEIGHT
+        } else if hidden_before > 0 {
+            DIFF_LINE_HEIGHT
+        } else {
+            0.0
+        };
         let (layout, hunk_max_px) = super::builder::build_hunk_layout(
             hunk,
             h_idx,
             cursor_y,
+            header_h,
+            hidden_before,
             cols_per_pane,
             word_wrap,
             is_untracked,
-            &fd.new_path,
             disp_path,
-            sel_count,
             &mut next_block_id,
             &mut block_lookup,
         );
@@ -152,8 +161,16 @@ pub(crate) fn build_split_diff_doc(
         cursor_y = layout.body_y_top + layout.body_height;
         hunks.push(layout);
     }
+    let trailing_hidden = if is_file_compare { 0 } else { fd.hidden_lines_after_last_hunk() };
+    let trailing_gap = if trailing_hidden > 0 {
+        let y = cursor_y;
+        cursor_y += DIFF_LINE_HEIGHT;
+        Some((y, trailing_hidden))
+    } else {
+        None
+    };
     if truncated_notice.is_some() {
         cursor_y += DIFF_HUNK_HEIGHT;
     }
-    SplitDiffDoc { hunks, total_height: cursor_y, max_content_px, truncated_notice, block_lookup }
+    SplitDiffDoc { hunks, trailing_gap, total_height: cursor_y, max_content_px, truncated_notice, block_lookup }
 }

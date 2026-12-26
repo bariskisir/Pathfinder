@@ -18,7 +18,7 @@ mod split_body;
 mod syntax;
 
 pub(crate) use controls::underlined_toggle;
-pub(crate) use hunk_row::{render_hunk_header_row, render_truncated_row};
+pub(crate) use hunk_row::{render_split_hidden_gap_row, render_truncated_row};
 pub use shared::{render_diff_body, render_diff_body_with_nav};
 pub(crate) use syntax::syntax_token_color;
 

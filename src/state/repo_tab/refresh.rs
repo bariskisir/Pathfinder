@@ -127,6 +127,7 @@ impl RepoTabState {
             self.status = st;
             self.status_revision = self.status_revision.wrapping_add(1);
             self.filtered_files_cache = None;
+            self.diff_cache.clear_working_tree();
         }
         if let Some(tree) = snap.dir_tree {
             self.dir_tree = Rc::new(tree);

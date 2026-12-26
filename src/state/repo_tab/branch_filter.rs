@@ -205,7 +205,9 @@ impl RepoTabState {
                 force_expand,
                 &mut rows,
                 &|leaves| {
-                    leaves.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()).then_with(|| a.0.cmp(&b.0)));
+                    leaves.sort_by(|a, b| {
+                        crate::state::repo_tab::tag_groups::compare_tags_newest_first(&a.0, a.1, &b.0, b.1)
+                    });
                 },
                 &|display_name, depth, tag| BranchListRow::Tag { name: tag.name.clone(), display_name, depth },
             );

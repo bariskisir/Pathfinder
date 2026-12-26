@@ -1,6 +1,6 @@
 use crate::foundation::Catalog;
 use crate::git::{DiffLine, DiffLineKind, FileDiff};
-use crate::state::DIFF_HUNK_HEIGHT;
+use crate::state::{DIFF_HUNK_HEIGHT, DIFF_LINE_HEIGHT};
 use crate::ui::views::wrapped_text_height;
 use gpui_kit::{Pixels, Size, px, size};
 use std::collections::HashSet;
@@ -8,24 +8,9 @@ use std::collections::HashSet;
 const CHANGES_UNIFIED_WRAP_COLS: usize = 104;
 
 pub(super) enum DiffVirtualRow {
-    HunkHeader {
-        h_idx: usize,
-        header: String,
-        sel_count_in_hunk: usize,
-        is_untracked_file: bool,
-        untracked_path: String,
-    },
-    UnifiedLine {
-        h_idx: usize,
-        l_idx: usize,
-        line: DiffLine,
-        selectable: bool,
-        is_selected: bool,
-        row_h: f32,
-    },
-    TruncatedNotice {
-        text: String,
-    },
+    HiddenGap { gap_idx: usize, hidden_count: u32 },
+    UnifiedLine { h_idx: usize, l_idx: usize, line: DiffLine, selectable: bool, is_selected: bool, row_h: f32 },
+    TruncatedNotice { text: String },
 }
 
 pub(super) fn build_unified_diff_rows(
@@ -36,21 +21,17 @@ pub(super) fn build_unified_diff_rows(
     selected_lines: &HashSet<(usize, usize)>,
     cat: &Catalog,
 ) -> (Vec<DiffVirtualRow>, Vec<Size<Pixels>>) {
-    let estimated = fd.hunks.iter().map(|h| h.lines.len() + 1).sum::<usize>() + 1;
+    let estimated = fd.hunks.iter().map(|h| h.lines.len() + 1).sum::<usize>() + 2;
     let mut rows = Vec::with_capacity(estimated);
     let mut row_sizes = Vec::with_capacity(estimated);
+    let is_untracked_file = fd.is_new_file && fd.old_path == "/dev/null" && is_wt;
 
     for (h_idx, hunk) in fd.hunks.iter().enumerate() {
-        let sel_count_in_hunk = selected_lines.iter().filter(|(h, _)| *h == h_idx).count();
-        let is_untracked_file = fd.is_new_file && fd.old_path == "/dev/null" && is_wt;
-        rows.push(DiffVirtualRow::HunkHeader {
-            h_idx,
-            header: hunk.header.clone(),
-            sel_count_in_hunk,
-            is_untracked_file,
-            untracked_path: fd.new_path.clone(),
-        });
-        row_sizes.push(size(px(0.0), px(DIFF_HUNK_HEIGHT)));
+        let hidden_before = fd.hidden_lines_before_hunk(h_idx);
+        if hidden_before > 0 {
+            rows.push(DiffVirtualRow::HiddenGap { gap_idx: h_idx, hidden_count: hidden_before });
+            row_sizes.push(size(px(0.0), px(DIFF_LINE_HEIGHT)));
+        }
 
         for (l_idx, line) in hunk.lines.iter().enumerate() {
             let is_selected = selected_lines.contains(&(h_idx, l_idx));
@@ -68,6 +49,12 @@ pub(super) fn build_unified_diff_rows(
             });
             row_sizes.push(size(px(0.0), px(row_h)));
         }
+    }
+
+    let trailing_hidden = fd.hidden_lines_after_last_hunk();
+    if trailing_hidden > 0 {
+        rows.push(DiffVirtualRow::HiddenGap { gap_idx: fd.hunks.len(), hidden_count: trailing_hidden });
+        row_sizes.push(size(px(0.0), px(DIFF_LINE_HEIGHT)));
     }
 
     if fd.truncated {
