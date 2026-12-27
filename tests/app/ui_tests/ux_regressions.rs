@@ -22,6 +22,7 @@ fn ux_layout_cancel_and_disabled_branch(cx: &mut TestAppContext) {
         s.language = "tr".into();
         PathFinderApp::new(s, path.clone(), None, w, cx)
     });
+    let mut scrolled_toolbar = false;
     for (width, height, scale) in [
         (960., 600., 100),
         (1260., 780., 100),
@@ -50,7 +51,28 @@ fn ux_layout_cancel_and_disabled_branch(cx: &mut TestAppContext) {
             "{width}/{scale} {end:?} outside {area:?}"
         );
         scroll.set_offset(point(px(0.), px(0.)));
+        draw(v);
+        if f32::from(scroll.max_offset().x) > 1.0 {
+            v.simulate_event(gpui_kit::ScrollEvent {
+                position: area.center(),
+                delta: gpui_kit::ScrollDelta::Lines(point(0.0, -3.0)),
+                ..Default::default()
+            });
+            draw(v);
+            let after_wheel = scroll.offset().x;
+            assert!(after_wheel < px(0.), "{width}/{scale} mouse wheel did not scroll toolbar");
+            v.simulate_event(gpui_kit::ScrollEvent {
+                position: area.center(),
+                delta: gpui_kit::ScrollDelta::Pixels(point(px(20.0), px(0.0))),
+                ..Default::default()
+            });
+            draw(v);
+            assert!(scroll.offset().x > after_wheel, "{width}/{scale} touchpad scroll did not move toolbar");
+            scroll.set_offset(point(px(0.), px(0.)));
+            scrolled_toolbar = true;
+        }
     }
+    assert!(scrolled_toolbar);
     v.simulate_resize(gpui_kit::size(px(1260.), px(780.)));
     app.update_in(v, |a, w, cx| a.set_ui_scale_percent(100, Some(w), cx));
     draw(v);

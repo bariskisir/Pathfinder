@@ -13,7 +13,6 @@ use gpui_kit::ParentElement;
 use gpui_kit::StatefulInteractiveElement;
 use gpui_kit::Styled;
 use gpui_kit::Window;
-use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::div;
 use gpui_kit::px;
 use gpui_kit::rems;
@@ -43,10 +42,11 @@ pub fn render_toolbar(
     let left = div()
         .id("toolbar-actions")
         .debug_selector(|| "toolbar-actions".to_string())
-        .overflow_x_scroll()
-        .track_scroll(&app.toolbar_scroll)
-        .w_full()
+        .flex_1()
         .min_w_0()
+        .overflow_x_scroll()
+        .overflow_y_hidden()
+        .track_scroll(&app.toolbar_scroll)
         .flex()
         .items_center()
         .gap(px(1.0))
@@ -86,14 +86,6 @@ pub fn render_toolbar(
         .bg(color_to_hsla(p.title_bar_bg))
         .border_b_1()
         .border_color(colors.border)
-        .child(
-            div()
-                .relative()
-                .flex_1()
-                .min_w_0()
-                .overflow_hidden()
-                .child(left)
-                .horizontal_scrollbar(&app.toolbar_scroll),
-        )
+        .child(left)
         .child(right_controls)
 }
