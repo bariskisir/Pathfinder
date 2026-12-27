@@ -87,6 +87,8 @@ pub(super) fn render_changes_menu_btn(
 
 #[path = "inline_strip.rs"]
 mod inline_strip;
+#[path = "navigation_strip.rs"]
+mod navigation_strip;
 pub(super) use inline_strip::render_changes_inline_strip;
 #[path = "dropdown.rs"]
 mod dropdown;

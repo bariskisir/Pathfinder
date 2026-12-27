@@ -6,7 +6,7 @@ use crate::git::error::GitResult;
 use crate::git::repo::GitRepository;
 use crate::git::runner::GitCommandSpec;
 use std::fs::File;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
 
 const MAX_UNTRACKED_PREVIEW_BYTES: u64 = 256 * 1024;
 
@@ -14,13 +14,17 @@ const EMPTY_TREE_SHA: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 impl GitRepository {
     pub fn diff(&self, scope: &DiffScope, path: Option<&str>, opts: &DiffOptions) -> GitResult<Vec<FileDiff>> {
-        let mut args = vec![
-            "--no-optional-locks".to_string(),
-            "diff".to_string(),
+        let mut args = vec!["--no-optional-locks".to_string()];
+        if matches!(scope, DiffScope::Commit(_)) {
+            args.extend(["show", "--format=", "-m", "--first-parent", "--patch"].map(str::to_string));
+        } else {
+            args.push("diff".to_string());
+        }
+        args.extend([
             format!("-U{}", opts.context_lines),
             "--no-ext-diff".to_string(),
             "--find-renames".to_string(),
-        ];
+        ]);
         if opts.ignore_whitespace {
             args.push("-w".to_string());
         }
@@ -40,40 +44,7 @@ impl GitRepository {
                     .success;
                 args.push(if has_head { "HEAD" } else { EMPTY_TREE_SHA }.to_string());
             }
-            DiffScope::Commit(hash) => {
-                let mut show_args = vec![
-                    "--no-optional-locks".to_string(),
-                    "show".to_string(),
-                    "--format=".to_string(),
-                    "-m".to_string(),
-                    "--first-parent".to_string(),
-                    "--patch".to_string(),
-                    format!("-U{}", opts.context_lines),
-                    "--no-ext-diff".to_string(),
-                    "--find-renames".to_string(),
-                ];
-                if opts.ignore_whitespace {
-                    show_args.push("-w".to_string());
-                }
-                if opts.ignore_eol {
-                    show_args.push("--ignore-cr-at-eol".to_string());
-                }
-                show_args.push(hash.clone());
-                if let Some(p) = path {
-                    show_args.push("--".to_string());
-                    show_args.push(p.to_string());
-                }
-                let out = self.runner.run(&GitCommandSpec::new(&self.root, show_args).literal_paths().silent())?;
-                let mut parsed =
-                    parse_unified_diff_with_limit(&out.stdout_lossy(), opts.word_level, opts.max_lines);
-                if opts.ignore_case {
-                    apply_ignore_case_filter(&mut parsed);
-                }
-                if path.is_some() && opts.context_lines < 10_000 {
-                    self.populate_new_file_lines(scope, &mut parsed);
-                }
-                return Ok(parsed);
-            }
+            DiffScope::Commit(hash) => args.push(hash.clone()),
             DiffScope::Range { base, target } => {
                 args.push(format!("{base}..{target}"));
             }
@@ -84,8 +55,10 @@ impl GitRepository {
             args.push(p.to_string());
         }
 
-        let out = self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths().silent())?;
-        let mut parsed = parse_unified_diff_with_limit(&out.stdout_lossy(), opts.word_level, opts.max_lines);
+        let mut parsed = {
+            let out = self.runner.run(&GitCommandSpec::new(&self.root, args).literal_paths().silent())?;
+            parse_unified_diff_with_limit(&String::from_utf8_lossy(&out.stdout), opts.word_level, opts.max_lines)
+        };
         if opts.ignore_case {
             apply_ignore_case_filter(&mut parsed);
         }
@@ -174,9 +147,23 @@ impl GitRepository {
         if fd.is_binary || fd.is_new_file || fd.is_deleted_file || fd.truncated || fd.hunks.is_empty() {
             return;
         }
-        fd.new_file_lines =
-            self.read_file_bytes_for_diff_scope(scope, fd.display_path()).map(|b| count_file_lines(&b));
+        let path = fd.display_path();
+        fd.new_file_lines = match scope {
+            DiffScope::WorkingTreeVsIndex | DiffScope::WorkingTreeVsHead => {
+                File::open(self.root.join(path)).ok().and_then(|file| count_worktree_lines(file).ok())
+            }
+            _ => self.read_file_bytes_for_diff_scope(scope, path).map(|bytes| count_file_lines(&bytes)),
+        };
     }
+}
+
+fn count_worktree_lines(file: File) -> std::io::Result<u32> {
+    let mut reader = BufReader::with_capacity(64 * 1024, file);
+    let mut count = 0u32;
+    while reader.skip_until(b'\n')? != 0 {
+        count = count.saturating_add(1);
+    }
+    Ok(count)
 }
 
 fn apply_ignore_case_filter(files: &mut Vec<FileDiff>) {

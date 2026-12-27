@@ -8,7 +8,7 @@ use std::time::Instant;
 
 impl PathFinderApp {
     pub fn reload_active_diff_async(&mut self, cx: &mut Context<Self>) {
-        self.changes_find_match_idx = None;
+        self.changes_search = None;
         let diff_opts = self.diff_options();
         self.diff_gen = self.diff_gen.wrapping_add(1);
         let my_gen = self.diff_gen;

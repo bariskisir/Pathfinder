@@ -8,9 +8,7 @@ pub fn build_untracked_file_diff_limited(rel_path: &str, content: &str, max_line
     let mut lines = Vec::new();
     let mut total_lines = 0usize;
     let mut truncated = false;
-    let body = content.strip_suffix('\n').unwrap_or(content);
-    let raw_lines: Vec<&str> = if content.is_empty() { Vec::new() } else { body.split('\n').collect() };
-    for (idx, text) in raw_lines.into_iter().enumerate() {
+    for (idx, text) in content.split_terminator('\n').enumerate() {
         total_lines += 1;
         if max_lines > 0 && lines.len() >= max_lines {
             truncated = true;
@@ -60,63 +58,48 @@ pub fn build_untracked_file_diff_limited(rel_path: &str, content: &str, max_line
     }
 }
 
-pub fn to_split_rows(file_diff: &FileDiff) -> Vec<SplitDiffRow> {
-    let mut rows = Vec::new();
-    for (hunk_idx, hunk) in file_diff.hunks.iter().enumerate() {
-        rows.push(SplitDiffRow {
-            hunk_index: hunk_idx,
-            hunk_header: Some(hunk.header.clone()),
-            left: None,
-            right: None,
-            left_line_idx: None,
-            right_line_idx: None,
-        });
-
-        let mut i = 0;
-        let lines = &hunk.lines;
-        while i < lines.len() {
-            match lines[i].kind {
-                DiffLineKind::Context => {
-                    rows.push(SplitDiffRow {
-                        hunk_index: hunk_idx,
+pub fn to_split_rows(file_diff: &FileDiff) -> impl Iterator<Item = SplitDiffRow<'_>> {
+    file_diff.hunks.iter().enumerate().flat_map(|(hunk_index, hunk)| {
+        let header = SplitDiffRow { hunk_index, hunk_header: Some(&hunk.header), left: None, right: None };
+        let mut lines = hunk.lines.as_slice();
+        let mut deleted = [].iter();
+        let mut added = [].iter();
+        let body = std::iter::from_fn(move || {
+            loop {
+                if deleted.len() > 0 || added.len() > 0 {
+                    return Some(SplitDiffRow {
+                        hunk_index,
                         hunk_header: None,
-                        left: Some(lines[i].clone()),
-                        right: Some(lines[i].clone()),
-                        left_line_idx: Some(i),
-                        right_line_idx: Some(i),
+                        left: deleted.next(),
+                        right: added.next(),
                     });
-                    i += 1;
                 }
-                DiffLineKind::Deletion | DiffLineKind::Addition => {
-                    let mut dels: Vec<(usize, DiffLine)> = Vec::new();
-                    let mut adds: Vec<(usize, DiffLine)> = Vec::new();
-                    while i < lines.len() && lines[i].kind == DiffLineKind::Deletion {
-                        dels.push((i, lines[i].clone()));
-                        i += 1;
-                    }
-                    while i < lines.len() && lines[i].kind == DiffLineKind::Addition {
-                        adds.push((i, lines[i].clone()));
-                        i += 1;
-                    }
-                    let pair_len = dels.len().max(adds.len());
-                    for k in 0..pair_len {
-                        let left_pair = dels.get(k);
-                        let right_pair = adds.get(k);
-                        rows.push(SplitDiffRow {
-                            hunk_index: hunk_idx,
+                let (first, rest) = lines.split_first()?;
+                match first.kind {
+                    DiffLineKind::Context => {
+                        lines = rest;
+                        return Some(SplitDiffRow {
+                            hunk_index,
                             hunk_header: None,
-                            left: left_pair.map(|(_, l)| l.clone()),
-                            right: right_pair.map(|(_, l)| l.clone()),
-                            left_line_idx: left_pair.map(|(idx, _)| *idx),
-                            right_line_idx: right_pair.map(|(idx, _)| *idx),
+                            left: Some(first),
+                            right: Some(first),
                         });
                     }
-                }
-                DiffLineKind::NoNewline => {
-                    i += 1;
+                    DiffLineKind::NoNewline => lines = rest,
+                    DiffLineKind::Deletion | DiffLineKind::Addition => {
+                        deleted = take_run(&mut lines, DiffLineKind::Deletion).iter();
+                        added = take_run(&mut lines, DiffLineKind::Addition).iter();
+                    }
                 }
             }
-        }
-    }
-    rows
+        });
+        std::iter::once(header).chain(body)
+    })
+}
+
+fn take_run<'a>(lines: &mut &'a [DiffLine], kind: DiffLineKind) -> &'a [DiffLine] {
+    let count = lines.iter().take_while(|line| line.kind == kind).count();
+    let (run, rest) = lines.split_at(count);
+    *lines = rest;
+    run
 }

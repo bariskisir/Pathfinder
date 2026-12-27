@@ -31,7 +31,6 @@ impl PathFinderApp {
             &self.prefs_search_input,
             &self.prefs_low_level_filter_input,
             &self.prefs_shortcuts_filter_input,
-            &self.changes_goto_line_input,
         ] {
             subs.push(cx.subscribe(inp, |_this, _inp, evt: &InputEvent, cx| {
                 if matches!(evt, InputEvent::Change) {
@@ -39,12 +38,26 @@ impl PathFinderApp {
                 }
             }));
         }
-        subs.push(cx.subscribe(&self.changes_find_input, |this, _, evt: &InputEvent, cx| {
-            if matches!(evt, InputEvent::Change) {
-                this.changes_find_match_idx = None;
-                cx.notify();
+        subs.push(cx.subscribe(&self.changes_find_input, |this, _, evt: &InputEvent, cx| match evt {
+            InputEvent::Change => cx.notify(),
+            InputEvent::PressEnter { shift, .. } if this.changes_find_open && !this.has_blocking_main_modal() => {
+                this.step_changes_find(if *shift { -1 } else { 1 }, cx);
             }
+            _ => {}
         }));
+        subs.push(cx.subscribe_in(
+            &self.changes_goto_line_input,
+            window,
+            |this, _, evt: &InputEvent, window, cx| match evt {
+                InputEvent::Change => cx.notify(),
+                InputEvent::PressEnter { .. }
+                    if this.changes_goto_line_open && !this.has_blocking_main_modal() =>
+                {
+                    this.execute_changes_goto_line(window, cx);
+                }
+                _ => {}
+            },
+        ));
         subs.push(cx.subscribe(&self.commit_message_input, |_this, _inp, evt: &InputEvent, cx| {
             if matches!(evt, InputEvent::Change) {
                 cx.notify();

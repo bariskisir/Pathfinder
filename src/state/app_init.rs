@@ -140,7 +140,7 @@ impl PathFinderApp {
             changes_menu_open: false,
             changes_find_open: false,
             main_window_active: true,
-            changes_find_match_idx: None,
+            changes_search: None,
             changes_goto_line_open: false,
             changes_lang_picker_open: false,
             changes_syntax_override: None,

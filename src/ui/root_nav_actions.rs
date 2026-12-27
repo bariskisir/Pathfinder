@@ -88,6 +88,15 @@ pub(super) fn wire_navigation_actions(root: Stateful<Div>, cx: &mut Context<Path
             return;
         }
         let had_blocking_modal = this.has_blocking_main_modal();
+        if !had_blocking_modal
+            && this.context_menu.is_none()
+            && this.open_menu.is_none()
+            && !this.changes_menu_open
+            && (this.changes_find_open || this.changes_goto_line_open)
+        {
+            this.close_changes_input(w, cx);
+            return;
+        }
         let had_overlay = this.open_menu.is_some()
             || this.open_toolbar_dropdown.is_some()
             || this.files_view_menu_open

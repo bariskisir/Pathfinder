@@ -11,69 +11,51 @@ use std::rc::Rc;
 impl RepoTabState {
     pub fn release_inactive_perspective_data(&mut self, next: Perspective) {
         self.special_view = ActiveSpecialView::None;
+        self.release_history();
         match next {
-            Perspective::WorkingTree | Perspective::Review => {
-                self.log_commits.clear();
-                self.log_commits.shrink_to_fit();
-                self.log_graph.clear();
-                self.log_graph.shrink_to_fit();
-                self.log_page_offset = 0;
-                self.log_loaded = false;
-                self.log_has_more = false;
-                self.log_loading_more = false;
-                self.log_total_count = None;
-                self.loading_commit_hash = None;
-                self.selected_commit_files = Rc::new(Vec::new());
-                self.selected_commit_diffs = Rc::new(Vec::new());
-                self.selected_commit_sig = None;
-                self.selected_commit_note = None;
-                self.reflog_entries = Rc::new(Vec::new());
-                self.rebuild_virtual_sizes();
-            }
+            Perspective::WorkingTree | Perspective::Review => self.release_commit_detail(),
             Perspective::LogGraph | Perspective::Agents => {
-                self.current_diffs = Rc::new(Vec::new());
-                self.current_file_eol = None;
+                self.release_working_diff();
                 self.previewing_stash = None;
-                self.reflog_entries = Rc::new(Vec::new());
-                self.log_commits.clear();
-                self.log_graph.clear();
-                self.log_page_offset = 0;
-                self.log_loaded = false;
-                self.log_has_more = false;
-                self.log_loading_more = false;
-                self.log_total_count = None;
-                self.rebuild_virtual_sizes();
             }
-            Perspective::Workflow => {
-                self.reflog_entries = Rc::new(Vec::new());
-                self.log_commits.clear();
-                self.log_graph.clear();
-                self.log_page_offset = 0;
-                self.log_loaded = false;
-                self.log_has_more = false;
-                self.log_loading_more = false;
-                self.log_total_count = None;
-                self.rebuild_virtual_sizes();
-            }
+            Perspective::Workflow => {}
         }
     }
 
     pub fn release_background_tab_buffers(&mut self) {
-        self.log_commits.clear();
-        self.log_commits.shrink_to_fit();
-        self.log_graph.clear();
-        self.log_graph.shrink_to_fit();
+        self.release_history();
+        self.release_working_diff();
+        self.release_commit_detail();
+        self.diff_cache.clear_all();
+    }
+
+    fn release_history(&mut self) {
+        self.log_commits = Vec::new();
+        self.log_graph = Vec::new();
         self.log_page_offset = 0;
         self.log_loaded = false;
         self.log_has_more = false;
         self.log_loading_more = false;
-        self.current_diffs = Rc::new(Vec::new());
-        self.diff_cache.clear_all();
-        self.loading_commit_hash = None;
-        self.selected_commit_files = Rc::new(Vec::new());
-        self.selected_commit_diffs = Rc::new(Vec::new());
-        self.reflog_entries = Rc::new(Vec::new());
+        self.log_total_count = None;
+        self.reflog_entries = Rc::default();
         self.rebuild_virtual_sizes();
+    }
+
+    fn release_working_diff(&mut self) {
+        self.current_diffs = Rc::default();
+        self.move_preview = Default::default();
+        self.current_file_eol = None;
+        self.diff_loading = false;
+    }
+
+    fn release_commit_detail(&mut self) {
+        self.loading_commit_hash = None;
+        self.commit_diff_loading = false;
+        self.selected_commit_files = Rc::default();
+        self.selected_commit_diffs = Rc::default();
+        self.selected_commit_overview_ruler = Rc::default();
+        self.selected_commit_sig = None;
+        self.selected_commit_note = None;
     }
 
     pub fn set_log_page(

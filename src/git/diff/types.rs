@@ -132,12 +132,10 @@ impl FileDiff {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SplitDiffRow {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SplitDiffRow<'a> {
     pub hunk_index: usize,
-    pub hunk_header: Option<String>,
-    pub left: Option<DiffLine>,
-    pub right: Option<DiffLine>,
-    pub left_line_idx: Option<usize>,
-    pub right_line_idx: Option<usize>,
+    pub hunk_header: Option<&'a str>,
+    pub left: Option<&'a DiffLine>,
+    pub right: Option<&'a DiffLine>,
 }

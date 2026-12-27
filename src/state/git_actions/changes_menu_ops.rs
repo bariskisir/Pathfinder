@@ -1,7 +1,23 @@
 use crate::foundation::DiffViewMode;
 use crate::git::{DiffScope, FileDiff, to_split_rows};
-use crate::state::{PathFinderApp, ToastKind};
+use crate::state::{FocusedPane, PathFinderApp, ToastKind};
+use crate::ui::views::split_diff::{PendingSplitScroll, SplitScrollTarget};
 use gpui_kit::{Context, Window};
+use std::rc::{Rc, Weak};
+
+pub(in crate::state) struct ChangesSearch {
+    source: Weak<Vec<FileDiff>>,
+    mode: DiffViewMode,
+    query: String,
+    matches: Vec<DiffTarget>,
+    current: Option<usize>,
+}
+
+#[derive(Clone, Copy)]
+enum DiffTarget {
+    Unified(usize),
+    Split(SplitScrollTarget),
+}
 
 impl PathFinderApp {
     pub fn toggle_diff_ignore_case(&mut self, cx: &mut Context<Self>) {
@@ -49,7 +65,7 @@ impl PathFinderApp {
         self.changes_goto_line_open = false;
         self.changes_lang_picker_open = false;
         self.changes_find_open = true;
-        self.changes_find_match_idx = None;
+        self.changes_search = None;
         self.changes_find_input.update(cx, |s, cx| s.focus(window, cx));
         cx.notify();
     }
@@ -64,85 +80,109 @@ impl PathFinderApp {
         cx.notify();
     }
 
-    pub fn step_changes_find(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let query = self.changes_find_input.read(cx).value().trim().to_lowercase();
-        if query.is_empty() {
-            return;
-        }
+    pub fn close_changes_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.changes_find_open = false;
+        self.changes_goto_line_open = false;
+        self.focus_pane(FocusedPane::Changes, window, cx);
+        cx.notify();
+    }
+
+    fn changes_matches(&mut self, cx: &Context<Self>) -> Option<&mut ChangesSearch> {
+        let value = self.changes_find_input.read(cx).value();
+        let query = value.trim();
         let mode = self.settings.diff_mode;
-        let Some(rows) = self.active_tab().and_then(|tab| {
-            let fd = tab.current_diffs.first()?;
-            Some(collect_matching_diff_row_indices(fd, mode, &query))
-        }) else {
+        let tab = self.active_tab()?;
+        if query.is_empty() || tab.diff_loading {
+            self.changes_search = None;
+            return None;
+        }
+        let source = Rc::downgrade(&tab.current_diffs);
+        if self
+            .changes_search
+            .as_ref()
+            .is_none_or(|s| s.mode != mode || s.query != query || !s.source.ptr_eq(&source))
+        {
+            let mut matches = Vec::new();
+            if let Some(fd) = tab.current_diffs.first() {
+                let lower = query.to_lowercase();
+                visit_diff_rows(fd, mode, |target, _, left, right| {
+                    if left.to_lowercase().contains(&lower)
+                        || right.is_some_and(|s| s.to_lowercase().contains(&lower))
+                    {
+                        matches.push(target);
+                    }
+                });
+            }
+            self.changes_search =
+                Some(ChangesSearch { source, mode, query: query.to_string(), matches, current: None });
+        }
+        self.changes_search.as_mut()
+    }
+
+    pub fn changes_find_position(&mut self, cx: &Context<Self>) -> Option<(usize, usize)> {
+        self.changes_matches(cx).map(|s| (s.current.map_or(0, |i| i + 1), s.matches.len()))
+    }
+
+    pub fn step_changes_find(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let Some(search) = self.changes_matches(cx) else {
             return;
         };
-        if rows.is_empty() {
-            let msg = self.t("changes.find_no_matches").to_string();
-            self.notify_toast(ToastKind::Info, msg, cx);
+        let len = search.matches.len();
+        if len == 0 {
+            if !self.changes_find_open {
+                self.notify_toast(ToastKind::Info, self.t("changes.find_no_matches").to_string(), cx);
+            }
             return;
         }
-        let len = rows.len();
-        let next = match (self.changes_find_match_idx, delta >= 0) {
+        let next = match (search.current, delta >= 0) {
             (None, true) => 0,
             (None, false) => len - 1,
             (Some(i), true) => (i + 1) % len,
             (Some(i), false) => (i + len - 1) % len,
         };
-        self.changes_find_match_idx = Some(next);
-        self.scroll_changes_to(rows[next]);
+        search.current = Some(next);
+        let target = search.matches[next];
+        self.scroll_changes_to(target);
         cx.notify();
     }
 
-    pub fn count_changes_find_matches(&self, cx: &Context<Self>) -> usize {
-        let query = self.changes_find_input.read(cx).value().trim().to_lowercase();
-        if query.is_empty() {
-            return 0;
+    pub fn changes_goto_target(&self, cx: &Context<Self>) -> Option<u32> {
+        let line = self.changes_goto_line_input.read(cx).value().trim().parse::<u32>().ok()?;
+        let tab = self.active_tab()?;
+        (line > 0 && !tab.diff_loading && tab.current_diffs.first().is_some_and(|fd| !fd.hunks.is_empty()))
+            .then_some(line)
+    }
+
+    pub fn execute_changes_goto_line(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(line) = self.changes_goto_target(cx) else {
+            return;
+        };
+        let Some(fd) = self.active_tab().and_then(|tab| tab.current_diffs.first()) else {
+            return;
+        };
+        let mut best = None;
+        visit_diff_rows(fd, self.settings.diff_mode, |target, number, _, _| {
+            let distance = number.abs_diff(line);
+            if best.is_none_or(|(d, _)| distance < d) {
+                best = Some((distance, target));
+            }
+        });
+        if let Some((_, target)) = best {
+            self.scroll_changes_to(target);
+            self.close_changes_input(window, cx);
         }
-        let mode = self.settings.diff_mode;
-        self.active_tab()
-            .and_then(|tab| tab.current_diffs.first())
-            .map(|fd| collect_matching_diff_row_indices(fd, mode, &query).len())
-            .unwrap_or(0)
     }
 
-    pub fn execute_changes_goto_line(&mut self, cx: &mut Context<Self>) {
-        let raw = self.changes_goto_line_input.read(cx).value().trim().to_string();
-        let Ok(target_line) = raw.parse::<u32>() else {
-            return;
-        };
-        let mode = self.settings.diff_mode;
-        let Some(row_idx) = self.active_tab().and_then(|tab| {
-            let fd = tab.current_diffs.first()?;
-            find_diff_row_for_line(fd, mode, target_line)
-        }) else {
-            return;
-        };
-        self.scroll_changes_to(row_idx);
-        self.changes_goto_line_open = false;
-        cx.notify();
-    }
-
-    fn scroll_changes_to(&self, row: usize) {
-        use crate::ui::views::split_diff::{PendingSplitScroll, SplitScrollTarget};
+    fn scroll_changes_to(&self, target: DiffTarget) {
         let Some(tab) = self.active_tab() else {
             return;
         };
         let strategy = gpui_kit::ScrollStrategy::Center;
-        if self.settings.diff_mode == DiffViewMode::Split {
-            if let Some(fd) = tab.current_diffs.first()
-                && let Some(sr) = split_rows(fd).nth(row)
-            {
-                let right = sr.right.as_ref().and_then(|l| l.new_lineno);
-                let left = sr.left.as_ref().and_then(|l| l.old_lineno);
-                if let Some(n) = right.or(left) {
-                    tab.pending_diff_scroll.set(Some(PendingSplitScroll {
-                        target: SplitScrollTarget::Line(sr.hunk_index, n, right.is_some()),
-                        strategy,
-                    }));
-                }
+        match target {
+            DiffTarget::Split(target) => {
+                tab.pending_diff_scroll.set(Some(PendingSplitScroll { target, strategy }))
             }
-        } else {
-            tab.diff_scroll_handle.scroll_to_item(row, strategy);
+            DiffTarget::Unified(row) => tab.diff_scroll_handle.scroll_to_item(row, strategy),
         }
     }
 
@@ -153,73 +193,34 @@ impl PathFinderApp {
     }
 }
 
-fn collect_matching_diff_row_indices(fd: &FileDiff, mode: DiffViewMode, query_lower: &str) -> Vec<usize> {
-    let mut out = Vec::new();
+fn visit_diff_rows(fd: &FileDiff, mode: DiffViewMode, mut visit: impl FnMut(DiffTarget, u32, &str, Option<&str>)) {
     match mode {
         DiffViewMode::Unified => {
-            let mut row = 0usize;
-            for (h_idx, h) in fd.hunks.iter().enumerate() {
-                row += usize::from(fd.hidden_lines_before_hunk(h_idx) > 0);
-                for l in &h.lines {
-                    if l.content.to_lowercase().contains(query_lower) {
-                        out.push(row);
+            let mut row = 0;
+            for (idx, hunk) in fd.hunks.iter().enumerate() {
+                row += usize::from(fd.hidden_lines_before_hunk(idx) > 0);
+                for line in &hunk.lines {
+                    if let Some(number) = line.new_lineno.or(line.old_lineno) {
+                        visit(DiffTarget::Unified(row), number, &line.content, None);
                     }
                     row += 1;
                 }
             }
         }
         DiffViewMode::Split => {
-            for (idx, sr) in split_rows(fd).enumerate() {
-                let left_hit = sr.left.as_ref().is_some_and(|l| l.content.to_lowercase().contains(query_lower));
-                let right_hit = sr.right.as_ref().is_some_and(|l| l.content.to_lowercase().contains(query_lower));
-                if left_hit || right_hit {
-                    out.push(idx);
+            for row in to_split_rows(fd) {
+                let right = row.right.and_then(|line| line.new_lineno);
+                let left = row.left.and_then(|line| line.old_lineno);
+                if let Some(number) = right.or(left) {
+                    let target = SplitScrollTarget::Line(row.hunk_index, number, right.is_some());
+                    let text = row.left.or(row.right).map_or("", |line| line.content.as_str());
+                    let other = row
+                        .left
+                        .zip(row.right)
+                        .and_then(|(l, r)| (!std::ptr::eq(l, r)).then_some(r.content.as_str()));
+                    visit(DiffTarget::Split(target), number, text, other);
                 }
             }
         }
     }
-    out
-}
-
-fn find_diff_row_for_line(fd: &FileDiff, mode: DiffViewMode, target: u32) -> Option<usize> {
-    let mut best: Option<(u32, usize)> = None;
-    let consider = |best: &mut Option<(u32, usize)>, lineno: u32, idx: usize| {
-        let dist = lineno.abs_diff(target);
-        if best.is_none_or(|(b_dist, _)| dist < b_dist) {
-            *best = Some((dist, idx));
-        }
-    };
-    match mode {
-        DiffViewMode::Unified => {
-            let mut row = 0usize;
-            for (h_idx, h) in fd.hunks.iter().enumerate() {
-                row += usize::from(fd.hidden_lines_before_hunk(h_idx) > 0);
-                for l in &h.lines {
-                    if let Some(n) = l.new_lineno.or(l.old_lineno) {
-                        consider(&mut best, n, row);
-                    }
-                    row += 1;
-                }
-            }
-        }
-        DiffViewMode::Split => {
-            for (idx, sr) in split_rows(fd).enumerate() {
-                if let Some(n) = sr
-                    .right
-                    .as_ref()
-                    .and_then(|l| l.new_lineno)
-                    .or_else(|| sr.left.as_ref().and_then(|l| l.old_lineno))
-                {
-                    consider(&mut best, n, idx);
-                }
-            }
-        }
-    }
-    best.map(|(_, idx)| idx)
-}
-
-fn split_rows(fd: &FileDiff) -> impl Iterator<Item = crate::git::SplitDiffRow> + '_ {
-    to_split_rows(fd)
-        .into_iter()
-        .filter(|r| r.hunk_header.is_none() || fd.hidden_lines_before_hunk(r.hunk_index) > 0)
 }

@@ -22,7 +22,7 @@ fn test_diff_unified_split_word_level_and_whitespace() {
     assert!(del_line.inline_spans.iter().any(|s| s.emphasized));
     assert!(add_line.inline_spans.iter().any(|s| s.emphasized));
 
-    let split = to_split_rows(fd);
+    let split: Vec<_> = to_split_rows(fd).collect();
     assert!(split.iter().any(|r| r.hunk_header.is_some()));
     assert!(split.iter().any(|r| r.left.is_some() && r.right.is_some()));
 
@@ -35,6 +35,20 @@ fn test_diff_unified_split_word_level_and_whitespace() {
         )
         .unwrap();
     assert!(ws_ignored.is_empty());
+}
+
+#[test]
+fn working_diff_counts_long_lines_across_buffer_boundaries() {
+    let (_dir, repo) = setup_repo();
+    let tail = "x".repeat(130_000);
+    let original = format!("old\n2\n3\n4\n5\n{tail}\nlast");
+    write_and_commit(&repo, "long.txt", &original, "initial");
+    for end in ["", "\n"] {
+        let new = format!("new\n2\n3\n4\n5\n{tail}\nlast{end}");
+        fs::write(repo.root().join("long.txt"), new).unwrap();
+        let diffs = repo.diff(&DiffScope::WorkingTreeVsIndex, Some("long.txt"), &DiffOptions::default()).unwrap();
+        assert_eq!(diffs[0].new_file_lines, Some(7));
+    }
 }
 
 #[test]

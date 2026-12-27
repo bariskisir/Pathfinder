@@ -8,7 +8,7 @@ fn focused_change_pair(
     fd: Option<&FileDiff>,
     active_change_idx: usize,
     editing_line: Option<usize>,
-) -> (Option<DiffLine>, Option<DiffLine>, usize) {
+) -> (Option<&DiffLine>, Option<&DiffLine>, usize) {
     let Some(fd) = fd else {
         return (None, None, editing_line.map_or(1, |l| l + 1));
     };
@@ -16,7 +16,7 @@ fn focused_change_pair(
     let rows = to_split_rows(fd);
     let mut change_idx = 0usize;
     let mut in_change = false;
-    let mut matched: Option<(Option<DiffLine>, Option<DiffLine>, usize)> = None;
+    let mut matched: Option<(Option<&DiffLine>, Option<&DiffLine>, usize)> = None;
 
     for row in rows {
         if row.hunk_header.is_some() {
@@ -24,13 +24,13 @@ fn focused_change_pair(
             continue;
         }
         if let Some(el) = editing_line
-            && row.right.as_ref().and_then(|r| r.new_lineno).is_some_and(|n| (n as usize) == el + 1)
+            && row.right.and_then(|r| r.new_lineno).is_some_and(|n| (n as usize) == el + 1)
         {
             return (row.left, row.right, el + 1);
         }
 
-        let is_changed = row.left.as_ref().is_some_and(|l| l.kind != DiffLineKind::Context)
-            || row.right.as_ref().is_some_and(|r| r.kind != DiffLineKind::Context);
+        let is_changed = row.left.is_some_and(|l| l.kind != DiffLineKind::Context)
+            || row.right.is_some_and(|r| r.kind != DiffLineKind::Context);
 
         if is_changed {
             if !in_change {
@@ -38,10 +38,12 @@ fn focused_change_pair(
                 if change_idx == active_change_idx && matched.is_none() {
                     let lno = row
                         .right
-                        .as_ref()
                         .and_then(|r| r.new_lineno)
-                        .or_else(|| row.left.as_ref().and_then(|l| l.old_lineno))
+                        .or_else(|| row.left.and_then(|l| l.old_lineno))
                         .unwrap_or(1) as usize;
+                    if editing_line.is_none() {
+                        return (row.left, row.right, lno);
+                    }
                     matched = Some((row.left, row.right, lno));
                 }
                 change_idx += 1;
@@ -82,7 +84,7 @@ pub(super) fn render_inline_diff_and_status(
                              row_bg: gpui_kit::Hsla,
                              word_bg: gpui_kit::Hsla,
                              tag_col: gpui_kit::Hsla,
-                             line: Option<DiffLine>,
+                             line: Option<&DiffLine>,
                              is_old: bool| {
         let (lno_str, code_el) = match line {
             Some(dl) => {

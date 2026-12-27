@@ -90,7 +90,7 @@ pub struct PathFinderApp {
     pub changes_menu_open: bool,
     pub changes_find_open: bool,
     pub(crate) main_window_active: bool,
-    pub changes_find_match_idx: Option<usize>,
+    changes_search: Option<git_actions::ChangesSearch>,
     pub changes_goto_line_open: bool,
     pub changes_lang_picker_open: bool,
     pub changes_syntax_override: Option<String>,

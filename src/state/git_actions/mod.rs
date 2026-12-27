@@ -1,5 +1,6 @@
 mod branches_tags;
 mod changes_menu_ops;
+pub(super) use changes_menu_ops::ChangesSearch;
 mod history_files;
 mod local;
 mod menu_edit;

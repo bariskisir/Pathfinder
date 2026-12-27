@@ -1,6 +1,7 @@
 mod branches_tabs;
 mod common;
 mod diff_cache_and_gutter;
+mod diff_navigation;
 mod file_list_scroll;
 mod journal_scroll;
 mod modal_overlay;
