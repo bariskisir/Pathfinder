@@ -1,5 +1,6 @@
 mod advanced;
 mod branch;
+mod confirmations;
 mod force_push_dialog;
 mod git_missing;
 mod history;
@@ -47,6 +48,10 @@ pub fn render_active_modal(
 
     let (title, width, body): (String, f32, gpui_kit::AnyElement) = match modal_kind {
         ActiveModal::None => return None,
+        m @ (ActiveModal::CommitComments { .. }
+        | ActiveModal::ConfirmTransfer { .. }
+        | ActiveModal::DiscardLines { .. }
+        | ActiveModal::UnsavedCompare { .. }) => confirmations::render(app, m, &p, cx),
         ActiveModal::GitMissing => git_missing::render(app, &p, cx),
         ActiveModal::Preferences(tab) => (
             app.t("prefs.title").to_string(),

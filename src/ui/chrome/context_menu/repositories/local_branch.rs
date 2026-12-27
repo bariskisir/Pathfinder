@@ -74,7 +74,7 @@ pub(super) fn build_local_branch_entries(app: &PathFinderApp, name: String, is_c
             Box::new(move |a, w, cx| {
                 let (rem, br) = resolve_local_branch_remote(a, &b_pto);
                 a.open_modal(
-                    ActiveModal::PushTo { force_with_lease: false, force: false, push_tags: false },
+                    ActiveModal::PushTo { force_with_lease: false, push_tags: false },
                     &[&rem, &br],
                     w,
                     cx,

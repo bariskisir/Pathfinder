@@ -34,6 +34,7 @@ use std::rc::Rc;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SplitScrollTarget {
     Top,
+    Line(usize, u32, bool),
     Hunk(usize),
     Block(usize),
 }

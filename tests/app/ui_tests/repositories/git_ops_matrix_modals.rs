@@ -53,7 +53,7 @@ pub fn verify_context_menus_and_modals(
         ActiveModal::ResetToRef { target: "HEAD".into(), mode: ResetMode::Mixed },
         ActiveModal::CreateTag { target: None, annotated: true, gpg_sign: false },
         ActiveModal::SaveStash { include_untracked: true, keep_index: false, selected_only: false },
-        ActiveModal::PushTo { force_with_lease: true, force: false, push_tags: false },
+        ActiveModal::PushTo { force_with_lease: true, push_tags: false },
         ActiveModal::GitFlowConfig,
         ActiveModal::GitFlowAction(GitFlowActionKind::StartHotfix),
         ActiveModal::GitFlowAction(GitFlowActionKind::FinishHotfix),

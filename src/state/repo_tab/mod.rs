@@ -90,6 +90,8 @@ pub struct RepoTabState {
     pub(crate) compare_request: u64,
     pub(crate) journal_comparison_request: u64,
     pub(crate) editor_request: u64,
+    pub inconsistent_submodules: bool,
+    pub comment_marker: String,
     pub repo: GitRepository,
     pub status: RepoStatusSnapshot,
     pub status_revision: u64,
@@ -109,6 +111,7 @@ pub struct RepoTabState {
     pub diff_loading: bool,
     pub current_diffs: Rc<Vec<FileDiff>>,
     pub current_file_eol: Option<&'static str>,
+    pub(crate) move_preview: diff_cache::MovePreview,
     pub(crate) diff_cache: diff_cache::DiffPrefetchCache,
     pub diff_scroll_handle: VirtualListScrollHandle,
     pub pending_diff_scroll:

@@ -18,12 +18,16 @@ impl PathFinderApp {
         let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
             return;
         };
+        if self.guard_unsaved_compare(false, cx) {
+            return;
+        }
         if self.detail_windows.enabled {
             self.detail_windows.focus_special_view = true;
         } else {
             self.return_commit_inspector = Some((hash.clone(), file_idx));
             self.modal = ActiveModal::None;
         }
+        let origin = self.active_session();
         let root = repo.root().to_path_buf();
         let word_wrap = self.settings.diff_word_wrap;
         let opts = DiffOptions {
@@ -41,6 +45,8 @@ impl PathFinderApp {
         let busy = self.tf("busy.loading_file_compare", &[("path", &rel_path)]);
         self.begin_job(busy, cx);
 
+        self.compare_gen = self.compare_gen.wrapping_add(1);
+        let generation = self.compare_gen;
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx
                 .background_executor()
@@ -67,6 +73,9 @@ impl PathFinderApp {
 
             let _ = this.update(cx, |app, cx| {
                 app.end_job(cx);
+                if app.active_session() != origin || app.compare_gen != generation || app.compare_has_edits(cx) {
+                    return;
+                }
                 let (scope, diffs, ruler, left_content, right_content) = res;
                 let (left_label, right_label) = file_compare_pane_labels(&scope, &index_lbl, &wt_lbl);
                 let has_changes =

@@ -94,6 +94,12 @@ pub fn apply_theme(
 
     Theme::update(cx, |theme| {
         configure_metrics(theme, settings);
+        let style = &mut std::sync::Arc::make_mut(&mut theme.highlight_theme).style;
+        style.editor_active_line = Some(if settings.editor_behavior.highlight_current_line {
+            color_to_hsla(palette.list_hover_bg)
+        } else {
+            gpui_kit::transparent_black()
+        });
         apply_colors(theme, &palette);
     });
     sync_active_mono_font(cx);

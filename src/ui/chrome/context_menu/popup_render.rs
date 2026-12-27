@@ -31,7 +31,6 @@ fn render_ctx_item_row(
     } else {
         fg
     };
-    let sc_col = if !enabled { muted.opacity(0.45) } else { muted };
     let dbg_id = id.clone();
     let mut row = div()
         .id(SharedString::from(format!("ctx-{id}")))
@@ -68,9 +67,7 @@ fn render_ctx_item_row(
     }
 
     row.child(div().overflow_hidden().whitespace_nowrap().child(label))
-        .when(!shortcut.is_empty(), |el| {
-            el.child(div().flex_shrink_0().text_color(sc_col).whitespace_nowrap().child(shortcut))
-        })
+        .when(!shortcut.is_empty(), |el| el.child(div().flex_shrink_0().whitespace_nowrap().child(shortcut)))
         .into_any_element()
 }
 

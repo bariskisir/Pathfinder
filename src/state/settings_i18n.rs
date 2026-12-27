@@ -26,6 +26,18 @@ impl PathFinderApp {
         self.catalog = Catalog::load_default(locale_code);
         self.settings.language = self.catalog.active_code().to_string();
         if let Some(w) = window {
+            for (input, key) in [
+                (&self.prefs_search_input, "prefs.search_placeholder"),
+                (&self.prefs_low_level_filter_input, "prefs.low_level_filter"),
+                (&self.prefs_low_level_value_input, "prefs.low_level_value_placeholder"),
+                (&self.prefs_shortcuts_filter_input, "prefs.low_level_filter"),
+                (&self.prefs_shortcuts_assign_input, "prefs.shortcut_col_shortcut"),
+                (&self.changes_find_input, "changes.find_placeholder"),
+                (&self.changes_goto_line_input, "changes.goto_line_placeholder"),
+            ] {
+                let placeholder = self.t(key).to_string();
+                input.update(cx, |s, cx| s.set_placeholder(placeholder, w, cx));
+            }
             let revision_ph = self.t("integration.filter").to_owned();
             self.revision_filter.update(cx, |s, cx| s.set_placeholder(revision_ph, w, cx));
             let filter_ph = self.catalog.t("files.filter_placeholder").to_string();
@@ -135,7 +147,43 @@ impl PathFinderApp {
         self.tabs.get_mut(self.active_tab_idx)
     }
 
+    pub(crate) fn cancel_preferences(&mut self, cx: &mut Context<Self>) {
+        self.modal = ActiveModal::None;
+        if let Some(settings) = self.original_preferences.take() {
+            let changed = self.settings.git_executable != settings.git_executable;
+            let refresh = self.settings.detect_renames != settings.detect_renames
+                || self.settings.detect_renames_untracked != settings.detect_renames_untracked;
+            self.settings = settings;
+            if changed {
+                self.recheck_system_git(self.settings.git_executable.clone(), cx);
+            }
+            if refresh {
+                self.refresh_active_repo_with_recount(false, cx);
+            }
+            let lang = self.settings.language.clone();
+            self.catalog = Catalog::load_default(&lang);
+            self.persist_settings();
+            if let Some(wh) = self.detail_windows.main_window {
+                self.defer_in_window(
+                    wh,
+                    |a, w, cx| {
+                        let lang = a.settings.language.clone();
+                        a.code_editor_input
+                            .update(cx, |s, cx| s.set_show_whitespaces(a.settings.show_whitespace_chars, w, cx));
+                        w.set_rem_size(gpui_kit::px(16.0 * a.settings.ui_scale_factor()));
+                        a.ui_scale_slider
+                            .update(cx, |s, cx| s.set_value(f32::from(a.settings.ui_scale_percent), w, cx));
+                        a.set_language_in_window(&lang, Some(w), cx);
+                        a.refresh_theme(None, Some(w), cx);
+                    },
+                    cx,
+                );
+            }
+        }
+        cx.notify();
+    }
+
     pub fn persist_settings(&self) {
-        let _ = self.settings.save_to_path(&self.settings_path);
+        self.settings_failure.set(self.settings.save_to_path(&self.settings_path).is_err());
     }
 }

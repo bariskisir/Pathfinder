@@ -134,8 +134,11 @@ pub fn render_changes_pane(
         t("pane.changes")
     };
 
+    let syntax = app.changes_syntax_override.clone();
+    let detect_moves = app.settings.diff_detect_moves;
+    let marked = app.active_tab_mut().and_then(|tab| tab.move_preview.get(&diffs, detect_moves));
     let diff_body = body::render_diff_body_inner(
-        diffs.first(),
+        marked.or_else(|| diffs.first()),
         repo_root.as_deref(),
         &scope,
         diff_mode,
@@ -148,7 +151,7 @@ pub fn render_changes_pane(
         diff_scroll_handle,
         pending_diff_scroll,
         None,
-        app.changes_syntax_override.as_deref(),
+        syntax.as_deref(),
         "changes-diff-vlist",
         cx,
     );

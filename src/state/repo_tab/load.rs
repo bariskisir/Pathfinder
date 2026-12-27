@@ -55,6 +55,13 @@ impl RepoTabState {
         let (status, dir_tree) = status_res?;
 
         Ok(FastRepoLoadSnapshot {
+            inconsistent_submodules: repo.inconsistent_submodules(),
+            comment_marker: repo
+                .config_get("core.commentChar")
+                .ok()
+                .flatten()
+                .filter(|s| !s.is_empty() && s != "auto")
+                .unwrap_or_else(|| "#".into()),
             worktrees: repo.list_worktrees().unwrap_or_default(),
             repo,
             status,
@@ -87,6 +94,8 @@ impl RepoTabState {
 
         let mut tab = Self {
             repo: snap.repo,
+            inconsistent_submodules: snap.inconsistent_submodules,
+            comment_marker: snap.comment_marker,
             session_id: uuid::Uuid::new_v4(),
             needs_refresh: false,
             tree_request: 0,
@@ -111,6 +120,7 @@ impl RepoTabState {
             diff_loading: false,
             current_diffs: Rc::new(Vec::new()),
             current_file_eol: None,
+            move_preview: Default::default(),
             diff_cache: super::diff_cache::DiffPrefetchCache::new(),
             diff_scroll_handle: VirtualListScrollHandle::new(),
             pending_diff_scroll: std::rc::Rc::new(std::cell::Cell::new(None)),

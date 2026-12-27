@@ -107,3 +107,16 @@ fn diff_cache_invalidation_and_capacity_eviction() {
     cache.clear_all();
     assert_eq!(cache.commit_len(), 0);
 }
+
+#[test]
+fn move_preview_keeps_patch_text_and_respects_toggle() {
+    let raw = "diff --git a/sample b/sample\n--- a/sample\n+++ b/sample\n@@ -1,3 +1,3 @@\n-moved text\n first\n second\n+moved text\n";
+    let diffs = Rc::new(crate::git::parse_unified_diff(raw, true));
+    let mut cache = MovePreview::default();
+    let display = cache.get(&diffs, true).unwrap();
+    assert_eq!(display.hunks[0].lines[0].content, "→3 moved text");
+    assert_eq!(display.hunks[0].lines[3].content, "←1 moved text");
+    assert_eq!(diffs[0].hunks[0].lines[0].content, "moved text");
+    assert!(cache.get(&diffs, false).is_none());
+    assert!(cache.get(&sample_diff("other"), true).is_none());
+}

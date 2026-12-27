@@ -4,6 +4,10 @@ use crate::git::runner::GitCommandSpec;
 
 impl GitRepository {
     pub fn commit(&self, opts: &CommitOptions) -> GitResult<String> {
+        self.commit_in_index(opts, None)
+    }
+
+    pub(super) fn commit_in_index(&self, opts: &CommitOptions, index: Option<&str>) -> GitResult<String> {
         if opts.message.trim().is_empty() && !opts.amend {
             return Err(GitError::InvalidInput("commit message cannot be empty".to_string()));
         }
@@ -26,6 +30,9 @@ impl GitRepository {
         if opts.message.trim().is_empty() && opts.amend {
             args.push("--no-edit".to_string());
         } else {
+            if opts.message.lines().any(|l| l.trim_end() != l) {
+                args.push("--cleanup=verbatim".to_string());
+            }
             args.push("-F".to_string());
             args.push("-".to_string());
         }
@@ -33,6 +40,9 @@ impl GitRepository {
         let mut spec = GitCommandSpec::new(&self.root, args);
         if !opts.message.trim().is_empty() {
             spec = spec.with_stdin(opts.message.as_bytes().to_vec());
+        }
+        if let Some(path) = index {
+            spec = spec.with_env("GIT_INDEX_FILE", path);
         }
         self.runner.run(&spec)?;
         let sha = self.runner.run(&GitCommandSpec::new(&self.root, ["rev-parse", "HEAD"]).silent())?;

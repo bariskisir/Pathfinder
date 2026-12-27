@@ -106,7 +106,7 @@ pub(super) fn build_branch_section_entries(
                         let br =
                             a.active_tab().and_then(|tab| tab.status.branch.head_name.clone()).unwrap_or_default();
                         a.open_modal(
-                            ActiveModal::PushTo { force_with_lease: false, force: false, push_tags: false },
+                            ActiveModal::PushTo { force_with_lease: false, push_tags: false },
                             &[&r_push, &br],
                             w,
                             cx,

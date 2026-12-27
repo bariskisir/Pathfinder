@@ -9,10 +9,17 @@ impl PathFinderApp {
             return;
         };
         let wh = window.window_handle();
+        let origin = self.active_session();
+        let original = self.commit_message_input.read(cx).value().to_string();
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let tpl = cx.background_executor().spawn(async move { repo.read_commit_template() }).await;
             let _ = cx.update_window(wh, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
+                    if app.active_session() != origin
+                        || app.commit_message_input.read(cx).value().as_ref() != original
+                    {
+                        return;
+                    }
                     if let Some(text) = tpl {
                         app.commit_message_input.update(cx, |s, cx| s.set_value(text, window, cx));
                         let msg = app.t("toast.loaded_commit_template").to_string();

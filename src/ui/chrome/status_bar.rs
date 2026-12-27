@@ -49,7 +49,17 @@ pub fn render_status_bar(
     let err_fg = color_to_hsla(p.error_fg);
 
     let is_busy = app.busy_label.is_some();
-    let left_status = app.busy_label.clone().unwrap_or_else(|| cat.t("status.ready").to_string());
+    let warning = if app.settings_failure.get() {
+        Some("prefs.save_failed")
+    } else if app.settings.warn_submodule_config && app.active_tab().is_some_and(|t| t.inconsistent_submodules) {
+        Some("status.submodule_warning")
+    } else {
+        None
+    };
+    let left_status = warning
+        .map(|key| cat.t(key).to_string())
+        .or_else(|| app.busy_label.clone())
+        .unwrap_or_else(|| cat.t("status.ready").to_string());
 
     let (branch_text, counts_text, ahead, behind, repo_label, repo_icon) = if let Some(tab) = app.active_tab() {
         let br = tab.status.branch.display_name();
@@ -123,7 +133,12 @@ pub fn render_status_bar(
                         .flex()
                         .items_center()
                         .gap(px(5.0))
-                        .child(div().whitespace_nowrap().text_color(fg).child(left_status))
+                        .child(
+                            div()
+                                .whitespace_nowrap()
+                                .text_color(if warning.is_some() { color_to_hsla(p.error_fg) } else { fg })
+                                .child(left_status),
+                        )
                         .when(is_busy, |el| {
                             el.child(
                                 div()

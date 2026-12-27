@@ -18,6 +18,10 @@ pub enum ActiveModal {
     PullOptions { mode: PullMode, autostash: bool, prune: bool },
     FetchOptions { all_remotes: bool, prune: bool, tags: bool },
     CommitDialog,
+    CommitComments { dialog: bool, and_push: bool },
+    ConfirmTransfer { hashes: Vec<String>, revert: bool, origin: uuid::Uuid },
+    DiscardLines { diff: std::rc::Rc<crate::git::FileDiff>, lines: Vec<(usize,usize)>, origin: uuid::Uuid, compare:bool },
+    UnsavedCompare { path:String, reload:bool, origin:uuid::Uuid },
     CreateBranch,
     CheckoutRef,
     RenameBranch { old_name: String },
@@ -26,7 +30,7 @@ pub enum ActiveModal {
     DeleteRemoteTagConfirm { remote: String, name: String },
     DropStashConfirm { selector: String, message: String },
     ClearStashesConfirm,
-    PushConfirm { branch: String, remote: String },
+    PushConfirm { branch: String, remote: String, target: PushTarget, origin: uuid::Uuid },
     ResetConfirm { branch: String, hash: String, short_hash: String },
     UndoLastCommitConfirm { subject: String },
     AbortOperationConfirm { kind: String },
@@ -62,7 +66,7 @@ pub enum ActiveModal {
     SaveStash { include_untracked: bool, keep_index: bool, selected_only: bool },
     ManageRemotes { editing_remote: Option<String>, fetch_after_add: bool, test_status: Option<(bool, String)> },
     RenameRemote { old_name: String },
-    PushTo { force_with_lease: bool, force: bool, push_tags: bool },
+    PushTo { force_with_lease: bool, push_tags: bool },
     GitFlowConfig,
     GitFlowAction(GitFlowActionKind),
     SubmodulesManager,
@@ -144,4 +148,11 @@ pub struct TransferPlan {
     pub revert: bool,
     pub no_commit: bool,
     pub append_sha: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PushTarget {
+    Current,
+    Branch { set_upstream: bool },
+    Tag,
 }

@@ -40,8 +40,8 @@ pub fn render(
             remotes::render_manage_remotes(app, editing_remote, fetch_after_add, test_status, p, cx)
         }
         ActiveModal::RenameRemote { old_name } => remotes::render_rename_remote(app, old_name, p, cx),
-        ActiveModal::PushTo { force_with_lease, force, push_tags } => {
-            push_to::render_push_to(app, force_with_lease, force, push_tags, p, cx)
+        ActiveModal::PushTo { force_with_lease, push_tags } => {
+            push_to::render_push_to(app, force_with_lease, push_tags, p, cx)
         }
         ActiveModal::RepoSettings { entries } => repo_settings::render_repo_settings(app, entries, p, cx),
         ActiveModal::CommitMessageHistory => init_history::render_commit_message_history(app, p, cx),

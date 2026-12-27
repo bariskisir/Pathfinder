@@ -127,8 +127,10 @@ pub(super) fn render_behavior_tab(
             app.settings.show_whitespace_chars,
             p,
             cx,
-            Box::new(|a, _, cx| {
+            Box::new(|a, w, cx| {
                 a.settings.show_whitespace_chars = !a.settings.show_whitespace_chars;
+                a.code_editor_input
+                    .update(cx, |s, cx| s.set_show_whitespaces(a.settings.show_whitespace_chars, w, cx));
                 a.persist_settings();
                 cx.notify();
             }),
@@ -142,6 +144,7 @@ pub(super) fn render_behavior_tab(
             Box::new(|a, _, cx| {
                 a.settings.editor_behavior.highlight_current_line =
                     !a.settings.editor_behavior.highlight_current_line;
+                a.refresh_theme(None, None, cx);
                 a.persist_settings();
                 cx.notify();
             }),

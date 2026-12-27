@@ -1,6 +1,6 @@
 use crate::foundation::{Catalog, PathFinderPalette};
 use crate::git::ReflogEntry;
-use crate::state::{ContextMenuTarget, PathFinderApp};
+use crate::state::{FocusedPane, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
@@ -35,7 +35,7 @@ pub(super) fn render_reflog_tab(
         rl = rl
             .child(div().p(px(8.0)).text_xs().text_color(muted).child(cat.t("workflow.reflog_empty").to_string()));
     } else {
-        for (i, entry) in reflog.iter().take(40).enumerate() {
+        for (i, entry) in reflog.iter().enumerate() {
             let h_click = entry.hash.clone();
             let h_ctx = entry.hash.clone();
             let sh_ctx = entry.short_hash.clone();
@@ -43,6 +43,7 @@ pub(super) fn render_reflog_tab(
             rl = rl.child(
                 div()
                     .id(SharedString::from(format!("wf-rf-{i}")))
+                    .debug_selector(move || format!("wf-rf-{i}"))
                     .flex_shrink_0()
                     .p(px(5.0))
                     .rounded(px(3.0))
@@ -61,15 +62,15 @@ pub(super) fn render_reflog_tab(
                     }))
                     .on_mouse_down(
                         MouseButton::Right,
-                        cx.listener(move |this, evt: &MouseDownEvent, _, cx| {
+                        cx.listener(move |this, evt: &MouseDownEvent, w, cx| {
                             cx.stop_propagation();
-                            this.open_context_menu(
-                                ContextMenuTarget::Commit {
-                                    hash: h_ctx.clone(),
-                                    short_hash: sh_ctx.clone(),
-                                    subject: sub_ctx.clone(),
-                                },
+                            this.handle_commit_row_right_click(
+                                h_ctx.clone(),
+                                sh_ctx.clone(),
+                                sub_ctx.clone(),
+                                FocusedPane::WorkflowGraph,
                                 evt.position,
+                                w,
                                 cx,
                             );
                         }),

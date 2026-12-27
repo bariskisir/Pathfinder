@@ -61,8 +61,8 @@ pub fn render(
             confirm_stash::render_drop_stash(app, selector, message, p, cx)
         }
         ActiveModal::ClearStashesConfirm => confirm_ops::render_clear_stashes_confirm(app, p, cx),
-        ActiveModal::PushConfirm { branch, remote } => {
-            confirm_ops::render_push_confirm(app, branch, remote, p, cx)
+        ActiveModal::PushConfirm { branch, remote, target, origin } => {
+            confirm_ops::render_push_confirm(app, branch, remote, target, origin, p, cx)
         }
         ActiveModal::ResetConfirm { branch, hash, short_hash } => {
             confirm_ops::render_reset_confirm(app, branch, hash, short_hash, p, cx)

@@ -19,7 +19,11 @@ pub(super) fn build_commit_entries(
     let (selected_hashes, is_on_current_journal, is_unpushed) = app
         .active_tab()
         .map(|tab| {
-            let sel = tab.selected_commit_hashes.clone();
+            let sel = if tab.selected_commit_hashes.contains(&hash) {
+                tab.selected_commit_hashes.clone()
+            } else {
+                vec![hash.clone()]
+            };
             let journal_pos = tab.journal.iter().position(|r| r.commit.hash == hash);
             let on_journal = journal_pos.is_some();
             let unpushed =
@@ -65,17 +69,7 @@ pub(super) fn build_commit_entries(
             true,
             false,
             Box::new(move |a, _, cx| {
-                if sel_cp.len() >= 2 {
-                    a.cherry_pick_commits_async(sel_cp.clone(), cx);
-                } else {
-                    a.modal = ActiveModal::CherryPickOptions {
-                        hash: h_cp.clone(),
-                        subject: s_cp.clone(),
-                        no_commit: false,
-                        append_sha: false,
-                    };
-                    cx.notify();
-                }
+                a.request_transfer(h_cp.clone(), s_cp.clone(), sel_cp.clone(), false, cx);
             }),
         ),
         citem_ext(
@@ -85,11 +79,7 @@ pub(super) fn build_commit_entries(
             true,
             false,
             Box::new(move |a, _, cx| {
-                if sel_rv.len() >= 2 {
-                    a.revert_commits_async(sel_rv.clone(), cx);
-                } else {
-                    a.open_revert_commit_modal(h_rv.clone(), s_rv.clone(), cx);
-                }
+                a.request_transfer(h_rv.clone(), s_rv.clone(), sel_rv.clone(), true, cx);
             }),
         ),
         citem_ext(

@@ -49,6 +49,7 @@ impl PathFinderApp {
         self.changes_goto_line_open = false;
         self.changes_lang_picker_open = false;
         self.changes_find_open = true;
+        self.changes_find_match_idx = None;
         self.changes_find_input.update(cx, |s, cx| s.focus(window, cx));
         cx.notify();
     }
@@ -69,9 +70,9 @@ impl PathFinderApp {
             return;
         }
         let mode = self.settings.diff_mode;
-        let Some((rows, scroll_handle)) = self.active_tab().and_then(|tab| {
+        let Some(rows) = self.active_tab().and_then(|tab| {
             let fd = tab.current_diffs.first()?;
-            Some((collect_matching_diff_row_indices(fd, mode, &query), tab.diff_scroll_handle.clone()))
+            Some(collect_matching_diff_row_indices(fd, mode, &query))
         }) else {
             return;
         };
@@ -81,13 +82,14 @@ impl PathFinderApp {
             return;
         }
         let len = rows.len();
-        let next = if delta >= 0 {
-            (self.changes_find_match_idx + 1) % len
-        } else {
-            (self.changes_find_match_idx + len - 1) % len
+        let next = match (self.changes_find_match_idx, delta >= 0) {
+            (None, true) => 0,
+            (None, false) => len - 1,
+            (Some(i), true) => (i + 1) % len,
+            (Some(i), false) => (i + len - 1) % len,
         };
-        self.changes_find_match_idx = next;
-        scroll_handle.scroll_to_item(rows[next], gpui_kit::ScrollStrategy::Center);
+        self.changes_find_match_idx = Some(next);
+        self.scroll_changes_to(rows[next]);
         cx.notify();
     }
 
@@ -109,16 +111,39 @@ impl PathFinderApp {
             return;
         };
         let mode = self.settings.diff_mode;
-        let Some((row_idx, scroll_handle)) = self.active_tab().and_then(|tab| {
+        let Some(row_idx) = self.active_tab().and_then(|tab| {
             let fd = tab.current_diffs.first()?;
-            let idx = find_diff_row_for_line(fd, mode, target_line)?;
-            Some((idx, tab.diff_scroll_handle.clone()))
+            find_diff_row_for_line(fd, mode, target_line)
         }) else {
             return;
         };
-        scroll_handle.scroll_to_item(row_idx, gpui_kit::ScrollStrategy::Center);
+        self.scroll_changes_to(row_idx);
         self.changes_goto_line_open = false;
         cx.notify();
+    }
+
+    fn scroll_changes_to(&self, row: usize) {
+        use crate::ui::views::split_diff::{PendingSplitScroll, SplitScrollTarget};
+        let Some(tab) = self.active_tab() else {
+            return;
+        };
+        let strategy = gpui_kit::ScrollStrategy::Center;
+        if self.settings.diff_mode == DiffViewMode::Split {
+            if let Some(fd) = tab.current_diffs.first()
+                && let Some(sr) = split_rows(fd).nth(row)
+            {
+                let right = sr.right.as_ref().and_then(|l| l.new_lineno);
+                let left = sr.left.as_ref().and_then(|l| l.old_lineno);
+                if let Some(n) = right.or(left) {
+                    tab.pending_diff_scroll.set(Some(PendingSplitScroll {
+                        target: SplitScrollTarget::Line(sr.hunk_index, n, right.is_some()),
+                        strategy,
+                    }));
+                }
+            }
+        } else {
+            tab.diff_scroll_handle.scroll_to_item(row, strategy);
+        }
     }
 
     pub fn remember_changes_defaults(&mut self, cx: &mut Context<Self>) {
@@ -133,8 +158,8 @@ fn collect_matching_diff_row_indices(fd: &FileDiff, mode: DiffViewMode, query_lo
     match mode {
         DiffViewMode::Unified => {
             let mut row = 0usize;
-            for h in &fd.hunks {
-                row += 1;
+            for (h_idx, h) in fd.hunks.iter().enumerate() {
+                row += usize::from(fd.hidden_lines_before_hunk(h_idx) > 0);
                 for l in &h.lines {
                     if l.content.to_lowercase().contains(query_lower) {
                         out.push(row);
@@ -144,7 +169,7 @@ fn collect_matching_diff_row_indices(fd: &FileDiff, mode: DiffViewMode, query_lo
             }
         }
         DiffViewMode::Split => {
-            for (idx, sr) in to_split_rows(fd).iter().enumerate() {
+            for (idx, sr) in split_rows(fd).enumerate() {
                 let left_hit = sr.left.as_ref().is_some_and(|l| l.content.to_lowercase().contains(query_lower));
                 let right_hit = sr.right.as_ref().is_some_and(|l| l.content.to_lowercase().contains(query_lower));
                 if left_hit || right_hit {
@@ -167,8 +192,8 @@ fn find_diff_row_for_line(fd: &FileDiff, mode: DiffViewMode, target: u32) -> Opt
     match mode {
         DiffViewMode::Unified => {
             let mut row = 0usize;
-            for h in &fd.hunks {
-                row += 1;
+            for (h_idx, h) in fd.hunks.iter().enumerate() {
+                row += usize::from(fd.hidden_lines_before_hunk(h_idx) > 0);
                 for l in &h.lines {
                     if let Some(n) = l.new_lineno.or(l.old_lineno) {
                         consider(&mut best, n, row);
@@ -178,7 +203,7 @@ fn find_diff_row_for_line(fd: &FileDiff, mode: DiffViewMode, target: u32) -> Opt
             }
         }
         DiffViewMode::Split => {
-            for (idx, sr) in to_split_rows(fd).iter().enumerate() {
+            for (idx, sr) in split_rows(fd).enumerate() {
                 if let Some(n) = sr
                     .right
                     .as_ref()
@@ -191,4 +216,10 @@ fn find_diff_row_for_line(fd: &FileDiff, mode: DiffViewMode, target: u32) -> Opt
         }
     }
     best.map(|(_, idx)| idx)
+}
+
+fn split_rows(fd: &FileDiff) -> impl Iterator<Item = crate::git::SplitDiffRow> + '_ {
+    to_split_rows(fd)
+        .into_iter()
+        .filter(|r| r.hunk_header.is_none() || fd.hidden_lines_before_hunk(r.hunk_index) > 0)
 }

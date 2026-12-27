@@ -49,10 +49,16 @@ impl DetailWindowView {
 
         let app_close = app.clone();
         window.on_window_should_close(cx, move |window, cx| {
-            app_close.update(cx, |this, cx| {
+            if app_close.update(cx, |this, cx| {
+                if slot == DetailWindowSlot::SpecialView && this.guard_unsaved_compare(false, cx) {
+                    return true;
+                }
                 this.record_detail_window_bounds(slot, window, true);
                 this.on_detached_window_closed(slot, cx);
-            });
+                false
+            }) {
+                return false;
+            }
 
             window.remove_window();
             false

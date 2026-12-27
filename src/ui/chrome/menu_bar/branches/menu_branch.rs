@@ -1,7 +1,7 @@
-use super::menu_branch_commit::{commit_rewrite_entries, open_selected_commit_modal};
+use super::menu_branch_commit::commit_rewrite_entries;
 use super::menu_branch_gitflow::git_flow_submenu;
 use super::menu_branch_rebase_bisect::{bisect_submenu, rebase_submenu};
-use super::{MenuEntry, item};
+use super::{MenuEntry, item, item_if};
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 
 pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
@@ -31,13 +31,13 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "cherry-pick",
             t("menu.branch.cherry_pick"),
             format!("{mod_key}+Shift+M"),
-            Box::new(|a, w, cx| open_selected_commit_modal(a, "cp", w, cx)),
+            Box::new(|a, _, cx| a.shortcut_cherry_pick_selected(cx)),
         ),
         item(
             "revert-cmt",
             t("menu.branch.revert"),
             format!("{mod_key}+Alt+M"),
-            Box::new(|a, w, cx| open_selected_commit_modal(a, "rev", w, cx)),
+            Box::new(|a, _, cx| a.shortcut_revert_selected(cx)),
         ),
         rebase_submenu(app, mod_key),
         bisect_submenu(app),
@@ -45,18 +45,20 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
         item("op-continue", t("menu.branch.continue"), "", Box::new(|a, _, cx| a.continue_in_progress_op(cx))),
         item("op-abort", t("menu.branch.abort"), "", Box::new(|a, _, cx| a.request_abort_in_progress_op(cx))),
         MenuEntry::Separator,
-        item(
+        item_if(
             "add-branch",
             t("menu.branch.add"),
             "F7",
+            app.active_tab().is_some(),
             Box::new(|a, w, cx| {
                 a.open_modal(ActiveModal::CreateBranch, &["", "HEAD"], w, cx);
             }),
         ),
-        item(
+        item_if(
             "add-tag",
             t("menu.branch.tag"),
             "Shift+F7",
+            app.active_tab().is_some(),
             Box::new(|a, w, cx| {
                 a.open_modal(
                     ActiveModal::CreateTag { target: None, annotated: true, gpg_sign: false },

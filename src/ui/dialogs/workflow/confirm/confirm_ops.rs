@@ -43,6 +43,8 @@ pub(super) fn render_push_confirm(
     app: &mut PathFinderApp,
     branch: String,
     remote: String,
+    target: crate::state::types::PushTarget,
+    origin: uuid::Uuid,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
 ) -> (String, f32, AnyElement) {
@@ -53,7 +55,14 @@ pub(super) fn render_push_confirm(
     let border = color_to_hsla(p.border);
     let dont_show = app.push_confirm_dont_show;
 
-    let heading = cat.tf("confirm.push_heading", &[("branch", &branch)]);
+    let heading = cat.tf(
+        if target == crate::state::types::PushTarget::Tag {
+            "confirm.push_tag_heading"
+        } else {
+            "confirm.push_heading"
+        },
+        &[("branch", &branch)],
+    );
     let summary = cat.tf("confirm.push_summary", &[("remote", &remote)]);
 
     (
@@ -109,13 +118,16 @@ pub(super) fn render_push_confirm(
                                 t("toolbar.push"),
                                 p,
                                 cx,
-                                Box::new(|a, _, cx| {
+                                Box::new(move |a, _, cx| {
+                                    if a.active_session() != Some(origin) {
+                                        return;
+                                    }
                                     if a.push_confirm_dont_show {
                                         a.settings.confirm_before_push = false;
                                         a.persist_settings();
                                     }
                                     a.modal = ActiveModal::None;
-                                    a.push_default(cx);
+                                    a.send_push(branch.clone(), remote.clone(), target, cx);
                                 }),
                             ))
                             .child(secondary_btn(

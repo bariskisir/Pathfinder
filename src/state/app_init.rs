@@ -72,7 +72,11 @@ impl PathFinderApp {
             cx.new(|cx| InputState::new(window, cx)),
         );
         let code_editor_input = cx.new(|cx| {
-            let mut st = EditorState::new(window, cx).line_number(false).folding(false).soft_wrap(true);
+            let mut st = EditorState::new(window, cx)
+                .show_whitespaces(settings.show_whitespace_chars)
+                .line_number(false)
+                .folding(false)
+                .soft_wrap(true);
             st.set_highlighter_factory(
                 crate::ui::views::editor_highlighter::pathfinder_syntax_highlighter_factory(),
                 cx,
@@ -110,6 +114,9 @@ impl PathFinderApp {
             file_selection_anchor: None,
             file_selection_cursor: None,
             settings,
+            original_preferences: None,
+            settings_failure: Default::default(),
+            commit_drafts: Default::default(),
             settings_path,
             catalog,
             palette,
@@ -132,7 +139,8 @@ impl PathFinderApp {
             journal_view_menu_open: false,
             changes_menu_open: false,
             changes_find_open: false,
-            changes_find_match_idx: 0,
+            main_window_active: true,
+            changes_find_match_idx: None,
             changes_goto_line_open: false,
             changes_lang_picker_open: false,
             changes_syntax_override: None,
@@ -166,6 +174,7 @@ impl PathFinderApp {
             busy_label: None,
             open_repo_gen: 0,
             refresh_gen: 0,
+            compare_gen: 0,
             diff_gen: 0,
             wt_prefetch_gen: 0,
             commit_gen: 0,
@@ -196,6 +205,7 @@ impl PathFinderApp {
             syncing_ie_editor: false,
             conflict_solver_scroll_handle: VirtualListScrollHandle::new(),
             hovered_gutter_block: None,
+            toolbar_scroll: gpui_kit::ScrollHandle::new(),
             prefs_scroll_handle: gpui_kit::ScrollHandle::new(),
             prefs_tree_scroll_handle: gpui_kit::ScrollHandle::new(),
             error_dialog_scroll_handle: gpui_kit::ScrollHandle::new(),

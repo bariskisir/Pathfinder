@@ -1,34 +1,6 @@
 use super::{MenuEntry, item, submenu};
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 
-pub(super) fn open_pull_options_modal(
-    a: &mut PathFinderApp,
-    w: &mut gpui_kit::Window,
-    cx: &mut gpui_kit::Context<PathFinderApp>,
-) {
-    let (rem, br) = a
-        .active_tab()
-        .map(|tab| {
-            if tab.status.branch.upstream.is_some() {
-                (String::new(), String::new())
-            } else {
-                let r = tab
-                    .remotes
-                    .iter()
-                    .find(|r| r.name == "origin")
-                    .or_else(|| tab.remotes.first())
-                    .map(|r| r.name.clone())
-                    .unwrap_or_default();
-                let b = tab.status.branch.head_name.clone().unwrap_or_default();
-                (r, b)
-            }
-        })
-        .unwrap_or_default();
-    let mode = a.default_pull_mode();
-    let (autostash, prune) = (a.settings.pull_autostash, a.settings.fetch_prune);
-    a.open_modal(ActiveModal::PullOptions { mode, autostash, prune }, &[&rem, &br], w, cx);
-}
-
 pub(super) fn open_push_up_to_modal(
     a: &mut PathFinderApp,
     w: &mut gpui_kit::Window,

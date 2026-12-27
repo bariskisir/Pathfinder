@@ -1,6 +1,6 @@
 use super::{CtxEntry, citem_ext, citem_indented, repo_extra};
 use crate::foundation::{Perspective, PlatformKind, platform};
-use crate::state::{ActiveModal, PathFinderApp, ToastKind};
+use crate::state::{PathFinderApp, ToastKind};
 use std::path::PathBuf;
 
 pub(super) fn build_repo_entries(
@@ -147,13 +147,10 @@ pub(super) fn build_repo_entries(
             "Alt+Page Down",
             true,
             false,
-            Box::new(move |a, w, cx| {
-                a.switch_to_open_repo_or_open(&p_pull, cx);
-                let br = a.active_tab().and_then(|tab| tab.status.branch.head_name.clone()).unwrap_or_default();
-                let mode = a.default_pull_mode();
-                let autostash = a.settings.pull_autostash;
-                let prune = a.settings.fetch_prune;
-                a.open_modal(ActiveModal::PullOptions { mode, autostash, prune }, &["", &br], w, cx);
+            Box::new(move |a, _, cx| {
+                if let Err(err) = a.open_repository_then(p_pull.clone(), true, cx) {
+                    a.notify_toast(crate::state::ToastKind::Error, err.to_string(), cx);
+                }
             }),
         ),
         citem_ext(

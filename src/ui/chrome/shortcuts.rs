@@ -42,7 +42,11 @@ pub(crate) fn matches_shortcut(label: &str, key: &Keystroke) -> bool {
         && m.platform == platform
         && m.alt == alt
         && m.shift == shift
-        && name.eq_ignore_ascii_case(&key.key)
+        && match name.to_ascii_lowercase().as_str() {
+            "page up" | "pgup" => key.key == "pageup",
+            "page down" | "pgdn" => key.key == "pagedown",
+            _ => name.eq_ignore_ascii_case(&key.key),
+        }
 }
 
 fn context_command(entries: Vec<CtxEntry>, key: &Keystroke) -> Option<Command> {

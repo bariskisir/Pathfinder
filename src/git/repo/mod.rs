@@ -12,6 +12,8 @@ mod commit_files;
 mod commit_inspect;
 #[path = "history/commit_rewrite.rs"]
 mod commit_rewrite;
+#[path = "history/commit_selection.rs"]
+mod commit_selection;
 #[path = "history/commit_squash.rs"]
 mod commit_squash;
 #[path = "history/commits.rs"]
@@ -55,6 +57,8 @@ pub struct GitRepository {
     pub(crate) root: PathBuf,
     pub(crate) git_dir: PathBuf,
     pub(crate) runner: SystemGitRunner,
+    detect_renames: bool,
+    detect_untracked: bool,
 }
 
 impl GitRepository {
@@ -72,7 +76,7 @@ impl GitRepository {
         let gd = runner.run(&GitCommandSpec::new(&root, ["rev-parse", "--absolute-git-dir"]).silent())?;
         let git_dir = PathBuf::from(gd.stdout_lossy().trim());
 
-        Ok(Self { root, git_dir, runner })
+        Ok(Self { root, git_dir, runner, detect_renames: true, detect_untracked: false })
     }
 
     pub fn init(path: impl AsRef<Path>, initial_branch: Option<&str>, runner: SystemGitRunner) -> GitResult<Self> {
@@ -116,7 +120,13 @@ impl GitRepository {
     }
 
     pub fn with_runner(&self, runner: SystemGitRunner) -> Self {
-        Self { root: self.root.clone(), git_dir: self.git_dir.clone(), runner }
+        Self { runner, ..self.clone() }
+    }
+
+    pub(crate) fn with_rename_detection(mut self, enabled: bool, untracked: bool) -> Self {
+        self.detect_renames = enabled;
+        self.detect_untracked = enabled && untracked;
+        self
     }
 
     pub fn repo_name(&self) -> String {

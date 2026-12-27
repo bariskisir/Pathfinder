@@ -1,4 +1,5 @@
 use crate::git::{GitError, GitRepository, PushOptions, SshLookupTarget};
+use crate::state::types::PushTarget;
 use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint, ToastKind, ToastMessage};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 
@@ -49,13 +50,7 @@ impl PathFinderApp {
         }) else {
             return;
         };
-        if !self.settings.confirm_before_push {
-            self.push_default(cx);
-            return;
-        }
-        self.push_confirm_dont_show = false;
-        self.modal = ActiveModal::PushConfirm { branch, remote };
-        cx.notify();
+        self.request_named_push(branch, remote, PushTarget::Current, cx);
     }
 
     pub fn push_branch(&mut self, branch: String, cx: &mut Context<Self>) {
@@ -88,22 +83,42 @@ impl PathFinderApp {
         }) else {
             return;
         };
-        let opts = PushOptions {
-            remote: Some(remote),
-            refspec: Some(branch),
-            set_upstream: !has_upstream,
-            force_with_lease: false,
-            force: false,
-            push_tags: false,
+        self.request_named_push(branch, remote, PushTarget::Branch { set_upstream: !has_upstream }, cx);
+    }
+
+    pub(super) fn request_named_push(
+        &mut self,
+        branch: String,
+        remote: String,
+        target: PushTarget,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(origin) = self.active_session() else {
+            return;
         };
-        let ssh_remote = opts.remote.clone();
-        self.run_async_remote_git_op(
-            self.t("busy.pushing").to_string(),
-            self.t("toast.pushed").to_string(),
-            SshRemoteHint::push(ssh_remote),
-            move |r| r.push(&opts),
-            cx,
-        );
+        if self.settings.confirm_before_push {
+            self.push_confirm_dont_show = false;
+            self.modal = ActiveModal::PushConfirm { branch, remote, target, origin };
+            cx.notify();
+        } else {
+            self.send_push(branch, remote, target, cx);
+        }
+    }
+
+    pub(crate) fn send_push(
+        &mut self,
+        branch: String,
+        remote: String,
+        target: PushTarget,
+        cx: &mut Context<Self>,
+    ) {
+        match target {
+            PushTarget::Current => self.push_default(cx),
+            PushTarget::Branch { set_upstream } => {
+                self.push_to_async(remote, Some(branch), set_upstream, false, false, cx)
+            }
+            PushTarget::Tag => self.send_tag(branch, remote, cx),
+        }
     }
 
     pub fn push_default(&mut self, cx: &mut Context<Self>) {
@@ -219,8 +234,10 @@ impl PathFinderApp {
             .filter(|b| !b.is_empty())
             .or_else(|| self.active_tab().map(|t| t.status.branch.display_name()))
             .unwrap_or_else(|| "HEAD".to_string());
-        self.toast =
-            Some(ToastMessage { kind: ToastKind::Warning, text: self.t("push.rejected_status").to_string() });
+        if !details.is_empty() {
+            self.toast =
+                Some(ToastMessage { kind: ToastKind::Warning, text: self.t("push.rejected_status").to_string() });
+        }
         self.modal = ActiveModal::ForcePushConfirm { branch, remote, refspec, set_upstream, push_tags, details };
         cx.notify();
     }

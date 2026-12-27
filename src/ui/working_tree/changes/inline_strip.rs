@@ -20,7 +20,7 @@ pub(crate) fn render_changes_inline_strip(
         let match_lbl = if count == 0 {
             cat.t("changes.find_no_matches").to_string()
         } else {
-            let cur = (app.changes_find_match_idx % count) + 1;
+            let cur = app.changes_find_match_idx.map_or(0, |idx| idx % count + 1);
             format!("{cur}/{count}")
         };
         return Some(
@@ -210,9 +210,8 @@ pub(crate) fn render_changes_inline_strip(
     if app.settings.diff_mode == DiffViewMode::Unified
         && let Some(tab) = app.active_tab()
         && !tab.selected_diff_lines.is_empty()
-        && let Some(&(h_idx, _)) = tab.selected_diff_lines.iter().next()
     {
-        let count = tab.selected_diff_lines.iter().filter(|(h, _)| *h == h_idx).count();
+        let count = tab.selected_diff_lines.len();
         let is_wt = tab.diff_scope == DiffScope::WorkingTreeVsIndex;
         let is_staged = tab.diff_scope == DiffScope::IndexVsHead;
         if count > 0 && (is_wt || is_staged) {
@@ -240,7 +239,9 @@ pub(crate) fn render_changes_inline_strip(
                             .bg(accent)
                             .text_color(accent_fg)
                             .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| this.stage_selected_lines(h_idx, cx)))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.apply_line_selection(crate::git::PartialPatchAction::Stage, cx)
+                            }))
                             .child(format!("{} ({count})", cat.t("changes.stage_lines"))),
                     )
                     .child(
@@ -252,7 +253,9 @@ pub(crate) fn render_changes_inline_strip(
                             .bg(widget_bg)
                             .text_color(err_fg)
                             .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| this.discard_selected_lines(h_idx, cx)))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.apply_line_selection(crate::git::PartialPatchAction::Discard, cx)
+                            }))
                             .child(cat.t("changes.discard_lines").to_string()),
                     );
             } else {
@@ -265,7 +268,9 @@ pub(crate) fn render_changes_inline_strip(
                         .bg(accent)
                         .text_color(accent_fg)
                         .cursor_pointer()
-                        .on_click(cx.listener(move |this, _, _, cx| this.unstage_selected_lines(h_idx, cx)))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.apply_line_selection(crate::git::PartialPatchAction::Unstage, cx)
+                        }))
                         .child(format!("{} ({count})", cat.t("changes.unstage_lines"))),
                 );
             }

@@ -104,6 +104,34 @@ impl GitRepository {
         self.apply_patch_bytes(patch.as_bytes(), false, true)
     }
 
+    pub(crate) fn apply_selected_lines(
+        &self,
+        fd: &FileDiff,
+        lines: &[(usize, usize)],
+        action: PartialPatchAction,
+    ) -> GitResult<()> {
+        let mut groups = std::collections::BTreeMap::<usize, Vec<usize>>::new();
+        for &(h, l) in lines {
+            groups.entry(h).or_default().push(l);
+        }
+        let mut patch = String::new();
+        for (h, indices) in groups {
+            let part = build_lines_patch(fd, h, &indices, action)?;
+            if patch.is_empty() {
+                patch = part;
+            } else {
+                let start =
+                    part.find("\n@@ ").ok_or_else(|| crate::git::GitError::InvalidPatch("missing hunk".into()))?;
+                patch.push_str(&part[start + 1..]);
+            }
+        }
+        self.apply_patch_bytes(
+            patch.as_bytes(),
+            action != PartialPatchAction::Discard,
+            action != PartialPatchAction::Stage,
+        )
+    }
+
     fn apply_patch_bytes(&self, patch: &[u8], cached: bool, reverse: bool) -> GitResult<()> {
         let mut args = vec!["apply".to_string(), "--unidiff-zero".to_string()];
         if cached {

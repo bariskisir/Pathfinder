@@ -166,9 +166,10 @@ pub(super) fn render_background_commands(
     let cur_secs = app.settings.auto_fetch_interval_secs;
 
     let mut interval_row =
-        div().flex().items_center().gap(px(6.0)).child(div().text_color(muted).child("Auto-fetch interval:"));
+        div().flex().items_center().gap(px(6.0)).child(div().text_color(muted).child(t("prefs.auto_interval")));
     for secs in [0u64, 60, 300, 600] {
-        let lbl = if secs == 0 { "Off".to_string() } else { format!("{}m", secs / 60) };
+        let lbl =
+            if secs == 0 { t("prefs.off") } else { cat.tf("prefs.minutes", &[("n", &(secs / 60).to_string())]) };
         interval_row = interval_row.child(pref_pill(
             format!("pr-bg-int-{secs}"),
             lbl,

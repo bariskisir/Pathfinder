@@ -109,7 +109,7 @@ pub fn render_menu_bar(
     let open_menu = app.open_menu;
     let viewport_h = f32::from(window.viewport_size().height);
 
-    let mut left = div().flex().items_center().gap(px(1.0));
+    let mut left = div().flex().flex_wrap().min_w_0().items_center().gap(px(1.0));
 
     for menu in TopMenu::ALL {
         let is_open = open_menu == Some(menu);
@@ -120,6 +120,7 @@ pub fn render_menu_bar(
             div()
                 .id(SharedString::from(format!("menu-wrap-{menu:?}")))
                 .relative()
+                .flex_shrink_0()
                 .child(
                     div()
                         .id(SharedString::from(format!("menu-{menu:?}")))

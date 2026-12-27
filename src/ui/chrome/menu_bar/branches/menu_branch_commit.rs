@@ -105,13 +105,6 @@ pub(super) fn open_selected_commit_modal(
         })
         .unwrap_or_else(|| short.clone());
     match kind {
-        "cp" => {
-            a.modal = ActiveModal::CherryPickOptions { hash, subject: subj, no_commit: false, append_sha: false };
-            cx.notify();
-        }
-        "rev" => {
-            a.open_revert_commit_modal(hash, subj, cx);
-        }
         "modify" => a.open_modify_or_split_commit_modal(hash, short, subj, false, cx),
         "split" => a.open_modify_or_split_commit_modal(hash, short, subj, true, cx),
         "squash" => {

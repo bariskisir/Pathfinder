@@ -22,6 +22,7 @@ use gpui_kit::{
 
 impl Render for PathFinderApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.main_window_active = window.is_window_active();
         self.poll_watchers(cx);
         self.sync_window_title(window);
         self.sync_detached_detail_windows(cx);
@@ -49,8 +50,10 @@ impl Render for PathFinderApp {
         let root_bg = color_to_hsla(p.editor_bg);
         let root_fg = color_to_hsla(p.editor_fg);
 
-        let show_welcome =
-            self.active_tab().is_none() && self.settings.recent_repos.is_empty() && self.active_jobs == 0;
+        let show_welcome = self.settings.show_welcome_dialog
+            && self.active_tab().is_none()
+            && self.settings.recent_repos.is_empty()
+            && self.active_jobs == 0;
         let review_board_inline = !show_welcome
             && !self.detail_windows.enabled
             && self

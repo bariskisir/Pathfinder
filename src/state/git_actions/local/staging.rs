@@ -74,42 +74,11 @@ impl PathFinderApp {
         self.run_async_git_op(busy, ok, move |repo| repo.unstage_hunk(&fd, hunk_idx), cx);
     }
 
-    pub fn stage_selected_lines(&mut self, hunk_idx: usize, cx: &mut Context<Self>) {
-        let Some((fd, lines)) = self.active_tab().and_then(|t| {
-            let lines: Vec<usize> =
-                t.selected_diff_lines.iter().filter(|(h, _)| *h == hunk_idx).map(|(_, l)| *l).collect();
-            t.current_diffs.first().cloned().map(|fd| (fd, lines))
-        }) else {
+    pub fn apply_line_selection(&mut self, action: crate::git::PartialPatchAction, cx: &mut Context<Self>) {
+        let Some(tab) = self.active_tab() else {
             return;
         };
-        let busy = self.t("busy.staging").to_string();
-        let ok = self.t("toast.staged_lines").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.stage_lines(&fd, hunk_idx, &lines), cx);
-    }
-
-    pub fn unstage_selected_lines(&mut self, hunk_idx: usize, cx: &mut Context<Self>) {
-        let Some((fd, lines)) = self.active_tab().and_then(|t| {
-            let lines: Vec<usize> =
-                t.selected_diff_lines.iter().filter(|(h, _)| *h == hunk_idx).map(|(_, l)| *l).collect();
-            t.current_diffs.first().cloned().map(|fd| (fd, lines))
-        }) else {
-            return;
-        };
-        let busy = self.t("busy.unstaging").to_string();
-        let ok = self.t("toast.unstaged_lines").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.unstage_lines(&fd, hunk_idx, &lines), cx);
-    }
-
-    pub fn discard_selected_lines(&mut self, hunk_idx: usize, cx: &mut Context<Self>) {
-        let Some((fd, lines)) = self.active_tab().and_then(|t| {
-            let lines: Vec<usize> =
-                t.selected_diff_lines.iter().filter(|(h, _)| *h == hunk_idx).map(|(_, l)| *l).collect();
-            t.current_diffs.first().cloned().map(|fd| (fd, lines))
-        }) else {
-            return;
-        };
-        let busy = self.t("busy.discarding").to_string();
-        let ok = self.t("toast.discarded_lines").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.discard_lines(&fd, hunk_idx, &lines), cx);
+        let lines = tab.selected_diff_lines.iter().copied().collect();
+        self.apply_lines(lines, action, false, cx);
     }
 }

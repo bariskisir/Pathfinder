@@ -40,7 +40,11 @@ pub fn render_commit_pane(
     let msg_val = app.commit_message_input.read(cx).value().to_string();
     let first_line_len = msg_val.lines().next().map(|l| l.chars().count()).unwrap_or(0);
     let subject_limit = app.settings.commit_subject_limit.max(20);
-    let ruler_color = if first_line_len > subject_limit { color_to_hsla(p.warning_fg) } else { muted };
+    let ruler_color = if app.settings.commit_line_length_guides && first_line_len > subject_limit {
+        color_to_hsla(p.warning_fg)
+    } else {
+        muted
+    };
 
     let header_right = div()
         .flex()
@@ -68,11 +72,11 @@ pub fn render_commit_pane(
                 .on_click(cx.listener(|this, _, w, cx| this.load_commit_template(w, cx)))
                 .child(t("commit.template")),
         )
-        .child(
-            div()
-                .text_color(ruler_color)
-                .child(format!("{first_line_len}/{subject_limit} · {staged_count} {}", t("status.staged"))),
-        )
+        .child(div().text_color(ruler_color).child(if app.settings.commit_line_length_guides {
+            format!("{first_line_len}/{subject_limit} · {staged_count} {}", t("status.staged"))
+        } else {
+            format!("{staged_count} {}", t("status.staged"))
+        }))
         .into_any_element();
 
     div()

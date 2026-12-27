@@ -2,6 +2,9 @@ use super::*;
 
 impl PathFinderApp {
     pub fn handle_window_close_request(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.guard_unsaved_compare(false, cx) {
+            return false;
+        }
         let handle = window.window_handle();
         if live_main_window_count(cx) > 1 {
             self.record_window_bounds(window, true);
@@ -116,6 +119,9 @@ impl PathFinderApp {
     }
 
     pub fn request_exit(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.guard_unsaved_compare(false, cx) {
+            return;
+        }
         if self.confirmed_exit || !self.settings.confirm_before_exit {
             self.confirm_and_quit_app(window, cx);
             return;

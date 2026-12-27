@@ -86,6 +86,7 @@ mod theme_i18n;
 mod unchanged_edit_compare;
 mod ux_polish_flows;
 mod ux_polish_new_flows;
+mod ux_regressions;
 #[path = "layout/window_title.rs"]
 mod window_title;
 mod working_tree_flow;

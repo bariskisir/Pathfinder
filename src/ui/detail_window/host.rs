@@ -128,6 +128,15 @@ impl PathFinderApp {
     }
 
     pub(crate) fn close_inspector_modal(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.modal, ActiveModal::CommitComments { dialog: true, .. }) {
+            self.modal = ActiveModal::CommitDialog;
+            cx.notify();
+            return;
+        }
+        if matches!(self.modal, ActiveModal::Preferences(_)) {
+            self.cancel_preferences(cx);
+            return;
+        }
         if matches!(self.modal, ActiveModal::SshHostVerify(_)) {
             self.reject_ssh_host_verification(cx);
             return;

@@ -28,12 +28,14 @@ pub fn render(
     let accent_fg = color_to_hsla(p.accent_blue_fg);
     let allowed = app.settings.allow_force_push;
 
-    let headline = if allowed {
+    let headline = if allowed || details.is_empty() {
         cat.tf("push.force_confirm_headline", &[("branch", &branch)])
     } else {
         cat.tf("push.force_disabled_headline", &[("branch", &branch)])
     };
-    let body_msg = if allowed {
+    let body_msg = if details.is_empty() {
+        cat.t(if allowed { "push.lease_warning" } else { "push.lease_disabled" }).to_string()
+    } else if allowed {
         cat.t("push.force_confirm_body").to_string()
     } else {
         cat.t("push.force_disabled_body").to_string()

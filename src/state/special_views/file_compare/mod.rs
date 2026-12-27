@@ -51,6 +51,9 @@ impl PathFinderApp {
     pub fn open_file_compare(&mut self, path: Option<String>, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.context_menu = None;
+        if self.guard_unsaved_compare(false, cx) {
+            return;
+        }
         self.detail_windows.focus_special_view = true;
 
         let target = path.or_else(|| self.active_tab().and_then(|t| t.selected_files.first().cloned()));
@@ -83,6 +86,7 @@ impl PathFinderApp {
             return;
         };
 
+        let origin = self.active_session();
         let root = repo.root().to_path_buf();
 
         let compact = false;
@@ -101,6 +105,8 @@ impl PathFinderApp {
         let busy = self.tf("busy.loading_file_compare", &[("path", &rel_path)]);
         self.begin_job(busy, cx);
 
+        self.compare_gen = self.compare_gen.wrapping_add(1);
+        let generation = self.compare_gen;
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx
                 .background_executor()
@@ -119,6 +125,9 @@ impl PathFinderApp {
 
             let _ = this.update(cx, |app, cx| {
                 app.end_job(cx);
+                if app.active_session() != origin || app.compare_gen != generation || app.compare_has_edits(cx) {
+                    return;
+                }
                 let (effective_scope, diffs, overview_ruler, head, index, worktree) = res;
                 let (left_label, right_label) = file_compare_pane_labels(&effective_scope, &index_lbl, &wt_lbl);
                 let (left_content, right_content) =

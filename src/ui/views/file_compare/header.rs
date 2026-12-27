@@ -35,8 +35,6 @@ pub(super) fn render_top_header(
     let widget_bg = color_to_hsla(p.widget_bg);
     let hover = color_to_hsla(p.list_hover_bg);
 
-    let path_reload = data.path.clone();
-
     let menu_item = |id: &'static str, label: String| {
         div()
             .id(id)
@@ -62,7 +60,9 @@ pub(super) fn render_top_header(
         .gap(px(2.0))
         .child(menu_item("fc-menu-file", cat.t("menu.file").to_string()).on_click(cx.listener(
             move |this, _, _, cx| {
-                this.open_file_compare(Some(path_reload.clone()), cx);
+                if !this.guard_unsaved_compare(true, cx) {
+                    this.reload_file_compare_async(cx);
+                }
             },
         )))
         .child(menu_item("fc-menu-edit", cat.t("menu.edit").to_string()).on_click(cx.listener(
@@ -127,7 +127,6 @@ pub(super) fn render_top_header(
     } else {
         no_changes_lbl.to_string()
     };
-    let path_reload_btn = data.path.clone();
 
     let sep = || div().w(px(1.0)).h(px(28.0)).mx(px(3.0)).bg(border);
 
@@ -170,7 +169,9 @@ pub(super) fn render_top_header(
                         p,
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.open_file_compare(Some(path_reload_btn.clone()), cx);
+                        if !this.guard_unsaved_compare(true, cx) {
+                            this.reload_file_compare_async(cx);
+                        }
                     })),
                 )
                 .child(sep())

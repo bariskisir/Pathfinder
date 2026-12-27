@@ -123,13 +123,7 @@ pub(super) fn render_footer(
                     p,
                     cx,
                     Box::new(move |a, _, cx| {
-                        a.modal = ActiveModal::CherryPickOptions {
-                            hash: h_cp.clone(),
-                            subject: s_cp.clone(),
-                            no_commit: false,
-                            append_sha: false,
-                        };
-                        cx.notify();
+                        a.request_transfer(h_cp.clone(), s_cp.clone(), Vec::new(), false, cx);
                     }),
                 ))
                 .child(secondary_btn(
@@ -138,7 +132,7 @@ pub(super) fn render_footer(
                     p,
                     cx,
                     Box::new(move |a, _, cx| {
-                        a.open_revert_commit_modal(h_rv.clone(), s_rv.clone(), cx);
+                        a.request_transfer(h_rv.clone(), s_rv.clone(), Vec::new(), true, cx);
                     }),
                 ))
                 .child(secondary_btn(

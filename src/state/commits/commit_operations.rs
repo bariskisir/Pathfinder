@@ -29,26 +29,50 @@ impl PathFinderApp {
     pub fn shortcut_cherry_pick_selected(&mut self, cx: &mut Context<Self>) {
         self.dismiss_popups();
         let Some(c) = self.require_selected_commit(cx) else { return };
-        if c.selected_hashes.len() >= 2 {
-            self.cherry_pick_commits_async(c.selected_hashes, cx);
-        } else {
-            self.modal = ActiveModal::CherryPickOptions {
-                hash: c.hash,
-                subject: c.subject,
-                no_commit: false,
-                append_sha: false,
-            };
-            cx.notify();
-        }
+        self.request_transfer(c.hash, c.subject, c.selected_hashes, false, cx);
     }
 
     pub fn shortcut_revert_selected(&mut self, cx: &mut Context<Self>) {
         self.dismiss_popups();
-        let Some(c) = self.require_selected_commit(cx) else { return };
-        if c.selected_hashes.len() >= 2 {
-            self.revert_commits_async(c.selected_hashes, cx);
+        let Some(c) = self.require_selected_commit(cx) else {
+            return;
+        };
+        self.request_transfer(c.hash, c.subject, c.selected_hashes, true, cx);
+    }
+
+    pub(crate) fn request_transfer(
+        &mut self,
+        hash: String,
+        subject: String,
+        mut hashes: Vec<String>,
+        revert: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(origin) = self.active_session() else {
+            return;
+        };
+        if !hashes.contains(&hash) {
+            hashes = vec![hash.clone()];
+        }
+        if !self.settings.confirm_pick_or_revert {
+            self.execute_transfer(hashes, revert, cx);
+        } else if hashes.len() > 1 {
+            self.modal = ActiveModal::ConfirmTransfer { hashes, revert, origin };
+            cx.notify();
+        } else if revert {
+            self.open_revert_commit_modal(hash, subject, cx);
         } else {
-            self.open_revert_commit_modal(c.hash, c.subject, cx);
+            self.modal = ActiveModal::CherryPickOptions { hash, subject, no_commit: false, append_sha: false };
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn execute_transfer(&mut self, hashes: Vec<String>, revert: bool, cx: &mut Context<Self>) {
+        self.modal = ActiveModal::None;
+        if revert {
+            self.revert_commits_async(hashes, cx);
+        } else {
+            self.cherry_pick_commits_async(hashes, cx);
         }
     }
 
@@ -63,6 +87,9 @@ impl PathFinderApp {
     }
 
     pub fn shortcut_add_branch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.active_tab().is_none() {
+            return;
+        }
         self.dismiss_popups();
         let start =
             if self.is_commit_focus_context() { self.selected_commit_summary().map(|c| c.hash) } else { None }
@@ -71,6 +98,9 @@ impl PathFinderApp {
     }
 
     pub fn shortcut_add_tag(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.active_tab().is_none() {
+            return;
+        }
         self.dismiss_popups();
         let target =
             if self.is_commit_focus_context() { self.selected_commit_summary().map(|c| c.hash) } else { None };

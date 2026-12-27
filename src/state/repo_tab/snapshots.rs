@@ -104,6 +104,8 @@ pub(super) struct FilteredBranchesCache {
 }
 
 pub struct FastRepoLoadSnapshot {
+    pub inconsistent_submodules: bool,
+    pub comment_marker: String,
     pub worktrees: Vec<crate::git::WorktreeInfo>,
     pub repo: GitRepository,
     pub status: RepoStatusSnapshot,

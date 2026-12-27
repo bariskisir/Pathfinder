@@ -137,27 +137,7 @@ fn build_entries(app: &PathFinderApp, kind: ToolbarDropdown) -> Vec<ToolbarDropd
             shortcut_hint(app, "remote.push_to"),
             has_repo,
             None,
-            Box::new(|a, w, cx| {
-                let remote = a
-                    .active_tab()
-                    .and_then(|tab| {
-                        tab.remotes
-                            .iter()
-                            .find(|r| r.name == "origin")
-                            .or_else(|| tab.remotes.first())
-                            .map(|r| r.name.clone())
-                    })
-                    .unwrap_or_else(|| "origin".to_string());
-                let branch =
-                    a.active_tab().and_then(|tab| tab.status.branch.head_name.clone()).unwrap_or_default();
-                let tags = a.settings.push_all_tags;
-                a.open_modal(
-                    ActiveModal::PushTo { force_with_lease: false, force: false, push_tags: tags },
-                    &[&remote, &branch],
-                    w,
-                    cx,
-                );
-            }),
+            Box::new(PathFinderApp::open_push_to),
         )],
 
         ToolbarDropdown::SaveStash => {

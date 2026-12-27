@@ -128,6 +128,31 @@ pub(crate) fn sync_scroll_offsets(
 
 pub(crate) fn resolve_pending_scroll(doc: &SplitDiffDoc, req: PendingSplitScroll, vh: f32) -> f32 {
     match req.target {
+        SplitScrollTarget::Line(idx, n, right) => {
+            let Some(h) = doc.hunks.get(idx) else {
+                return 0.0;
+            };
+            let lines = if right { &h.right_lines } else { &h.left_lines };
+            let Some(line) = lines
+                .iter()
+                .find(|l| if right { l.line.new_lineno == Some(n) } else { l.line.old_lineno == Some(n) })
+            else {
+                return h.y_top;
+            };
+            let y = if let Some(i) = line.block_id.and_then(|id| doc.block_lookup.get(id)).map(|x| x.1)
+                && let Some(block) = h.blocks.get(i)
+            {
+                block.master_y0 + line.y_top - if right { block.right_y0 } else { block.left_y0 }
+            } else {
+                let pos = |a: &ScrollAnchor| if right { a.right_y } else { a.left_y };
+                h.anchors
+                    .iter()
+                    .rev()
+                    .find(|a| pos(a) <= line.y_top)
+                    .map_or(line.y_top, |a| a.master_y + line.y_top - pos(a))
+            };
+            (h.body_y_top + y - vh * 0.5).max(0.0)
+        }
         SplitScrollTarget::Top => 0.0,
         SplitScrollTarget::Hunk(h_idx) => doc.hunks.get(h_idx).map(|h| h.y_top).unwrap_or(0.0),
         SplitScrollTarget::Block(block_idx) => {

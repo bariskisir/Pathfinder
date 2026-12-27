@@ -9,7 +9,6 @@ use gpui_kit::{
 pub(super) fn render_push_to(
     app: &mut PathFinderApp,
     force_with_lease: bool,
-    force: bool,
     push_tags: bool,
     p: &PathFinderPalette,
     cx: &mut Context<PathFinderApp>,
@@ -39,11 +38,8 @@ pub(super) fn render_push_to(
                             .id("pt-fwl")
                             .cursor_pointer()
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.modal = ActiveModal::PushTo {
-                                    force_with_lease: !force_with_lease,
-                                    force: false,
-                                    push_tags,
-                                };
+                                this.modal =
+                                    ActiveModal::PushTo { force_with_lease: !force_with_lease, push_tags };
                                 cx.notify();
                             }))
                             .child(format!(
@@ -54,22 +50,10 @@ pub(super) fn render_push_to(
                     )
                     .child(
                         div()
-                            .id("pt-force")
-                            .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.modal =
-                                    ActiveModal::PushTo { force_with_lease: false, force: !force, push_tags };
-                                cx.notify();
-                            }))
-                            .child(format!("{} {}", if force { "☑" } else { "☐" }, t("push.force"))),
-                    )
-                    .child(
-                        div()
                             .id("pt-tags")
                             .cursor_pointer()
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.modal =
-                                    ActiveModal::PushTo { force_with_lease, force, push_tags: !push_tags };
+                                this.modal = ActiveModal::PushTo { force_with_lease, push_tags: !push_tags };
                                 cx.notify();
                             }))
                             .child(format!("{} {}", if push_tags { "☑" } else { "☐" }, t("push.push_tags"))),
@@ -99,7 +83,7 @@ pub(super) fn render_push_to(
                             let remote = a.modal_input_1.read(cx).value().trim().to_string();
                             let refspec = a.modal_input_2.read(cx).value().trim().to_string();
                             let refspec_opt = (!refspec.is_empty()).then_some(refspec);
-                            a.push_to_async(remote, refspec_opt, true, force_with_lease || force, push_tags, cx);
+                            a.push_to_async(remote, refspec_opt, true, force_with_lease, push_tags, cx);
                         }),
                     )),
             )

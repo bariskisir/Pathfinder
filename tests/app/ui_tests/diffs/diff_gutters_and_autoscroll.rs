@@ -73,6 +73,10 @@ fn test_file_compare_autoscroll_inline_gutters_and_index_editor(cx: &mut TestApp
     });
 
     click_sel(vcx, "fc-gutter-revert-0");
+    assert!(fs::read_to_string(repo.root().join("src/long.rs")).unwrap().contains("let extra = 999;"));
+    click_sel(vcx, "m-cancel");
+    click_sel(vcx, "fc-gutter-revert-0");
+    click_sel(vcx, "confirm-line-discard");
     let on_disk = fs::read_to_string(repo.root().join("src/long.rs")).unwrap();
     assert!(on_disk.contains("let v65 = 6500;"));
     assert!(!on_disk.contains("let extra = 999;"));

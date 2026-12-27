@@ -18,7 +18,9 @@ use gpui_kit::SharedString;
 use gpui_kit::StatefulInteractiveElement;
 use gpui_kit::Styled;
 use gpui_kit::component::Icon;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::div;
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::px;
 use gpui_kit::rems;
 
@@ -27,6 +29,7 @@ pub(super) fn render_right_controls(
     p: &PathFinderPalette,
     cat: &Catalog,
     c: &ToolbarColors,
+    compact: bool,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let accent = c.accent;
@@ -44,6 +47,7 @@ pub(super) fn render_right_controls(
             && (app.detail_windows.enabled
                 || app.active_tab().is_none_or(|tab| matches!(tab.special_view, ActiveSpecialView::None)));
         let lbl = cat.t(persp.i18n_key()).to_string();
+        let tip = lbl.clone();
         div()
             .id(SharedString::from(format!("persp-{persp:?}")))
             .debug_selector(move || format!("persp-{persp:?}"))
@@ -64,13 +68,16 @@ pub(super) fn render_right_controls(
             .hover(move |s| if active { s.bg(accent_hover) } else { s.bg(hover) })
             .on_click(cx.listener(move |this, _, _, cx| this.set_perspective(persp, cx)))
             .child(Icon::new(icon).size(rems(0.95)).text_color(if active { accent_fg } else { muted }))
-            .child(
-                div()
-                    .text_size(rems(0.625))
-                    .whitespace_nowrap()
-                    .font_weight(if active { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
-                    .child(lbl),
-            )
+            .tooltip(move |w, cx| Tooltip::new(tip.clone()).build(w, cx))
+            .when(!compact, |el| {
+                el.child(
+                    div()
+                        .text_size(rems(0.625))
+                        .whitespace_nowrap()
+                        .font_weight(if active { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                        .child(lbl),
+                )
+            })
     };
 
     let any_persp = groups.perspectives

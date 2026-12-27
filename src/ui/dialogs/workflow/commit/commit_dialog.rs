@@ -44,8 +44,8 @@ pub(super) fn render(
 
     let msg_text = app.commit_message_input.read(cx).value().to_string();
     let first_line_len = msg_text.lines().next().map(|l| l.chars().count()).unwrap_or(0);
-    let limit = app.settings.commit_subject_limit.max(40);
-    let over_limit = first_line_len > limit;
+    let limit = app.settings.commit_subject_limit.max(20);
+    let over_limit = app.settings.commit_line_length_guides && first_line_len > limit;
 
     let files_section = render_files_section(&changed_files, &checked_set, p, &cat, cx);
 
@@ -63,11 +63,13 @@ pub(super) fn render(
                     .items_center()
                     .justify_between()
                     .text_xs()
-                    .child(
-                        div()
-                            .text_color(if over_limit { color_to_hsla(p.warning_fg) } else { muted })
-                            .child(format!("{} ({first_line_len}/{limit})", t("commit.message_label"))),
-                    )
+                    .child(div().text_color(if over_limit { color_to_hsla(p.warning_fg) } else { muted }).child(
+                        if app.settings.commit_line_length_guides {
+                            format!("{} ({first_line_len}/{limit})", t("commit.message_label"))
+                        } else {
+                            t("commit.message_label")
+                        },
+                    ))
                     .child(
                         div()
                             .flex()

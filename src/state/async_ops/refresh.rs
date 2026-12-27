@@ -14,7 +14,10 @@ impl PathFinderApp {
         let Some(tab) = self.active_tab() else {
             return;
         };
-        let repo = tab.repo.clone();
+        let repo = tab
+            .repo
+            .clone()
+            .with_rename_detection(self.settings.detect_renames, self.settings.detect_renames_untracked);
         let session = tab.session_id;
         let perspective = self.perspective;
         let include_unchanged = self.settings.file_filters.show_unchanged;
@@ -42,7 +45,7 @@ impl PathFinderApp {
         self.refresh_in_flight = true;
 
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
-            let (mut snap, worktrees, summaries) = cx
+            let (mut snap, worktrees, summaries, inconsistent) = cx
                 .background_executor()
                 .spawn(async move {
                     let worktrees = if perspective == crate::foundation::Perspective::Agents {
@@ -63,7 +66,7 @@ impl PathFinderApp {
                     };
                     (
                         RepoTabState::compute_refresh_snapshot(
-                            repo,
+                            repo.clone(),
                             perspective,
                             include_unchanged,
                             include_ignored,
@@ -81,6 +84,7 @@ impl PathFinderApp {
                         ),
                         worktrees,
                         summaries,
+                        repo.inconsistent_submodules(),
                     )
                 })
                 .await;
@@ -98,6 +102,7 @@ impl PathFinderApp {
                     }
                     let mut should_prefetch_wt = false;
                     if let Some(tab) = app.tabs.iter_mut().find(|tab| tab.session_id == session) {
+                        tab.inconsistent_submodules = inconsistent;
                         tab.apply_refresh(snap);
                         if had_diff_update
                             && tab.previewing_stash.is_none()

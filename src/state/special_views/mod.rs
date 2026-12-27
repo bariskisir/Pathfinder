@@ -61,7 +61,55 @@ impl PathFinderApp {
         }
     }
 
+    pub(crate) fn compare_has_edits(&self, cx: &Context<Self>) -> bool {
+        self.active_tab().is_some_and(|tab|matches!(&tab.special_view,ActiveSpecialView::FileCompare{editor_synced:true,right_content,..} if self.code_editor_input.read(cx).value().as_ref()!=right_content.as_str()))
+    }
+
+    pub(crate) fn guard_unsaved_compare(&mut self, reload: bool, cx: &mut Context<Self>) -> bool {
+        let Some(tab) = self.active_tab() else {
+            return false;
+        };
+        let ActiveSpecialView::FileCompare { editor_synced: true, path, right_content, .. } = &tab.special_view
+        else {
+            return false;
+        };
+        if self.code_editor_input.read(cx).value().as_ref() == right_content.as_str() {
+            return false;
+        }
+        self.modal =
+            crate::state::ActiveModal::UnsavedCompare { path: path.clone(), reload, origin: tab.session_id };
+        self.activate_main_window(cx);
+        cx.notify();
+        true
+    }
+
+    pub(crate) fn discard_compare_edits(&mut self, cx: &mut Context<Self>) {
+        let crate::state::ActiveModal::UnsavedCompare { path, reload, origin } = self.modal.clone() else {
+            return;
+        };
+        self.modal = crate::state::ActiveModal::None;
+        cx.notify();
+        if let Some(tab) = self.active_tab_mut()
+            && tab.session_id == origin
+            && let ActiveSpecialView::FileCompare { path: cur, editor_synced, editing_right, .. } =
+                &mut tab.special_view
+            && *cur == path
+        {
+            *editor_synced = false;
+            *editing_right = false;
+            if reload {
+                self.reload_file_compare_async(cx);
+            } else {
+                self.close_special_view(cx);
+            }
+        }
+    }
+
     pub fn close_special_view(&mut self, cx: &mut Context<Self>) {
+        if self.guard_unsaved_compare(false, cx) {
+            return;
+        }
+        self.compare_gen = self.compare_gen.wrapping_add(1);
         self.hovered_gutter_block = None;
         self.file_compare_editing_line = None;
         self.index_editor_editing_line = None;

@@ -31,7 +31,6 @@ impl PathFinderApp {
             &self.prefs_search_input,
             &self.prefs_low_level_filter_input,
             &self.prefs_shortcuts_filter_input,
-            &self.changes_find_input,
             &self.changes_goto_line_input,
         ] {
             subs.push(cx.subscribe(inp, |_this, _inp, evt: &InputEvent, cx| {
@@ -40,6 +39,12 @@ impl PathFinderApp {
                 }
             }));
         }
+        subs.push(cx.subscribe(&self.changes_find_input, |this, _, evt: &InputEvent, cx| {
+            if matches!(evt, InputEvent::Change) {
+                this.changes_find_match_idx = None;
+                cx.notify();
+            }
+        }));
         subs.push(cx.subscribe(&self.commit_message_input, |_this, _inp, evt: &InputEvent, cx| {
             if matches!(evt, InputEvent::Change) {
                 cx.notify();

@@ -56,9 +56,7 @@ pub(super) fn render_menu_item_row(
             cx.stop_propagation();
         })
         .child(label)
-        .when(!shortcut.is_empty(), |el| {
-            el.child(div().text_color(if enabled { muted } else { disabled_fg }).child(shortcut))
-        })
+        .when(!shortcut.is_empty(), |el| el.child(div().child(shortcut)))
         .into_any_element()
 }
 

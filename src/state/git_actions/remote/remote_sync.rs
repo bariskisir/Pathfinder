@@ -111,7 +111,7 @@ impl PathFinderApp {
             return;
         }
         if force_requested {
-            let details = self.t("push.rejected_status").to_string();
+            let details = String::new();
             self.open_force_push_confirm(Some(remote), refspec, set_upstream, push_tags, details, cx);
             return;
         }
@@ -186,7 +186,7 @@ impl PathFinderApp {
         }
         let refspec = format!("{hash}:refs/heads/{target_branch}");
         if force_with_lease {
-            let details = self.t("push.rejected_status").to_string();
+            let details = String::new();
             self.open_force_push_confirm(Some(remote), Some(refspec), false, false, details, cx);
             return;
         }
@@ -194,11 +194,11 @@ impl PathFinderApp {
     }
 
     pub fn push_tag_to_origin(&mut self, name: &str, cx: &mut Context<Self>) {
-        let remote = self
-            .active_tab()
-            .and_then(|t| t.remotes.first().map(|r| r.name.clone()))
-            .unwrap_or_else(|| "origin".to_string());
-        let tag = name.to_string();
+        let remote = self.default_remote().unwrap_or_else(|| "origin".into());
+        self.request_named_push(name.to_string(), remote, crate::state::types::PushTarget::Tag, cx);
+    }
+
+    pub(super) fn send_tag(&mut self, tag: String, remote: String, cx: &mut Context<Self>) {
         let busy = self.tf("busy.pushing_tag", &[("name", &tag)]);
         let ok = self.tf("toast.pushed_tag", &[("name", &tag), ("remote", &remote)]);
         let ssh_remote = Some(remote.clone());

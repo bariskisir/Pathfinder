@@ -42,12 +42,13 @@ pub(super) fn render_files_section(
     if changed_files.is_empty() {
         files_list = files_list.child(div().text_xs().text_color(muted).child(t("commit.no_staged_hint")));
     } else {
-        for (i, (path, badge, is_staged)) in changed_files.iter().take(400).enumerate() {
+        for (i, (path, badge, is_staged)) in changed_files.iter().enumerate() {
             let is_on = checked_set.contains(path);
             let p_toggle = path.clone();
             files_list = files_list.child(
                 div()
                     .id(SharedString::from(format!("cd-file-{i}")))
+                    .debug_selector(move || format!("cd-file-{i}"))
                     .flex_shrink_0()
                     .px(px(4.0))
                     .py(px(2.0))

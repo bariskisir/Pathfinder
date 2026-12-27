@@ -215,6 +215,9 @@ pub fn format_file_state_label(entry: &FileStatusEntry, cat: &Catalog) -> String
         return cat.t("status.conflict").to_string();
     }
     if entry.is_untracked() {
+        if entry.orig_path.is_some() {
+            return format!("{} ↔", cat.t("status.untracked"));
+        }
         return cat.t("status.untracked").to_string();
     }
     if entry.is_ignored() {

@@ -8,18 +8,34 @@ use std::rc::Rc;
 
 impl PathFinderApp {
     pub fn open_repository_path(&mut self, path: PathBuf, cx: &mut Context<Self>) -> anyhow::Result<()> {
+        self.open_repository_then(path, false, cx)
+    }
+
+    pub(crate) fn open_repository_then(
+        &mut self,
+        path: PathBuf,
+        pull: bool,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<()> {
         if !self.git_installation.is_available() {
             self.modal = ActiveModal::GitMissing;
             cx.notify();
             anyhow::bail!("{}", self.t("git_missing.title"));
         }
 
+        if self.guard_unsaved_compare(false, cx) {
+            return Ok(());
+        }
+        self.open_repo_gen = self.open_repo_gen.wrapping_add(1);
         if let Some(idx) = self.tabs.iter().position(|t| t.repo.root() == path.as_path()) {
             self.switch_tab(idx, cx);
+            self.finish_open(pull, cx);
             return Ok(());
         }
 
         let runner = self.runner.clone();
+        let detect = self.settings.detect_renames;
+        let untracked = self.settings.detect_renames_untracked;
         let include_unchanged = self.settings.file_filters.show_unchanged;
         let include_ignored = self.settings.file_filters.show_ignored;
         let display_name = path
@@ -29,14 +45,13 @@ impl PathFinderApp {
 
         let open_lbl = self.tf("busy.opening_repo", &[("name", &display_name)]);
         self.begin_job(open_lbl, cx);
-        self.open_repo_gen = self.open_repo_gen.wrapping_add(1);
         let open_gen = self.open_repo_gen;
 
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let phase1 = cx
                 .background_executor()
                 .spawn(async move {
-                    let repo = GitRepository::open(&path, runner)?;
+                    let repo = GitRepository::open(&path, runner)?.with_rename_detection(detect, untracked);
                     RepoTabState::load_fast(repo, include_unchanged, include_ignored)
                 })
                 .await;
@@ -53,6 +68,7 @@ impl PathFinderApp {
                             app.tabs.iter().position(|t| t.repo.root() == canonical_root.as_path())
                         {
                             app.switch_tab(existing_idx, cx);
+                            app.finish_open(pull, cx);
                             return;
                         }
 
@@ -63,8 +79,12 @@ impl PathFinderApp {
                             app.return_commit_inspector = None;
                             app.close_inspector_modal(cx);
                         }
+                        if app.guard_unsaved_compare(false, cx) {
+                            return;
+                        }
                         app.close_all_detached_detail_windows(cx);
                         app.dismiss_clean_dialog();
+                        app.store_commit_draft(cx);
                         app.tabs.clear();
                         app.refresh_gen = app.refresh_gen.wrapping_add(1);
                         app.wt_prefetch_gen = app.wt_prefetch_gen.wrapping_add(1);
@@ -91,6 +111,8 @@ impl PathFinderApp {
 
                         app.active_repo_dirs_expanded = false;
                         app.settings.set_active_open_repo(canonical_root);
+                        app.restore_commit_draft(cx);
+                        app.finish_open(pull, cx);
                         app.persist_settings();
 
                         match app.perspective {
@@ -116,6 +138,56 @@ impl PathFinderApp {
         .detach();
 
         Ok(())
+    }
+
+    fn finish_open(&self, pull: bool, cx: &mut Context<Self>) {
+        if pull && let Some(wh) = self.detail_windows.main_window {
+            let origin = self.active_session();
+            let generation = self.open_repo_gen;
+            self.defer_in_window(
+                wh,
+                move |a, w, cx| {
+                    if a.active_session() == origin
+                        && a.open_repo_gen == generation
+                        && !a.has_blocking_main_modal()
+                    {
+                        a.open_pull_options(w, cx);
+                    }
+                },
+                cx,
+            );
+        }
+    }
+
+    pub(crate) fn store_commit_draft(&mut self, cx: &Context<Self>) {
+        if let Some(root) = self.active_tab().map(|t| t.repo.root().to_owned()) {
+            let draft = self.commit_message_input.read(cx).value().to_string();
+            if draft.is_empty() {
+                self.commit_drafts.remove(&root);
+            } else {
+                self.commit_drafts.insert(root, draft);
+            }
+        }
+    }
+
+    pub(crate) fn restore_commit_draft(&self, cx: &mut Context<Self>) {
+        if let Some(wh) = self.detail_windows.main_window {
+            let origin = self.active_session();
+            self.defer_in_window(
+                wh,
+                move |a, w, cx| {
+                    if a.active_session() == origin {
+                        let draft = a
+                            .active_tab()
+                            .and_then(|t| a.commit_drafts.get(t.repo.root()))
+                            .cloned()
+                            .unwrap_or_default();
+                        a.commit_message_input.update(cx, |s, cx| s.set_value(draft, w, cx));
+                    }
+                },
+                cx,
+            );
+        }
     }
 
     pub fn load_full_directory_tree_async(&mut self, cx: &mut Context<Self>) {

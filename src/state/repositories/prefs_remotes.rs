@@ -4,6 +4,9 @@ use gpui_kit::{AppContext, Context, WeakEntity, Window};
 
 impl PathFinderApp {
     pub fn open_preferences_modal(&mut self, tab: PrefsTab, window: &mut Window, cx: &mut Context<Self>) {
+        if !matches!(self.modal, ActiveModal::Preferences(_)) {
+            self.original_preferences = Some(self.settings.clone());
+        }
         self.open_menu = None;
         self.menu_scroll_offset = 0;
         self.context_menu = None;
@@ -49,6 +52,21 @@ impl PathFinderApp {
             })
             .detach();
         }
+    }
+
+    pub(crate) fn accept_preferences(&mut self, cx: &mut Context<Self>) {
+        self.persist_settings();
+        if !self.settings_failure.get() {
+            let refresh = self.original_preferences.take().is_some_and(|original| {
+                original.detect_renames != self.settings.detect_renames
+                    || original.detect_renames_untracked != self.settings.detect_renames_untracked
+            });
+            self.modal = ActiveModal::None;
+            if refresh {
+                self.refresh_active_repo_with_recount(false, cx);
+            }
+        }
+        cx.notify();
     }
 
     pub fn save_global_git_identity(&mut self, cx: &mut Context<Self>) {

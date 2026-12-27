@@ -31,13 +31,32 @@ pub(super) fn render(app: &PathFinderApp, p: &PathFinderPalette, cx: &mut Contex
     let hover = color_to_hsla(p.list_hover_bg);
 
     let filter = app.prefs_shortcuts_filter_input.read(cx).value().trim().to_lowercase();
+    let labels = crate::ui::chrome::shortcut_labels(app);
     let all = configurable_shortcuts();
     let total_count = all.len();
     let sel_idx = app.prefs_selected_shortcut_idx;
 
     let mut matched = Vec::new();
     for (idx, sc) in all.iter().enumerate() {
-        let cmd_text = format!("[{}] {}", sc.category.label(), sc.label);
+        let category = match sc.category.label() {
+            "Changes" => t("pane.changes"),
+            "Log Graph" => t("perspective.log_graph"),
+            "File Compare" => t("view.file_compare_title"),
+            name => t(&format!("menu.{}", name.to_lowercase())),
+        };
+        let label = labels.get(sc.id).cloned().unwrap_or_else(|| {
+            let key = match sc.id {
+                "files.select_all" => "common.select_all",
+                "app.quit" => "menu.repo.quit",
+                "view.toggle_output" => "menu.view.pane_output",
+                "local.use_message_for_commit" => "ctx.commit.use_message",
+                "compare.save" => "common.save",
+                "log.edit_message" => "ctx.commit.edit_message",
+                other => other,
+            };
+            if app.t(key) == key { sc.label.to_string() } else { t(key) }
+        });
+        let cmd_text = format!("[{category}] {label}");
         let default_disp = sc.display();
         let active_disp =
             app.settings.custom_shortcuts.get(sc.id).cloned().unwrap_or_else(|| default_disp.clone());

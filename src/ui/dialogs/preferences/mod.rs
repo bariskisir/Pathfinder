@@ -36,7 +36,7 @@ mod tree_nodes;
 mod updates;
 
 use crate::foundation::PathFinderPalette;
-use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
+use crate::state::{PathFinderApp, PrefsTab};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{primary_btn, secondary_btn};
 use gpui_kit::component::scroll::Scrollbar;
@@ -158,7 +158,19 @@ pub fn render(
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(div().text_xs().text_color(muted).child(cat.t("prefs.restart_note").to_string()))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(if app.settings_failure.get() { color_to_hsla(p.error_fg) } else { muted })
+                        .child(
+                            cat.t(if app.settings_failure.get() {
+                                "prefs.save_failed"
+                            } else {
+                                "prefs.restart_note"
+                            })
+                            .to_string(),
+                        ),
+                )
                 .child(
                     div()
                         .flex()
@@ -170,9 +182,7 @@ pub fn render(
                             p,
                             cx,
                             Box::new(|a, _, cx| {
-                                a.persist_settings();
-                                a.modal = ActiveModal::None;
-                                cx.notify();
+                                a.accept_preferences(cx);
                             }),
                         ))
                         .child(secondary_btn(
@@ -181,8 +191,7 @@ pub fn render(
                             p,
                             cx,
                             Box::new(|a, _, cx| {
-                                a.modal = ActiveModal::None;
-                                cx.notify();
+                                a.cancel_preferences(cx);
                             }),
                         )),
                 ),

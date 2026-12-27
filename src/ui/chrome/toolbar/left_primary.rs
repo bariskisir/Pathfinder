@@ -10,7 +10,6 @@ use crate::foundation::PathFinderPalette;
 use crate::foundation::Perspective;
 use crate::foundation::ToolbarButtonsVisibility;
 use crate::foundation::ToolbarGroupsVisibility;
-use crate::state::ActiveModal;
 use crate::state::PathFinderApp;
 use crate::state::ToolbarDropdown;
 use gpui_kit::Context;
@@ -41,7 +40,7 @@ pub(super) fn render_primary_groups(
     let t = |k: &str| cat.t(k).to_string();
     let has_repo = state.has_repo;
     let is_log_window = matches!(state.perspective, Perspective::LogGraph | Perspective::Agents);
-    let mut row = div().flex().items_center().gap(px(1.0));
+    let mut row = div().flex_shrink_0().flex().items_center().gap(px(1.0));
     let mut has_prev = false;
 
     if groups.sync {
@@ -61,30 +60,7 @@ pub(super) fn render_primary_groups(
                     dropdown_only: false,
                 },
                 c,
-                Box::new(|a, w, cx| {
-                    let (rem, br) = a
-                        .active_tab()
-                        .map(|tab| {
-                            if tab.status.branch.upstream.is_some() {
-                                (String::new(), String::new())
-                            } else {
-                                let r = tab
-                                    .remotes
-                                    .iter()
-                                    .find(|r| r.name == "origin")
-                                    .or_else(|| tab.remotes.first())
-                                    .map(|r| r.name.clone())
-                                    .unwrap_or_default();
-                                let b = tab.status.branch.head_name.clone().unwrap_or_default();
-                                (r, b)
-                            }
-                        })
-                        .unwrap_or_default();
-                    let mode = a.default_pull_mode();
-                    let autostash = a.settings.pull_autostash;
-                    let prune = a.settings.fetch_prune;
-                    a.open_modal(ActiveModal::PullOptions { mode, autostash, prune }, &[&rem, &br], w, cx);
-                }),
+                Box::new(PathFinderApp::open_pull_options),
                 cx,
             ));
         }

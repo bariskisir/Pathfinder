@@ -8,20 +8,22 @@ use crate::state::ActiveSpecialView;
 use crate::state::PathFinderApp;
 use crate::theme_bridge::color_to_hsla;
 use buttons::ToolbarColors;
-use gpui_kit::Context;
 use gpui_kit::IntoElement;
 use gpui_kit::ParentElement;
+use gpui_kit::StatefulInteractiveElement;
 use gpui_kit::Styled;
 use gpui_kit::Window;
+use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::div;
 use gpui_kit::px;
 use gpui_kit::rems;
+use gpui_kit::{Context, InteractiveElement};
 use left_primary::PrimaryToolbarState;
 use left_secondary::SecondaryToolbarState;
 
 pub fn render_toolbar(
     app: &mut PathFinderApp,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<PathFinderApp>,
 ) -> impl IntoElement + use<> {
     let p = app.palette.clone();
@@ -39,6 +41,12 @@ pub fn render_toolbar(
     let groups = app.settings.toolbar_groups.clone();
     let buttons = app.settings.toolbar_buttons.clone();
     let left = div()
+        .id("toolbar-actions")
+        .debug_selector(|| "toolbar-actions".to_string())
+        .overflow_x_scroll()
+        .track_scroll(&app.toolbar_scroll)
+        .w_full()
+        .min_w_0()
         .flex()
         .items_center()
         .gap(px(1.0))
@@ -63,9 +71,11 @@ pub fn render_toolbar(
             cx,
         ));
 
-    let right_controls = right::render_right_controls(app, &p, &cat, &colors, cx);
+    let compact = f32::from(window.viewport_size().width) < 620.0 * app.settings.ui_scale_factor();
+    let right_controls = right::render_right_controls(app, &p, &cat, &colors, compact, cx);
 
     div()
+        .flex_shrink_0()
         .min_h(rems(3.125))
         .py(rems(0.1875))
         .w_full()
@@ -76,6 +86,14 @@ pub fn render_toolbar(
         .bg(color_to_hsla(p.title_bar_bg))
         .border_b_1()
         .border_color(colors.border)
-        .child(left)
+        .child(
+            div()
+                .relative()
+                .flex_1()
+                .min_w_0()
+                .overflow_hidden()
+                .child(left)
+                .horizontal_scrollbar(&app.toolbar_scroll),
+        )
         .child(right_controls)
 }

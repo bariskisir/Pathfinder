@@ -1,4 +1,4 @@
-use super::menu_remote_sub::{open_pull_options_modal, open_push_up_to_modal, submodule_submenu, subtree_submenu};
+use super::menu_remote_sub::{open_push_up_to_modal, submodule_submenu, subtree_submenu};
 use super::{MenuEntry, item};
 use crate::state::{ActiveModal, PathFinderApp};
 
@@ -6,11 +6,16 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
     let t = |k: &str| app.catalog.t(k).to_string();
 
     vec![
-        item("pull-dlg", t("menu.remote.pull_options"), format!("{mod_key}+P"), Box::new(open_pull_options_modal)),
+        item(
+            "pull-dlg",
+            t("menu.remote.pull_options"),
+            format!("{mod_key}+P"),
+            Box::new(PathFinderApp::open_pull_options),
+        ),
         item(
             "fetch-cur",
             t("menu.remote.fetch_single"),
-            "",
+            "Alt+Shift+PgDn",
             Box::new(|a, _, cx| {
                 let prune = a.settings.fetch_prune;
                 let tags = a.settings.fetch_tags;
@@ -57,23 +62,7 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             format!("{mod_key}+U"),
             Box::new(|a, _, cx| a.request_push_default(cx)),
         ),
-        item(
-            "push-to",
-            t("menu.remote.push_to"),
-            "",
-            Box::new(|a, w, cx| {
-                let br = a
-                    .active_tab()
-                    .and_then(|tab| tab.status.branch.head_name.clone())
-                    .unwrap_or_else(|| "main".into());
-                a.open_modal(
-                    ActiveModal::PushTo { force_with_lease: false, force: false, push_tags: false },
-                    &["origin", &br],
-                    w,
-                    cx,
-                );
-            }),
-        ),
+        item("push-to", t("menu.remote.push_to"), "Alt+Shift+PgUp", Box::new(PathFinderApp::open_push_to)),
         item("push-up-to", t("menu.remote.push_up_to"), "", Box::new(open_push_up_to_modal)),
         MenuEntry::Separator,
         item(

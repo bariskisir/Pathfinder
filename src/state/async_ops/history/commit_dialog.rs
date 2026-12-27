@@ -4,31 +4,51 @@ use gpui_kit::{AppContext, AsyncApp, Context, WeakEntity, Window};
 
 impl PathFinderApp {
     pub fn commit_from_dialog(&mut self, and_push: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let message = self.commit_message_input.read(cx).value().to_string();
+        self.submit_commit(true, and_push, None, window, cx)
+    }
+
+    pub(crate) fn submit_commit(
+        &mut self,
+        dialog: bool,
+        and_push: bool,
+        strip: Option<bool>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let raw = self.commit_message_input.read(cx).value().to_string();
+        let Some(message) = self.prepare_message(&raw, dialog, and_push, strip, cx) else {
+            return false;
+        };
+        let allow = self.settings.allow_modifying_pushed_commits;
         let saved_msg = message.clone();
         let push_opts = self.default_push_options();
-        let Some((repo, checked_files, can_finalize_merge, to_stage, to_unstage, opts)) =
+        let Some((repo, checked_files, can_finalize_merge, to_stage, excluded_staged, opts)) =
             self.active_tab().map(|t| {
-                let checked = t.commit_checked_files.clone();
+                let checked = &t.commit_checked_files;
                 let merge_ready =
                     matches!(t.status.operation, RepoOperationState::Merging) && t.status.conflict_count() == 0;
                 let mut to_stage = Vec::new();
-                let mut to_unstage = Vec::new();
-                for e in &t.status.entries {
-                    if checked.contains(&e.path) {
-                        if e.is_untracked() || (e.is_unstaged() && !e.is_staged()) {
-                            to_stage.push(e.path.clone());
+                let mut excluded_staged = Vec::new();
+                if dialog {
+                    for e in &t.status.entries {
+                        if checked.contains(&e.path) {
+                            if e.is_untracked() || (e.is_unstaged() && !e.is_staged()) {
+                                to_stage.push(e.path.clone());
+                            }
+                        } else if e.is_staged() {
+                            excluded_staged.push(e.path.clone());
+                            if e.index == crate::git::FileChangeKind::Renamed {
+                                excluded_staged.extend(e.orig_path.clone());
+                            }
                         }
-                    } else if e.is_staged() {
-                        to_unstage.push(e.path.clone());
                     }
                 }
                 (
                     t.repo.clone(),
-                    checked,
+                    if dialog { checked.len() } else { t.status.staged_count() },
                     merge_ready,
                     to_stage,
-                    to_unstage,
+                    excluded_staged,
                     CommitOptions {
                         message,
                         amend: t.commit_amend,
@@ -48,7 +68,11 @@ impl PathFinderApp {
             self.notify_toast(ToastKind::Warning, msg, cx);
             return false;
         }
-        if checked_files.is_empty() && !opts.amend && !can_finalize_merge {
+        if can_finalize_merge && !excluded_staged.is_empty() {
+            self.notify_toast(ToastKind::Warning, self.t("confirm.merge_all").to_owned(), cx);
+            return false;
+        }
+        if checked_files == 0 && !opts.amend && !can_finalize_merge {
             let msg = self.t("toast.no_staged_changes").to_string();
             self.notify_toast(ToastKind::Warning, msg, cx);
             return false;
@@ -72,13 +96,10 @@ impl PathFinderApp {
             let res: Result<Option<crate::git::GitError>, crate::git::GitError> = cx
                 .background_executor()
                 .spawn(async move {
-                    if !to_unstage.is_empty() {
-                        repo.unstage_files(&to_unstage)?;
+                    if opts.amend {
+                        repo.ensure_rewrite_allowed("HEAD", allow)?;
                     }
-                    if !to_stage.is_empty() {
-                        repo.stage_files(&to_stage)?;
-                    }
-                    repo.commit(&opts)?;
+                    repo.commit_selection(&opts, &to_stage, &excluded_staged)?;
                     if and_push && let Err(push_err) = repo.push(&push_opts) {
                         return Ok(Some(push_err));
                     }
@@ -95,14 +116,16 @@ impl PathFinderApp {
                             }
                             app.settings.record_commit_message(&saved_msg);
                             app.persist_settings();
-                            if app.commit_message_input.read(cx).value().as_ref() == saved_msg.as_str() {
+                            if app.commit_message_input.read(cx).value().as_ref() == raw.as_str() {
                                 app.commit_message_input.update(cx, |s, cx| s.set_value("", window, cx));
                             }
                             if let Some(t) =
                                 app.tabs.iter_mut().find(|t| t.repo.root() == canonical_root.as_path())
                             {
                                 t.commit_amend = false;
-                                t.commit_checked_files.clear();
+                                if dialog {
+                                    t.commit_checked_files.clear();
+                                }
                             }
                             app.refresh_active_repo_with_recount(true, cx);
                             if let Some(err) = push_err {

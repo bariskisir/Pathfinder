@@ -36,6 +36,7 @@ impl GitRepository {
                 [
                     "--no-optional-locks",
                     "status",
+                    if self.detect_renames { "--renames" } else { "--no-renames" },
                     "--porcelain=v2",
                     "--branch",
                     "--untracked-files=all",
@@ -47,6 +48,9 @@ impl GitRepository {
         )?;
         let (branch, mut entries) = parse_porcelain_v2_z(&out.stdout);
 
+        if self.detect_untracked && entries.iter().any(|e| e.worktree == FileChangeKind::Deleted) {
+            self.match_untracked_renames(&mut entries);
+        }
         if include_assume_unchanged {
             let existing: HashSet<String> = entries.iter().map(|e| e.path.clone()).collect();
             for path in self.list_assume_unchanged().unwrap_or_default() {
@@ -117,5 +121,79 @@ fn synthetic_entry(path: String, worktree: FileChangeKind) -> FileStatusEntry {
         submodule: None,
         size_bytes: None,
         modified_unix: None,
+    }
+}
+
+impl GitRepository {
+    fn match_untracked_renames(&self, entries: &mut [FileStatusEntry]) {
+        let paths: Vec<_> = entries.iter().filter(|e| e.is_untracked()).map(|e| e.path.as_str()).collect();
+        if paths.is_empty() {
+            return;
+        }
+        let Ok(temp) = tempfile::Builder::new().prefix("detect-").tempdir_in(&self.git_dir) else {
+            return;
+        };
+        let index = temp.path().join("index");
+        if std::fs::copy(self.git_dir.join("index"), &index).is_err() {
+            return;
+        }
+        let run = |cmd: GitCommandSpec| {
+            self.runner.run(&cmd.with_env("GIT_INDEX_FILE", index.to_string_lossy().as_ref()).silent())
+        };
+        let mut input = paths.join("\0").into_bytes();
+        input.push(0);
+        if run(GitCommandSpec::new(&self.root, ["add", "-N", "--pathspec-from-file=-", "--pathspec-file-nul"])
+            .literal_paths()
+            .with_stdin(input))
+        .is_err()
+        {
+            return;
+        }
+        let Ok(out) =
+            run(GitCommandSpec::new(&self.root, ["status", "--porcelain=v2", "--renames", "-z", "-uno"]))
+        else {
+            return;
+        };
+        let sources: std::collections::HashMap<_, _> = parse_porcelain_v2_z(&out.stdout)
+            .1
+            .into_iter()
+            .filter(|e| e.worktree == FileChangeKind::Renamed)
+            .filter_map(|e| Some((e.path, e.orig_path?)))
+            .collect();
+        for e in entries.iter_mut().filter(|e| e.is_untracked()) {
+            e.orig_path = sources.get(&e.path).cloned();
+        }
+    }
+
+    pub(crate) fn inconsistent_submodules(&self) -> bool {
+        let file = self.root.join(".gitmodules");
+        if !file.is_file() {
+            return false;
+        }
+        let Ok(cfg) = self.runner.run_raw(
+            &GitCommandSpec::new(
+                &self.root,
+                ["config", "-z", "--file", ".gitmodules", "--get-regexp", "^submodule\\..*\\.path$"],
+            )
+            .silent(),
+        ) else {
+            return false;
+        };
+        if !cfg.success && !cfg.stderr_lossy().is_empty() {
+            return true;
+        }
+        let raw = cfg.stdout_lossy();
+        let declared: HashSet<_> = raw.split('\0').filter_map(|e| e.split_once('\n').map(|(_, v)| v)).collect();
+        let Ok(index) = self.runner.run(&GitCommandSpec::new(&self.root, ["ls-files", "--stage", "-z"]).silent())
+        else {
+            return false;
+        };
+        let raw = index.stdout_lossy();
+        let tracked: HashSet<_> = raw
+            .split('\0')
+            .filter(|e| e.starts_with("160000 "))
+            .filter_map(|e| e.split_once('\t').map(|(_, v)| v))
+            .collect();
+        tracked != declared
     }
 }

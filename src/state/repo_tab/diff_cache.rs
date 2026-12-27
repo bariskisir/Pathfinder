@@ -192,6 +192,70 @@ pub fn neighbor_indices(len: usize, center: usize, radius: usize) -> Vec<usize> 
     out
 }
 
+#[derive(Default)]
+pub(crate) struct MovePreview {
+    source: std::rc::Weak<Vec<FileDiff>>,
+    marked: Option<FileDiff>,
+}
+
+impl MovePreview {
+    pub(crate) fn get(&mut self, diffs: &Rc<Vec<FileDiff>>, enabled: bool) -> Option<&FileDiff> {
+        if !enabled {
+            *self = Self::default();
+            return None;
+        }
+        let key = Rc::downgrade(diffs);
+        if !key.ptr_eq(&self.source) {
+            self.marked = diffs.first().and_then(mark_moves);
+            self.source = key;
+        }
+        self.marked.as_ref()
+    }
+}
+
+fn mark_moves(fd: &crate::git::FileDiff) -> Option<crate::git::FileDiff> {
+    use crate::git::DiffLineKind;
+    if fd.additions == 0 || fd.deletions == 0 {
+        return None;
+    }
+    let mut removed = HashMap::new();
+    for l in fd.hunks.iter().flat_map(|h| &h.lines) {
+        if l.kind == DiffLineKind::Deletion && !l.content.trim().is_empty() {
+            removed.entry(l.content.as_str()).and_modify(|n| *n = None).or_insert(l.old_lineno);
+        }
+    }
+    let mut moves = HashMap::new();
+    for l in fd.hunks.iter().flat_map(|h| &h.lines) {
+        if l.kind == DiffLineKind::Addition
+            && let Some(new) = l.new_lineno
+            && let Some(Some(old)) = removed.remove(l.content.as_str())
+            && new != old
+        {
+            moves.insert((false, Some(old)), format!("→{new} "));
+            moves.insert((true, Some(new)), format!("←{old} "));
+        }
+    }
+    if moves.is_empty() {
+        return None;
+    }
+    let mut display = fd.clone();
+    for l in display.hunks.iter_mut().flat_map(|h| &mut h.lines) {
+        let key = match l.kind {
+            DiffLineKind::Addition => (true, l.new_lineno),
+            DiffLineKind::Deletion => (false, l.old_lineno),
+            _ => continue,
+        };
+        if let Some(marker) = moves.get(&key) {
+            l.content.insert_str(0, marker);
+            for span in &mut l.inline_spans {
+                span.start += marker.len();
+                span.end += marker.len();
+            }
+        }
+    }
+    Some(display)
+}
+
 #[cfg(test)]
 #[path = "../../../tests/app/unit/diff_cache.rs"]
 mod tests;

@@ -35,8 +35,8 @@ pub(super) fn render_diff_tools(
             .justify_between()
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(muted)
-            .child("File Pattern")
-            .child("Tool"),
+            .child(t("prefs.file_pattern"))
+            .child(t("prefs.tool")),
     );
 
     if app.settings.diff_tools.is_empty() {
@@ -48,7 +48,7 @@ pub(super) fn render_diff_tools(
                 .items_center()
                 .justify_between()
                 .child(div().child("*"))
-                .child(div().text_color(muted).child("Built-in File Compare")),
+                .child(div().text_color(muted).child(t("prefs.builtin_compare"))),
         );
     } else {
         for rule in &app.settings.diff_tools {
@@ -63,7 +63,7 @@ pub(super) fn render_diff_tools(
                     .justify_between()
                     .child(div().child(rule.pattern.clone()))
                     .child(div().text_color(muted).child(if rule.builtin {
-                        "Built-in File Compare".to_string()
+                        t("prefs.builtin_compare")
                     } else {
                         rule.command.clone()
                     })),
@@ -123,7 +123,7 @@ pub(super) fn render_conflict_solvers(
                     .items_center()
                     .justify_between()
                     .child(div().child("*"))
-                    .child(div().text_color(muted).child("Built-in 3-Way Conflict Solver")),
+                    .child(div().text_color(muted).child(t("prefs.builtin_solver"))),
             ),
         )
         .child(pref_chk_row(

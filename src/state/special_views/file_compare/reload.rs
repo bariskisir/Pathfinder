@@ -9,16 +9,9 @@ use std::rc::Rc;
 
 impl PathFinderApp {
     pub fn reload_file_compare_async(&mut self, cx: &mut Context<Self>) {
-        let Some((repo, root, path, scope, compact, word_wrap)) = self.active_tab().and_then(|tab| {
-            if let ActiveSpecialView::FileCompare { path, scope, compact, word_wrap, .. } = &tab.special_view {
-                Some((
-                    tab.repo.clone(),
-                    tab.repo.root().to_path_buf(),
-                    path.clone(),
-                    scope.clone(),
-                    *compact,
-                    *word_wrap,
-                ))
+        let Some((repo, root, path, scope, compact)) = self.active_tab().and_then(|tab| {
+            if let ActiveSpecialView::FileCompare { path, scope, compact, .. } = &tab.special_view {
+                Some((tab.repo.clone(), tab.repo.root().to_path_buf(), path.clone(), scope.clone(), *compact))
             } else {
                 None
             }
@@ -34,16 +27,25 @@ impl PathFinderApp {
             word_level: self.settings.word_level_diff,
             max_lines: self.settings.max_diff_lines,
         };
+        let origin = self.active_session();
+        let requested = scope.clone();
         let index_lbl = self.t("files.col_index").to_string();
         let wt_lbl = self.t("perspective.working_tree").to_string();
         let rp = path.clone();
 
+        self.compare_gen = self.compare_gen.wrapping_add(1);
+        let generation = self.compare_gen;
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
             let res = cx
                 .background_executor()
                 .spawn(async move {
-                    let (mut effective_scope, mut diffs) =
-                        compute_file_diff(&repo, Some(&rp), scope.clone(), &opts, true);
+                    let (mut effective_scope, mut diffs) = compute_file_diff(
+                        &repo,
+                        Some(&rp),
+                        scope.clone(),
+                        &opts,
+                        !matches!(scope, DiffScope::Commit(_)),
+                    );
                     if diffs.is_empty() && scope == DiffScope::IndexVsHead {
                         let wt = repo.diff(&DiffScope::WorkingTreeVsIndex, Some(&rp), &opts).unwrap_or_default();
                         if !wt.is_empty() {
@@ -70,8 +72,12 @@ impl PathFinderApp {
                 .await;
 
             let _ = this.update(cx, |app, cx| {
+                if app.active_session() != origin || app.compare_gen != generation || app.compare_has_edits(cx) {
+                    return;
+                }
                 let (effective_scope, diffs, overview_ruler, head, index, worktree) = res;
-                if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == root)
+                if let Some(tab) =
+                    app.tabs.iter_mut().find(|t| t.repo.root() == root && Some(t.session_id) == origin)
                     && let ActiveSpecialView::FileCompare {
                         path: cur_path,
                         left_label,
@@ -81,13 +87,13 @@ impl PathFinderApp {
                         diffs: cur_diffs,
                         scope: cur_scope,
                         current_change_idx,
-                        word_wrap: cur_wrap,
                         editing_right: cur_editing,
                         editor_synced: cur_synced,
                         overview_ruler: cur_ruler,
                         ..
                     } = &mut tab.special_view
                     && *cur_path == path
+                    && *cur_scope == requested
                 {
                     *cur_scope = effective_scope;
                     let (ll, rl) = file_compare_pane_labels(cur_scope, &index_lbl, &wt_lbl);
@@ -96,11 +102,9 @@ impl PathFinderApp {
                     *right_label = rl;
                     *left_content = lc;
                     *right_content = rc;
-                    if !*cur_editing {
-                        *cur_synced = false;
-                    }
+                    *cur_synced = false;
+                    *cur_editing = false;
                     let new_changes = file_compare_change_count(diffs.first());
-                    let _ = cur_wrap;
                     if new_changes == 0 {
                         *current_change_idx = 0;
                     } else {
@@ -108,7 +112,6 @@ impl PathFinderApp {
                     }
                     *cur_diffs = diffs;
                     *cur_ruler = Rc::new(overview_ruler);
-                    let _ = word_wrap;
                     cx.notify();
                 }
             });
