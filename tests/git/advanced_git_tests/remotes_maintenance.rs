@@ -12,10 +12,10 @@ fn test_clean_preview_bundle_format_patch_and_remote_delete() {
     write_and_commit(&repo, "base.txt", "two\n", "second");
 
     fs::write(repo.root().join("junk.tmp"), "temp").unwrap();
-    let preview = repo.clean_preview(true, false).unwrap();
+    let preview = repo.clean_preview(true, crate::git::CleanScope::Untracked).unwrap();
     assert!(preview.iter().any(|p| p == "junk.tmp"));
     assert!(repo.root().join("junk.tmp").exists());
-    assert!(repo.clean_working_tree(true, false, &preview).unwrap());
+    assert!(repo.clean_working_tree(true, crate::git::CleanScope::Untracked, &preview).unwrap());
     assert!(!repo.root().join("junk.tmp").exists());
 
     let bundle_path = dir.path().join("export.bundle");

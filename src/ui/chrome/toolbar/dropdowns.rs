@@ -93,11 +93,7 @@ fn build_entries(app: &PathFinderApp, kind: ToolbarDropdown) -> Vec<ToolbarDropd
                 "",
                 has_repo,
                 None,
-                Box::new(|a, w, cx| {
-                    let prune = a.settings.fetch_prune;
-                    let tags = a.settings.fetch_tags;
-                    a.open_modal(ActiveModal::FetchOptions { all_remotes: true, prune, tags }, &["origin"], w, cx);
-                }),
+                Box::new(|a, w, cx| a.open_fetch_more_modal(None, w, cx)),
             ),
         ],
 

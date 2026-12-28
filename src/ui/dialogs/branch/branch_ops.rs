@@ -13,6 +13,25 @@ pub(super) fn render_create_branch(
     let t = |k: &str| cat.t(k).to_string();
     let muted = color_to_hsla(p.muted_fg);
 
+    let enabled = !app.modal_input_1.read(cx).value().trim().is_empty();
+    let submit = |checkout: bool| -> crate::ui::widgets::AppActionFn {
+        Box::new(move |a, _, cx| {
+            let name = a.modal_input_1.read(cx).value().trim().to_owned();
+            if name.is_empty() {
+                return;
+            }
+            let start = a.modal_input_2.read(cx).value().trim().to_owned();
+            let start = (!start.is_empty()).then_some(start);
+            let busy = a.tf("busy.creating_branch", &[("name", &name)]);
+            let ok = a.tf(
+                if checkout { "toast.created_checkout_branch" } else { "toast.created_branch" },
+                &[("name", &name)],
+            );
+            a.modal = ActiveModal::None;
+            a.run_async_git_op(busy, ok, move |repo| repo.create_branch(&name, start.as_deref(), checkout), cx);
+        })
+    };
+
     (
         t("dialog.add_branch_title"),
         460.0,
@@ -25,67 +44,33 @@ pub(super) fn render_create_branch(
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .justify_end()
                     .gap(px(8.0))
+                    .child(super::create_button(
+                        "m-br-co",
+                        t("branch.create_checkout"),
+                        true,
+                        enabled,
+                        p,
+                        cx,
+                        submit(true),
+                    ))
+                    .child(super::create_button(
+                        "m-br-only",
+                        t("branch.create_only"),
+                        false,
+                        enabled,
+                        p,
+                        cx,
+                        submit(false),
+                    ))
                     .child(secondary_btn(
                         "m-cancel",
                         t("common.cancel"),
                         p,
                         cx,
-                        Box::new(|a, _, cx| {
-                            a.modal = ActiveModal::None;
-                            cx.notify();
-                        }),
-                    ))
-                    .child(secondary_btn(
-                        "m-br-only",
-                        t("branch.create_only"),
-                        p,
-                        cx,
-                        Box::new(|a, _, cx| {
-                            let name = a.modal_input_1.read(cx).value().trim().to_string();
-                            if name.is_empty() {
-                                let msg = a.t("toast.fields_required").to_string();
-                                a.notify_toast(ToastKind::Warning, msg, cx);
-                                return;
-                            }
-                            let sp = a.modal_input_2.read(cx).value().trim().to_string();
-                            let sp_opt = (!sp.is_empty()).then_some(sp);
-                            let busy = a.tf("busy.creating_branch", &[("name", &name)]);
-                            let ok = a.tf("toast.created_branch", &[("name", &name)]);
-                            a.modal = ActiveModal::None;
-                            a.run_async_git_op(
-                                busy,
-                                ok,
-                                move |repo| repo.create_branch(&name, sp_opt.as_deref(), false),
-                                cx,
-                            );
-                        }),
-                    ))
-                    .child(primary_btn(
-                        "m-br-co",
-                        t("branch.create_checkout"),
-                        p,
-                        cx,
-                        Box::new(|a, _, cx| {
-                            let name = a.modal_input_1.read(cx).value().trim().to_string();
-                            if name.is_empty() {
-                                let msg = a.t("toast.fields_required").to_string();
-                                a.notify_toast(ToastKind::Warning, msg, cx);
-                                return;
-                            }
-                            let sp = a.modal_input_2.read(cx).value().trim().to_string();
-                            let sp_opt = (!sp.is_empty()).then_some(sp);
-                            let busy = a.tf("busy.creating_branch", &[("name", &name)]);
-                            let ok = a.tf("toast.created_checkout_branch", &[("name", &name)]);
-                            a.modal = ActiveModal::None;
-                            a.run_async_git_op(
-                                busy,
-                                ok,
-                                move |repo| repo.create_branch(&name, sp_opt.as_deref(), true),
-                                cx,
-                            );
-                        }),
+                        Box::new(|a, _, cx| a.close_inspector_modal(cx)),
                     )),
             )
             .into_any_element(),

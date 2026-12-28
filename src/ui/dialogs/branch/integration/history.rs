@@ -57,7 +57,7 @@ pub(super) fn render(
                         row_id_prefix: "revision",
                         idx,
                         row,
-                        is_selected: picker.selection == Some(idx),
+                        is_selected: picker.is_selected(idx),
                         ahead_count: ahead,
                         row_height: height,
                         focused_pane: None,

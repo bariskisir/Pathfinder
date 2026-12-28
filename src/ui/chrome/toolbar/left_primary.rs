@@ -79,7 +79,7 @@ pub(super) fn render_primary_groups(
                     dropdown_only: false,
                 },
                 c,
-                Box::new(|a, _, cx| a.sync_repo(cx)),
+                Box::new(|a, _, cx| a.request_sync(cx)),
                 cx,
             ));
         }

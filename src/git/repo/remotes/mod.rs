@@ -75,6 +75,26 @@ impl GitRepository {
         Ok(())
     }
 
+    pub fn missing_remote_branches(&self, remote: &str) -> GitResult<Vec<String>> {
+        let (_, mut heads) = Self::remote_heads(&self.root, remote, &self.runner)?;
+        let prefix = format!("refs/remotes/{remote}/");
+        let tracked: std::collections::HashSet<_> = self
+            .list_branches()?
+            .iter()
+            .filter_map(|b| b.full_ref.strip_prefix(&prefix).map(str::to_owned))
+            .collect();
+        heads.retain(|name| !tracked.contains(name));
+        Ok(heads)
+    }
+
+    pub fn fetch_remote_branch(&self, remote: &str, branch: &str) -> GitResult<()> {
+        let target = format!("refs/remotes/{remote}/{branch}");
+        self.runner.run(&GitCommandSpec::new(&self.root, ["check-ref-format", &target]))?;
+        let refspec = format!("refs/heads/{branch}:{target}");
+        self.runner.run(&GitCommandSpec::new(&self.root, ["fetch", "--no-tags", "--", remote, &refspec]))?;
+        Ok(())
+    }
+
     pub fn test_remote_connection(&self, url: &str) -> GitResult<usize> {
         let trimmed = url.trim();
         if trimmed.is_empty() {

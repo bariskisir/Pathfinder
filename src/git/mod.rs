@@ -66,9 +66,9 @@ pub use notes::GitNoteEntry;
 pub use patch::{PartialPatchAction, build_hunk_patch, build_lines_patch};
 pub use repo::ConfigOriginEntry;
 pub use repo::{
-    BlameLine, BranchInfo, CloneDestStatus, CloneOptions, CommitFileChange, CommitOptions, CommitSignatureInfo,
-    ConfigEntry, FetchOptions, GitRepository, LogQuery, MergeMode, PullMode, PullOptions, PushOptions,
-    RebaseOptions, ReflogEntry, RemoteInfo, ResetMode, StashEntry, StashSaveOptions, TagInfo,
+    BlameLine, BranchInfo, CleanScope, CloneDestStatus, CloneOptions, CommitFileChange, CommitOptions,
+    CommitSignatureInfo, ConfigEntry, FetchOptions, GitRepository, LogQuery, MergeMode, PullMode, PullOptions,
+    PushOptions, RebaseOptions, ReflogEntry, RemoteInfo, ResetMode, StashEntry, StashSaveOptions, TagInfo,
     derive_repo_dir_name, scan_git_repositories, validate_clone_destination,
 };
 pub use rerere::RerereStatus;

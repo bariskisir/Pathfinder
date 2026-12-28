@@ -32,7 +32,7 @@ pub(super) fn render_step_selection(
     let shallow = state.shallow_clone;
     let partial = state.partial_clone;
     let picker_open = state.branch_picker_open;
-    let probing = state.probing_branches;
+    let probing = state.probe_request.is_some();
     let current_branch = state.branch.clone();
     let discovered = state.discovered_branches.clone();
     let probe_err = state.probe_status.as_ref().and_then(|(ok, msg)| (!ok).then(|| msg.clone()));
@@ -42,7 +42,7 @@ pub(super) fn render_step_selection(
     } else if probing {
         t("clone.branch_loading")
     } else {
-        t("clone.branch_default")
+        state.default_branch.clone().unwrap_or_else(|| t("clone.branch_default"))
     };
 
     let mut dropdown_list = div()
@@ -191,7 +191,7 @@ pub(super) fn render_step_selection(
                                     let should_probe = if let ActiveModal::CloneRepo(st) = &mut this.modal {
                                         st.branch_picker_open = !st.branch_picker_open;
                                         st.branch_picker_open
-                                            && !st.probing_branches
+                                            && st.probe_request.is_none()
                                             && st.discovered_branches.is_empty()
                                             && st.probed_url != st.url
                                     } else {

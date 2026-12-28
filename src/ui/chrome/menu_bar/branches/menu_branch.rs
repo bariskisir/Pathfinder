@@ -15,7 +15,7 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             t("menu.branch.checkout"),
             format!("{mod_key}+G"),
             Box::new(|a, w, cx| {
-                a.open_modal(ActiveModal::CheckoutRef, &[], w, cx);
+                a.open_integration(crate::state::Integration::Checkout, "", w, cx);
             }),
         ),
         MenuEntry::Separator,
@@ -31,13 +31,13 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             "cherry-pick",
             t("menu.branch.cherry_pick"),
             format!("{mod_key}+Shift+M"),
-            Box::new(|a, _, cx| a.shortcut_cherry_pick_selected(cx)),
+            Box::new(PathFinderApp::shortcut_cherry_pick_selected),
         ),
         item(
             "revert-cmt",
             t("menu.branch.revert"),
             format!("{mod_key}+Alt+M"),
-            Box::new(|a, _, cx| a.shortcut_revert_selected(cx)),
+            Box::new(PathFinderApp::shortcut_revert_selected),
         ),
         rebase_submenu(app, mod_key),
         bisect_submenu(app),
@@ -59,14 +59,7 @@ pub(super) fn build_branch_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             t("menu.branch.tag"),
             "Shift+F7",
             app.active_tab().is_some(),
-            Box::new(|a, w, cx| {
-                a.open_modal(
-                    ActiveModal::CreateTag { target: None, annotated: true, gpg_sign: false },
-                    &["v0.1.0", "", "HEAD"],
-                    w,
-                    cx,
-                );
-            }),
+            Box::new(PathFinderApp::shortcut_add_tag),
         ),
         item(
             "rename-branch",

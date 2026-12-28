@@ -1,5 +1,4 @@
 use super::{MenuEntry, item, submenu};
-use crate::git::ResetMode;
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 
 pub(super) fn open_rename_file(
@@ -13,20 +12,6 @@ pub(super) fn open_rename_file(
         return;
     };
     a.open_modal(ActiveModal::RenameFile { path: sel.clone() }, &[&sel], w, cx);
-}
-
-pub(super) fn open_reset_modal(
-    a: &mut PathFinderApp,
-    use_selected_commit: bool,
-    w: &mut gpui_kit::Window,
-    cx: &mut gpui_kit::Context<PathFinderApp>,
-) {
-    let target = if use_selected_commit {
-        a.active_tab().and_then(|t| t.selected_commit_hash.clone()).unwrap_or_else(|| "HEAD".into())
-    } else {
-        "HEAD".into()
-    };
-    a.open_modal(ActiveModal::ResetToRef { target: target.clone(), mode: ResetMode::Mixed }, &[&target], w, cx);
 }
 
 pub(super) fn resolve_submenu(app: &PathFinderApp, mod_key: &str) -> MenuEntry {

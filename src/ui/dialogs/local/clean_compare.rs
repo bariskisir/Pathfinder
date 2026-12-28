@@ -10,7 +10,7 @@ use gpui_kit::{
 pub(super) fn render_clean_working_tree(
     app: &mut PathFinderApp,
     include_dirs: bool,
-    include_ignored: bool,
+    scope: crate::git::CleanScope,
     preview: Option<Vec<String>>,
     request: uuid::Uuid,
     p: &PathFinderPalette,
@@ -35,6 +35,7 @@ pub(super) fn render_clean_working_tree(
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .gap(px(12.0))
                     .text_xs()
                     .text_color(fg)
@@ -43,7 +44,7 @@ pub(super) fn render_clean_working_tree(
                             .id("cln-dirs")
                             .cursor_pointer()
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.open_clean_dialog(!include_dirs, include_ignored, cx);
+                                this.open_clean_dialog(!include_dirs, scope, cx);
                             }))
                             .child(format!(
                                 "{} {}",
@@ -51,18 +52,23 @@ pub(super) fn render_clean_working_tree(
                                 t("clean.include_dirs")
                             )),
                     )
-                    .child(
-                        div()
-                            .id("cln-ign")
-                            .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.open_clean_dialog(include_dirs, !include_ignored, cx);
-                            }))
-                            .child(format!(
-                                "{} {}",
-                                if include_ignored { "☑" } else { "☐" },
-                                t("clean.include_ignored")
-                            )),
+                    .children(
+                        [
+                            ("cln-untracked", crate::git::CleanScope::Untracked, "clean.untracked"),
+                            ("cln-ignored-only", crate::git::CleanScope::Ignored, "clean.ignored"),
+                            ("cln-ign", crate::git::CleanScope::Both, "clean.include_ignored"),
+                        ]
+                        .into_iter()
+                        .map(|(id, choice, key)| {
+                            div()
+                                .id(id)
+                                .debug_selector(move || id.to_string())
+                                .cursor_pointer()
+                                .on_click(
+                                    cx.listener(move |a, _, _, cx| a.open_clean_dialog(include_dirs, choice, cx)),
+                                )
+                                .child(format!("{} {}", if scope == choice { "◉" } else { "○" }, t(key)))
+                        }),
                     ),
             )
             .child(

@@ -21,6 +21,17 @@ pub(super) fn render(
     let (title, hint, icon, width) = match picker.operation {
         Integration::Merge => ("toolbar.merge", "integration.merge_hint", PathfinderIcon::Merge, 860.0),
         Integration::Rebase => ("toolbar.rebase", "integration.rebase_hint", PathfinderIcon::Rebase, 1000.0),
+        Integration::Checkout => {
+            ("dialog.checkout_ref_title", "integration.checkout_hint", PathfinderIcon::Branch, 860.0)
+        }
+        Integration::ResetAdvanced => {
+            ("dialog.reset_branch_title", "integration.reset_hint", PathfinderIcon::Discard, 860.0)
+        }
+        Integration::Reset => ("dialog.reset_title", "integration.reset_hint", PathfinderIcon::Discard, 860.0),
+        Integration::CherryPick => {
+            ("dialog.cherry_pick_title", "integration.pick_hint", PathfinderIcon::GitFork, 860.0)
+        }
+        Integration::Revert => ("dialog.revert_title", "integration.revert_hint", PathfinderIcon::Discard, 860.0),
     };
     let title = app.t(title).to_owned();
     let heading = div()

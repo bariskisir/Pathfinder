@@ -121,3 +121,85 @@ fn integration_actions_respect_fast_forward_and_squash_semantics() {
         assert!(dir.path().join("feature.txt").is_file());
     }
 }
+
+#[gpui_kit::test]
+fn revision_commands_choose_target_before_confirmation(cx: &mut TestAppContext) {
+    use crate::actions::{
+        CherryPickSelectedCommit, CloseModalOrMenu, OpenCheckoutDialog, ResetAdvancedSelectedCommit,
+        ResetSelectedCommit, RevertSelectedCommit,
+    };
+    let (dir, repo, side) = repo_with_side_branch();
+    let initial = repo.status(false).unwrap();
+    let (app, cx, _prefs) = init_parity_app(cx, &dir);
+    app.update_in(cx, |a, w, cx| {
+        a.settings.confirm_pick_or_revert = true;
+        a.focus_pane(crate::state::FocusedPane::Files, w, cx);
+    });
+    for (op, id) in [
+        (Integration::Checkout, "select-checkout"),
+        (Integration::ResetAdvanced, "select-reset-advanced"),
+        (Integration::Reset, "select-reset"),
+        (Integration::CherryPick, "select-pick"),
+        (Integration::Revert, "select-revert"),
+    ] {
+        cx.update(|w, cx| match op {
+            Integration::Checkout => w.dispatch_action(Box::new(OpenCheckoutDialog), cx),
+            Integration::ResetAdvanced => w.dispatch_action(Box::new(ResetAdvancedSelectedCommit), cx),
+            Integration::Reset => w.dispatch_action(Box::new(ResetSelectedCommit), cx),
+            Integration::CherryPick => w.dispatch_action(Box::new(CherryPickSelectedCommit), cx),
+            _ => w.dispatch_action(Box::new(RevertSelectedCommit), cx),
+        });
+        cx.run_until_parked();
+        app.read_with(cx, |a, _| assert_eq!(picker(a).operation, op));
+        if op == Integration::CherryPick {
+            cx.update(|w, cx| w.draw(cx).clear(cx));
+            let first = cx.debug_bounds("revision-0").unwrap().center();
+            let second = cx.debug_bounds("revision-1").unwrap().center();
+            cx.simulate_click(first, Default::default());
+            cx.simulate_click(second, gpui_kit::Modifiers { shift: true, ..Default::default() });
+            cx.run_until_parked();
+            app.read_with(cx, |a, _| assert!(picker(a).is_selected(0) && picker(a).is_selected(1)));
+        }
+        for query in ["missing-target", "topic"] {
+            app.update_in(cx, |a, w, cx| a.revision_filter.update(cx, |s, cx| s.replace_all(query, w, cx)));
+            cx.run_until_parked();
+            click(cx, id);
+            app.read_with(cx, |a, cx| {
+                if query == "missing-target" {
+                    assert!(!picker(a).can_submit());
+                } else {
+                    match (&a.modal, op) {
+                        (ActiveModal::CheckoutRef, Integration::Checkout) => {
+                            assert_eq!(a.modal_input_1.read(cx).value().as_ref(), side.as_str())
+                        }
+                        (ActiveModal::ResetToRef { target, .. }, Integration::ResetAdvanced) => {
+                            assert_eq!(target, &side)
+                        }
+                        (ActiveModal::ResetConfirm { hash, .. }, Integration::Reset)
+                        | (ActiveModal::CherryPickOptions { hash, .. }, Integration::CherryPick)
+                        | (ActiveModal::RevertOptions { hash, .. }, Integration::Revert) => {
+                            assert_eq!(hash, &side)
+                        }
+                        _ => panic!("Missing confirmation"),
+                    }
+                }
+            });
+        }
+        if op == Integration::ResetAdvanced {
+            for id in ["rm-Keep", "rm-Merge"] {
+                click(cx, id);
+            }
+            app.read_with(cx,|a,_|assert!(matches!(&a.modal,ActiveModal::ResetToRef{target,mode:crate::git::ResetMode::Merge} if target==&side)));
+        }
+        cx.update(|w, cx| w.dispatch_action(Box::new(CloseModalOrMenu), cx));
+        cx.run_until_parked();
+    }
+    app.update(cx, |a, _| a.settings.confirm_before_push = true);
+    cx.update(|w, cx| w.dispatch_action(Box::new(crate::actions::SyncRepo), cx));
+    cx.run_until_parked();
+    app.read_with(cx, |a, _| assert!(matches!(a.modal, ActiveModal::ConfirmSync { .. })));
+    click(cx, "m-cancel");
+    app.read_with(cx, |a, _| assert_eq!(a.modal, ActiveModal::None));
+    assert_eq!(repo.status(false).unwrap(), initial);
+    assert!(!dir.path().join("feature.txt").exists());
+}

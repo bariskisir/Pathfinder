@@ -11,7 +11,34 @@ mod tag;
 
 use crate::foundation::PathFinderPalette;
 use crate::state::{ActiveModal, PathFinderApp};
-use gpui_kit::Context;
+use gpui_kit::{Context, IntoElement, ParentElement, Styled, div, px};
+
+fn create_button(
+    id: &'static str,
+    label: String,
+    primary: bool,
+    enabled: bool,
+    p: &PathFinderPalette,
+    cx: &mut Context<PathFinderApp>,
+    action: crate::ui::widgets::AppActionFn,
+) -> gpui_kit::AnyElement {
+    if !enabled {
+        return div()
+            .px(px(12.))
+            .py(px(5.))
+            .rounded(px(f32::from(p.control_radius_px)))
+            .text_xs()
+            .bg(crate::theme_bridge::color_to_hsla(p.widget_bg))
+            .text_color(crate::theme_bridge::color_to_hsla(p.muted_fg))
+            .child(label)
+            .into_any_element();
+    }
+    if primary {
+        crate::ui::widgets::primary_btn(id, label, p, cx, action)
+    } else {
+        crate::ui::widgets::secondary_btn(id, label, p, cx, action)
+    }
+}
 
 pub fn render(
     app: &mut PathFinderApp,

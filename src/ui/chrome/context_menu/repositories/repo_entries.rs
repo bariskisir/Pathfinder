@@ -28,6 +28,7 @@ pub(super) fn build_repo_entries(
     let p_vscode = path.clone();
     let p_close = path.clone();
     let p_log = path.clone();
+    let p_sync = path.clone();
     let p_pull = path.clone();
 
     let mut out = vec![
@@ -170,7 +171,11 @@ pub(super) fn build_repo_entries(
             format!("{mod_key}+Y"),
             true,
             false,
-            Box::new(|a, _, cx| a.sync_repo(cx)),
+            Box::new(move |a, _, cx| {
+                if a.switch_to_open_repo_or_open(&p_sync, cx) {
+                    a.request_sync(cx);
+                }
+            }),
         ));
         out.push(CtxEntry::Separator);
         out.push(citem_ext(

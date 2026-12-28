@@ -167,23 +167,6 @@ impl PathFinderApp {
         );
     }
 
-    pub fn cherry_pick_commits_async(&mut self, hashes: Vec<String>, cx: &mut Context<Self>) {
-        if hashes.is_empty() {
-            return;
-        }
-        let ordered = self.order_selected_commits_chronological(&hashes);
-        self.prepare_transfer(ordered, false, false, false, cx);
-    }
-
-    pub fn revert_commits_async(&mut self, hashes: Vec<String>, cx: &mut Context<Self>) {
-        if hashes.is_empty() {
-            return;
-        }
-        let mut ordered = self.order_selected_commits_chronological(&hashes);
-        ordered.reverse();
-        self.prepare_transfer(ordered, true, false, false, cx);
-    }
-
     pub(crate) fn order_selected_commits_chronological(&self, hashes: &[String]) -> Vec<String> {
         let Some(tab) = self.active_tab() else {
             return hashes.to_vec();

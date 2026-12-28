@@ -42,21 +42,21 @@ pub(super) fn wire_workspace_actions(root: Stateful<Div>, cx: &mut Context<PathF
         .on_action(cx.listener(|this, _: &FetchAll, _, cx| this.fetch_all(cx)))
         .on_action(cx.listener(|this, _: &PullDefault, _, cx| this.pull_default(None, cx)))
         .on_action(cx.listener(|this, _: &PushDefault, _, cx| this.request_push_default(cx)))
-        .on_action(cx.listener(|this, _: &SyncRepo, _, cx| this.sync_repo(cx)))
+        .on_action(cx.listener(|this, _: &SyncRepo, _, cx| this.request_sync(cx)))
         .on_action(cx.listener(|this, _: &OpenCreateBranch, w, cx| {
             this.shortcut_add_branch(w, cx);
         }))
         .on_action(cx.listener(|this, _: &OpenCheckoutDialog, w, cx| {
-            this.open_modal(ActiveModal::CheckoutRef, &[], w, cx);
+            this.open_integration(crate::state::Integration::Checkout, "", w, cx);
         }))
         .on_action(cx.listener(|this, _: &OpenMergeDialog, w, cx| {
             this.shortcut_open_merge(w, cx);
         }))
-        .on_action(cx.listener(|this, _: &CherryPickSelectedCommit, _, cx| {
-            this.shortcut_cherry_pick_selected(cx);
+        .on_action(cx.listener(|this, _: &CherryPickSelectedCommit, w, cx| {
+            this.shortcut_cherry_pick_selected(w, cx);
         }))
-        .on_action(cx.listener(|this, _: &RevertSelectedCommit, _, cx| {
-            this.shortcut_revert_selected(cx);
+        .on_action(cx.listener(|this, _: &RevertSelectedCommit, w, cx| {
+            this.shortcut_revert_selected(w, cx);
         }))
         .on_action(cx.listener(|this, _: &OpenRebaseDialog, w, cx| {
             this.shortcut_open_rebase(w, cx);
@@ -67,8 +67,8 @@ pub(super) fn wire_workspace_actions(root: Stateful<Div>, cx: &mut Context<PathF
         .on_action(cx.listener(|this, _: &RenameOrEditSelected, w, cx| {
             this.shortcut_rename_or_edit_selected(w, cx);
         }))
-        .on_action(cx.listener(|this, _: &ResetSelectedCommit, _, cx| {
-            this.shortcut_reset_selected(cx);
+        .on_action(cx.listener(|this, _: &ResetSelectedCommit, w, cx| {
+            this.shortcut_reset_selected(w, cx);
         }))
         .on_action(cx.listener(|this, _: &ResetAdvancedSelectedCommit, w, cx| {
             this.shortcut_reset_advanced_selected(w, cx);

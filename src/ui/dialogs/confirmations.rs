@@ -29,6 +29,27 @@ pub(super) fn render(
             }
             (t("dialog.commit_title"), t("confirm.commit_comments"))
         }
+        ActiveModal::ConfirmSync { origin } => {
+            let title = t("toolbar.sync");
+            let order = match app.settings.sync_order {
+                crate::foundation::SyncOrder::PushThenPull => t("toolbar.sync_push_then_pull"),
+                crate::foundation::SyncOrder::PullThenPush => t("toolbar.sync_pull_then_push"),
+            };
+            let repo = app.active_tab().map(|tab| tab.repo.repo_name()).unwrap_or_default();
+            actions = actions.child(primary_btn(
+                "confirm-sync",
+                title.clone(),
+                p,
+                cx,
+                Box::new(move |a, _, cx| {
+                    a.close_inspector_modal(cx);
+                    if a.active_session() == Some(origin) {
+                        a.sync_repo(cx);
+                    }
+                }),
+            ));
+            (title, format!("{}\n{}", app.tf("confirm.sync", &[("repo", &repo)]), order))
+        }
         ActiveModal::ConfirmTransfer { hashes, revert, origin } => {
             let title = t(if revert { "ctx.commit.revert" } else { "ctx.commit.cherry_pick" });
             let list = hashes

@@ -1,15 +1,18 @@
-use crate::git::{GitCommandSpec, GitError, GitRepository, GitResult};
+use crate::git::{CleanScope, GitCommandSpec, GitError, GitRepository, GitResult};
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::ErrorKind;
 
 impl GitRepository {
-    fn clean_candidates(&self, collapse: bool, ignored: bool) -> GitResult<Vec<String>> {
+    fn clean_candidates(&self, collapse: bool, scope: CleanScope) -> GitResult<Vec<String>> {
         let mut args = vec!["ls-files", "--others", "-z"];
         if collapse {
             args.push("--directory");
         }
-        if !ignored {
+        if scope == CleanScope::Ignored {
+            args.push("--ignored");
+        }
+        if scope != CleanScope::Both {
             args.push("--exclude-standard");
         }
         let out = self.runner.run(&GitCommandSpec::new(&self.root, args).silent())?;
@@ -17,13 +20,13 @@ impl GitRepository {
         Ok(paths.split_terminator('\0').map(str::to_owned).collect())
     }
 
-    pub fn clean_preview(&self, include_directories: bool, include_ignored: bool) -> GitResult<Vec<String>> {
-        let collapsed = self.clean_candidates(true, include_ignored)?;
+    pub fn clean_preview(&self, include_directories: bool, scope: CleanScope) -> GitResult<Vec<String>> {
+        let collapsed = self.clean_candidates(true, scope)?;
         if !include_directories {
             return Ok(collapsed.into_iter().filter(|path| !path.ends_with('/')).collect());
         }
         let mut paths = BTreeSet::new();
-        for path in self.clean_candidates(false, include_ignored)? {
+        for path in self.clean_candidates(false, scope)? {
             if path.ends_with('/') {
                 continue;
             }
@@ -40,8 +43,8 @@ impl GitRepository {
         Ok(paths.into_iter().collect())
     }
 
-    pub fn clean_working_tree(&self, dirs: bool, ignored: bool, preview: &[String]) -> GitResult<bool> {
-        if self.clean_preview(dirs, ignored)? != preview {
+    pub fn clean_working_tree(&self, dirs: bool, scope: CleanScope, preview: &[String]) -> GitResult<bool> {
+        if self.clean_preview(dirs, scope)? != preview {
             return Ok(false);
         }
         let mut files = Vec::new();
@@ -58,8 +61,10 @@ impl GitRepository {
         }
         for batch in files.chunks(32) {
             let mut args = vec!["clean", "-f"];
-            if ignored {
-                args.push("-x");
+            match scope {
+                CleanScope::Ignored => args.push("-X"),
+                CleanScope::Both => args.push("-x"),
+                CleanScope::Untracked => {}
             }
             args.push("--");
             args.extend_from_slice(batch);

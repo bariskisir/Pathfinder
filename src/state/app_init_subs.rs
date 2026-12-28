@@ -93,7 +93,10 @@ impl PathFinderApp {
                     this.quick_find_selected_idx = 0;
                     this.quick_find_scroll.scroll_to_item(0, gpui_kit::ScrollStrategy::Top);
                     cx.notify();
-                } else if matches!(this.modal, ActiveModal::CloneRepo(_)) {
+                } else if matches!(this.modal, ActiveModal::CreateBranch | ActiveModal::CreateTag { .. }) {
+                    cx.notify();
+                } else if matches!(&this.modal, ActiveModal::CloneRepo(st) if st.step == CloneStep::Repository) {
+                    this.sync_clone_inputs_to_state(cx);
                     cx.notify();
                 }
             }

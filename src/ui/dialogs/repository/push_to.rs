@@ -3,7 +3,8 @@ use crate::state::{ActiveModal, PathFinderApp};
 use crate::theme_bridge::color_to_hsla;
 use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
+    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder as _, px,
 };
 
 pub(super) fn render_push_to(
@@ -26,6 +27,33 @@ pub(super) fn render_push_to(
             .flex_col()
             .gap(px(10.0))
             .child(modal_field(t("field.remote"), &app.modal_input_1, muted))
+            .when(app.active_tab().is_some_and(|tab| tab.status.branch.head_name.is_some()), |el| {
+                el.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(6.))
+                        .child(secondary_btn(
+                            "pt-tracked",
+                            t("push.tracked"),
+                            p,
+                            cx,
+                            Box::new(PathFinderApp::use_tracked_push_target),
+                        ))
+                        .child(secondary_btn(
+                            "pt-custom",
+                            t("push.custom"),
+                            p,
+                            cx,
+                            Box::new(|a, w, cx| {
+                                a.modal_input_2.update(cx, |s, cx| {
+                                    s.set_value("", w, cx);
+                                    s.focus(w, cx);
+                                });
+                            }),
+                        )),
+                )
+            })
             .child(modal_field(t("field.branch_refspec"), &app.modal_input_2, muted))
             .child(
                 div()

@@ -4,6 +4,17 @@ use crate::state::{ActiveModal, PathFinderApp, SshRemoteHint, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 
 impl PathFinderApp {
+    pub fn request_sync(&mut self, cx: &mut Context<Self>) {
+        let Some(origin) = self.active_session() else { return };
+        self.dismiss_popups();
+        if self.settings.confirm_before_push {
+            self.modal = ActiveModal::ConfirmSync { origin };
+            cx.notify();
+        } else {
+            self.sync_repo(cx);
+        }
+    }
+
     pub fn sync_repo(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.open_toolbar_dropdown = None;

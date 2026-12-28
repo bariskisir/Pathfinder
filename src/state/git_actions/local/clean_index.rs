@@ -8,7 +8,12 @@ impl PathFinderApp {
         }
     }
 
-    pub fn open_clean_dialog(&mut self, include_dirs: bool, include_ignored: bool, cx: &mut Context<Self>) {
+    pub fn open_clean_dialog(
+        &mut self,
+        include_dirs: bool,
+        scope: crate::git::CleanScope,
+        cx: &mut Context<Self>,
+    ) {
         self.open_menu = None;
         let Some(tab) = self.active_tab() else {
             return;
@@ -16,14 +21,11 @@ impl PathFinderApp {
         let origin = tab.session_id;
         let repo = tab.repo.clone();
         let request = uuid::Uuid::new_v4();
-        self.modal =
-            ActiveModal::CleanWorkingTree { origin, request, include_dirs, include_ignored, preview: None };
+        self.modal = ActiveModal::CleanWorkingTree { origin, request, include_dirs, scope, preview: None };
         self.begin_job(self.t("busy.scanning_untracked").to_string(), cx);
         cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
-            let result = cx
-                .background_executor()
-                .spawn(async move { repo.clean_preview(include_dirs, include_ignored) })
-                .await;
+            let result =
+                cx.background_executor().spawn(async move { repo.clean_preview(include_dirs, scope) }).await;
             let _ = this.update(cx, |app, cx| {
                 app.end_job(cx);
                 if !matches!(app.modal, ActiveModal::CleanWorkingTree {request: id, ..} if id == request) {
@@ -39,7 +41,7 @@ impl PathFinderApp {
                             origin,
                             request,
                             include_dirs,
-                            include_ignored,
+                            scope,
                             preview: Some(preview),
                         }
                     }
@@ -52,20 +54,15 @@ impl PathFinderApp {
     }
 
     pub fn execute_clean(&mut self, request: uuid::Uuid, cx: &mut Context<Self>) {
-        let ActiveModal::CleanWorkingTree {
-            origin,
-            request: id,
-            include_dirs,
-            include_ignored,
-            preview: Some(preview),
-        } = &self.modal
+        let ActiveModal::CleanWorkingTree { origin, request: id, include_dirs, scope, preview: Some(preview) } =
+            &self.modal
         else {
             return;
         };
         if *id != request || self.active_session() != Some(*origin) || preview.is_empty() {
             return;
         }
-        let (dirs, ignored, paths) = (*include_dirs, *include_ignored, preview.clone());
+        let (dirs, scope, paths) = (*include_dirs, *scope, preview.clone());
         self.modal = ActiveModal::None;
         let busy = self.t("busy.cleaning_files").to_string();
         let ok = self.t("toast.cleaned_files").to_string();
@@ -74,7 +71,7 @@ impl PathFinderApp {
             busy,
             ok,
             move |repo| {
-                if !repo.clean_working_tree(dirs, ignored, &paths)? {
+                if !repo.clean_working_tree(dirs, scope, &paths)? {
                     return Err(crate::git::GitError::InvalidInput(stale));
                 }
                 Ok(())

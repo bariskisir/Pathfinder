@@ -46,8 +46,8 @@ pub fn render(
         ActiveModal::RepoSettings { entries } => repo_settings::render_repo_settings(app, entries, p, cx),
         ActiveModal::CommitMessageHistory => init_history::render_commit_message_history(app, p, cx),
         ActiveModal::SetShallowDepth => depth_case::render_set_depth(app, p, cx),
-        ActiveModal::FetchMore { remote, is_shallow } => {
-            fetch_more::render_fetch_more(app, remote, is_shallow, p, cx)
+        ActiveModal::FetchMore { remote, is_shallow, branches, .. } => {
+            fetch_more::render_fetch_more(app, remote, is_shallow, branches, p, cx)
         }
         ActiveModal::FixCaseChange { path } => depth_case::render_fix_case(app, &path, p, cx),
         _ => unreachable!(),

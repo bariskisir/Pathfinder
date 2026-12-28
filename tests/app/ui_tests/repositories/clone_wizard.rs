@@ -12,7 +12,10 @@ fn test_clone_wizard_three_steps_browse_validation_and_real_clone(cx: &mut TestA
     let bare_root = TempDir::new().unwrap();
     let bare_path = bare_root.path().join("sample-project.git");
     fs::create_dir_all(&bare_path).unwrap();
-    src_repo.runner().run(&GitCommandSpec::new(&bare_path, ["init", "--bare"])).unwrap();
+    src_repo
+        .runner()
+        .run(&GitCommandSpec::new(&bare_path, ["init", "--bare", "--initial-branch=release-1"]))
+        .unwrap();
     let bare_url = bare_path.to_str().unwrap().to_string();
     src_repo.add_remote("origin", &bare_url).unwrap();
     src_repo.runner().run(&GitCommandSpec::new(src_repo.root(), ["push", "--all", "origin"])).unwrap();
@@ -51,6 +54,8 @@ fn test_clone_wizard_three_steps_browse_validation_and_real_clone(cx: &mut TestA
     cx.run_until_parked();
     app_entity.read_with(cx, |app, _| {
         if let ActiveModal::CloneRepo(st) = &app.modal {
+            assert_eq!(st.default_branch.as_deref(), Some("release-1"));
+            assert!(st.branch.is_empty());
             assert!(st.discovered_branches.contains(&"main".to_string()));
             assert!(st.discovered_branches.contains(&"release-1".to_string()));
             assert!(st.probe_status.as_ref().is_some_and(|(ok, _)| *ok));
@@ -131,4 +136,78 @@ fn test_clone_wizard_three_steps_browse_validation_and_real_clone(cx: &mut TestA
         );
     });
     super::clone_wizard_steps::verify_validation_and_finish(&app_entity, src_dir.path(), clone_parent.path(), cx);
+    src_repo
+        .runner()
+        .run(&GitCommandSpec::new(src_repo.root(), ["push", "origin", "HEAD:refs/heads/new/topic"]))
+        .unwrap();
+    cx.update(|w, cx| w.dispatch_action(Box::new(crate::actions::FetchMore), cx));
+    cx.run_until_parked();
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+    let pos = cx.debug_bounds("fm-branch-0").expect("new remote branch").center();
+    cx.simulate_mouse_move(pos, None, Default::default());
+    cx.simulate_click(pos, Default::default());
+    cx.run_until_parked();
+    app_entity.read_with(cx, |app, _| {
+        let tab = app.active_tab().unwrap();
+        assert_eq!(tab.status.branch.head_name.as_deref(), Some("release-1"));
+        assert!(tab.repo.list_branches().unwrap().iter().any(|b| b.full_ref == "refs/remotes/origin/new/topic"));
+    });
+    app_entity.update_in(cx, PathFinderApp::open_push_to);
+    cx.run_until_parked();
+    for (id, value) in [("pt-custom", ""), ("pt-tracked", "refs/heads/release-1:refs/heads/release-1")] {
+        cx.update(|w, cx| w.draw(cx).clear(cx));
+        let pos = cx.debug_bounds(id).unwrap().center();
+        cx.simulate_mouse_move(pos, None, Default::default());
+        cx.simulate_click(pos, Default::default());
+        cx.run_until_parked();
+        app_entity.read_with(cx, |a, cx| assert_eq!(a.modal_input_2.read(cx).value().as_ref(), value));
+    }
+    cx.update(|w, cx| w.dispatch_action(Box::new(crate::actions::CloseModalOrMenu), cx));
+    app_entity.update_in(cx, PathFinderApp::open_pull_options);
+    cx.run_until_parked();
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+    let pos = cx.debug_bounds("m-pull-fetch").unwrap().center();
+    cx.simulate_mouse_move(pos, None, Default::default());
+    cx.simulate_click(pos, Default::default());
+    cx.run_until_parked();
+    app_entity.read_with(cx, |a, _| {
+        assert_eq!(a.modal, ActiveModal::None);
+        assert_eq!(a.active_tab().unwrap().status.branch.head_name.as_deref(), Some("release-1"));
+    });
+    cx.update(|w, cx| w.dispatch_action(Box::new(crate::actions::OpenCreateBranch), cx));
+    cx.run_until_parked();
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+    assert!(cx.debug_bounds("m-br-co").is_none());
+    app_entity.update_in(cx, |a, w, cx| a.modal_input_1.update(cx, |s, cx| s.replace_all("topic", w, cx)));
+    cx.run_until_parked();
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+    assert!(cx.debug_bounds("m-br-co").is_some() && cx.debug_bounds("m-br-only").is_some());
+    cx.update(|w, cx| w.dispatch_action(Box::new(crate::actions::CloseModalOrMenu), cx));
+    app_entity.update(cx, |a, _| a.settings.confirm_before_push = true);
+    cx.update(|w, cx| w.dispatch_action(Box::new(crate::actions::OpenAddTag), cx));
+    app_entity.update_in(cx, |a, w, cx| {
+        assert!(a.modal_input_1.read(cx).value().is_empty());
+        a.modal_input_1.update(cx, |s, cx| s.set_value("test-tag", w, cx));
+        a.modal_input_2.update(cx, |s, cx| s.set_value("annotation", w, cx));
+    });
+    cx.run_until_parked();
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+    let pos = cx.debug_bounds("m-tag-push").unwrap().center();
+    cx.simulate_mouse_move(pos, None, Default::default());
+    cx.simulate_click(pos, Default::default());
+    cx.run_until_parked();
+    app_entity.read_with(cx,|a,_| {
+        assert!(matches!(&a.modal, ActiveModal::PushConfirm{branch,remote,..} if branch=="test-tag" && remote=="origin"));
+        assert!(a.active_tab().unwrap().repo.list_tags().unwrap().iter().any(|t|t.name=="test-tag" && t.is_annotated));
+    });
+    cx.update(|w, cx| w.dispatch_action(Box::new(crate::actions::CloseModalOrMenu), cx));
+    assert!(
+        src_repo
+            .runner()
+            .run(&GitCommandSpec::new(&bare_path, ["tag", "--list"]))
+            .unwrap()
+            .stdout_lossy()
+            .trim()
+            .is_empty()
+    );
 }

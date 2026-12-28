@@ -1,5 +1,5 @@
 use super::menu_local_lfs::lfs_submenu;
-use super::menu_local_sub::{open_rename_file, open_reset_modal, resolve_submenu};
+use super::menu_local_sub::{open_rename_file, resolve_submenu};
 use super::{MenuEntry, item, item_if};
 use crate::state::{ActiveModal, PathFinderApp};
 
@@ -125,23 +125,13 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             "reset-head",
             t("menu.local.reset"),
             format!("{mod_key}+R"),
-            Box::new(|a, _, cx| {
-                let (hash, short) = a
-                    .active_tab()
-                    .and_then(|tab| tab.status.branch.oid.clone())
-                    .map(|oid| {
-                        let s = crate::foundation::truncate_chars(&oid, 8).to_string();
-                        (oid, s)
-                    })
-                    .unwrap_or_else(|| ("HEAD".to_string(), "HEAD".to_string()));
-                a.confirm_reset_commit(hash, short, cx);
-            }),
+            Box::new(PathFinderApp::shortcut_reset_selected),
         ),
         item(
             "reset-adv",
             t("menu.local.reset_advanced"),
             format!("{mod_key}+Shift+R"),
-            Box::new(|a, w, cx| open_reset_modal(a, true, w, cx)),
+            Box::new(PathFinderApp::shortcut_reset_advanced_selected),
         ),
         item(
             "undo-commit",
@@ -172,7 +162,12 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             has_file,
             Box::new(|a, _, cx| a.confirm_delete_selected(cx)),
         ),
-        item("clean", t("menu.local.clean"), "", Box::new(|a, _, cx| a.open_clean_dialog(true, false, cx))),
+        item(
+            "clean",
+            t("menu.local.clean"),
+            "",
+            Box::new(|a, _, cx| a.open_clean_dialog(true, crate::git::CleanScope::Untracked, cx)),
+        ),
         MenuEntry::Separator,
         item(
             "stash-all",
@@ -239,15 +234,6 @@ pub(super) fn build_local_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEn
             }),
         ),
         MenuEntry::Separator,
-        item(
-            "local-gc",
-            t("menu.local.run_gc"),
-            "",
-            Box::new(|a, _, cx| {
-                let busy = a.t("busy.gc").to_string();
-                let ok = a.t("toast.gc_done").to_string();
-                a.run_async_git_op(busy, ok, |repo| repo.gc().map(|_| ()), cx);
-            }),
-        ),
+        item("local-gc", t("menu.local.run_gc"), "", Box::new(PathFinderApp::open_gc_dialog)),
     ]
 }

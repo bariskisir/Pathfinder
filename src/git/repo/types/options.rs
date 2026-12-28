@@ -55,6 +55,8 @@ pub enum ResetMode {
     Soft,
     Mixed,
     Hard,
+    Keep,
+    Merge,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -119,4 +121,11 @@ pub struct LogQuery {
     pub pickaxe_content: Option<String>,
     pub since: Option<String>,
     pub until: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CleanScope {
+    Untracked,
+    Ignored,
+    Both,
 }

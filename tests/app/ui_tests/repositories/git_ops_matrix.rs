@@ -114,7 +114,7 @@ fn test_complete_git_operations_modals_and_context_menus_matrix(cx: &mut TestApp
     });
     cx.run_until_parked();
     app_entity.update(cx, |app, cx| {
-        app.open_clean_dialog(true, false, cx);
+        app.open_clean_dialog(true, crate::git::CleanScope::Untracked, cx);
     });
     cx.run_until_parked();
     app_entity.update(cx, |app, cx| {

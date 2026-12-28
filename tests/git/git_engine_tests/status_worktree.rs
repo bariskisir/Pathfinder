@@ -76,8 +76,8 @@ fn test_discard_clean_ignore_assume_unchanged_skip_worktree_and_rm_cached() {
     assert!(snap.entries.iter().any(|e| e.path == "scratch.tmp" && e.is_ignored()));
 
     fs::write(repo.root().join("junk.txt"), "junk").unwrap();
-    let preview = repo.clean_preview(true, false).unwrap();
-    assert!(repo.clean_working_tree(true, false, &preview).unwrap());
+    let preview = repo.clean_preview(true, crate::git::CleanScope::Untracked).unwrap();
+    assert!(repo.clean_working_tree(true, crate::git::CleanScope::Untracked, &preview).unwrap());
     assert!(!repo.root().join("junk.txt").exists());
     assert!(repo.root().join("scratch.tmp").exists());
 

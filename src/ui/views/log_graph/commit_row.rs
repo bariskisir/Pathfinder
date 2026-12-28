@@ -172,8 +172,9 @@ pub(crate) fn render_commit_graph_row(
                         );
                     }),
                 ),
-            None => el.on_click(cx.listener(move |this, _, _, cx| {
-                this.select_revision(index, cx);
+            None => el.on_click(cx.listener(move |this, evt: &ClickEvent, _, cx| {
+                let mods = evt.modifiers();
+                this.select_revision(index, mods.shift, mods.control || mods.platform, cx);
             })),
         })
         .child(div().w(px(graph_w)).h_full().flex_shrink_0().child(paint_graph_lane_cell(

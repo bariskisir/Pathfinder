@@ -54,7 +54,7 @@ pub(super) fn build_remote_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
             Box::new(|a, w, cx| a.open_fetch_more_modal(None, w, cx)),
         ),
         MenuEntry::Separator,
-        item("sync", t("menu.remote.sync"), format!("{mod_key}+Shift+U"), Box::new(|a, _, cx| a.sync_repo(cx))),
+        item("sync", t("menu.remote.sync"), format!("{mod_key}+Shift+U"), Box::new(|a, _, cx| a.request_sync(cx))),
         MenuEntry::Separator,
         item(
             "push",

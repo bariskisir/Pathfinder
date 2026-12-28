@@ -18,6 +18,7 @@ impl GitRepository {
             && let Some(r) = &opts.remote
             && !r.trim().is_empty()
         {
+            args.push("--".to_string());
             args.push(r.trim().to_string());
         }
         self.runner.run(&GitCommandSpec::new(&self.root, args))?;

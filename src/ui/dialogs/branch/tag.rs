@@ -1,9 +1,10 @@
 use crate::foundation::PathFinderPalette;
 use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use crate::theme_bridge::color_to_hsla;
-use crate::ui::widgets::{modal_field, primary_btn, secondary_btn};
+use crate::ui::widgets::{modal_field, secondary_btn};
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
+    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder as _, px,
 };
 
 pub(super) fn render_create_tag(
@@ -19,9 +20,39 @@ pub(super) fn render_create_tag(
     let fg = color_to_hsla(p.editor_fg);
     let muted = color_to_hsla(p.muted_fg);
 
+    let enabled = !app.modal_input_1.read(cx).value().trim().is_empty();
+    let submit = move |push: bool| -> crate::ui::widgets::AppActionFn {
+        Box::new(move |a, _, cx| {
+            let name = a.modal_input_1.read(cx).value().trim().to_string();
+            if name.is_empty() {
+                let msg = a.t("toast.fields_required").to_string();
+                a.notify_toast(ToastKind::Warning, msg, cx);
+                return;
+            }
+            let msg = a.modal_input_2.read(cx).value().to_string();
+            let tgt = a.modal_input_3.read(cx).value().trim().to_string();
+            let tgt_opt = (!tgt.is_empty()).then_some(tgt);
+            let msg_opt = (annotated && !msg.trim().is_empty()).then_some(msg);
+            let busy = a.tf("busy.creating_tag", &[("name", &name)]);
+            let ok = a.tf("toast.created_tag", &[("name", &name)]);
+            a.modal = ActiveModal::None;
+            let created = name.clone();
+            a.run_async_git_op_with_callback(
+                busy,
+                ok,
+                move |repo| repo.create_tag_with_sign(&name, tgt_opt.as_deref(), msg_opt.as_deref(), gpg_sign),
+                Some(Box::new(move |app, cx| {
+                    if push {
+                        app.push_tag_to_origin(&created, cx);
+                    }
+                })),
+                cx,
+            );
+        })
+    };
     (
         t("dialog.add_tag_title"),
-        460.0,
+        520.0,
         div()
             .flex()
             .flex_col()
@@ -45,51 +76,35 @@ pub(super) fn render_create_tag(
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .justify_end()
                     .gap(px(8.0))
+                    .child(super::create_button(
+                        "m-tag-ok",
+                        t("tag.create_btn"),
+                        true,
+                        enabled,
+                        p,
+                        cx,
+                        submit(false),
+                    ))
+                    .when(app.default_remote().is_some(), |el| {
+                        el.child(super::create_button(
+                            "m-tag-push",
+                            t("tag.create_push"),
+                            false,
+                            enabled,
+                            p,
+                            cx,
+                            submit(true),
+                        ))
+                    })
                     .child(secondary_btn(
                         "m-cancel",
                         t("common.cancel"),
                         p,
                         cx,
-                        Box::new(|a, _, cx| {
-                            a.modal = ActiveModal::None;
-                            cx.notify();
-                        }),
-                    ))
-                    .child(primary_btn(
-                        "m-tag-ok",
-                        t("tag.create_btn"),
-                        p,
-                        cx,
-                        Box::new(move |a, _, cx| {
-                            let name = a.modal_input_1.read(cx).value().trim().to_string();
-                            if name.is_empty() {
-                                let msg = a.t("toast.fields_required").to_string();
-                                a.notify_toast(ToastKind::Warning, msg, cx);
-                                return;
-                            }
-                            let msg = a.modal_input_2.read(cx).value().to_string();
-                            let tgt = a.modal_input_3.read(cx).value().trim().to_string();
-                            let tgt_opt = (!tgt.is_empty()).then_some(tgt);
-                            let msg_opt = (annotated && !msg.trim().is_empty()).then_some(msg);
-                            let busy = a.tf("busy.creating_tag", &[("name", &name)]);
-                            let ok = a.tf("toast.created_tag", &[("name", &name)]);
-                            a.modal = ActiveModal::None;
-                            a.run_async_git_op(
-                                busy,
-                                ok,
-                                move |repo| {
-                                    repo.create_tag_with_sign(
-                                        &name,
-                                        tgt_opt.as_deref(),
-                                        msg_opt.as_deref(),
-                                        gpg_sign,
-                                    )
-                                },
-                                cx,
-                            );
-                        }),
+                        Box::new(|a, _, cx| a.close_inspector_modal(cx)),
                     )),
             )
             .into_any_element(),

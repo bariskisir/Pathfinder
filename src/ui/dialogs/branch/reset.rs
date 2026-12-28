@@ -25,6 +25,7 @@ pub(super) fn render_reset_to_ref(
         let on = mode == m;
         div()
             .id(SharedString::from(format!("rm-{m:?}")))
+            .debug_selector(move || format!("rm-{m:?}"))
             .px(px(8.0))
             .py(px(3.0))
             .rounded(px(3.0))
@@ -41,7 +42,7 @@ pub(super) fn render_reset_to_ref(
     };
     (
         t("dialog.reset_branch_title"),
-        460.0,
+        570.0,
         div()
             .flex()
             .flex_col()
@@ -50,10 +51,13 @@ pub(super) fn render_reset_to_ref(
             .child(
                 div()
                     .flex()
+                    .flex_col()
                     .gap(px(6.0))
                     .child(rbtn(ResetMode::Soft, t("reset.soft")))
                     .child(rbtn(ResetMode::Mixed, t("reset.mixed")))
-                    .child(rbtn(ResetMode::Hard, t("reset.hard"))),
+                    .child(rbtn(ResetMode::Hard, t("reset.hard")))
+                    .child(rbtn(ResetMode::Keep, t("reset.keep")))
+                    .child(rbtn(ResetMode::Merge, t("reset.merge"))),
             )
             .child(
                 div()

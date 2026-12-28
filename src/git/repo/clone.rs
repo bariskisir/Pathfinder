@@ -52,20 +52,33 @@ impl GitRepository {
         Self::open(target, runner)
     }
 
-    pub fn list_remote_branches_for_url(url: &str, runner: &SystemGitRunner) -> GitResult<Vec<String>> {
+    pub fn list_remote_branches_for_url(
+        url: &str,
+        runner: &SystemGitRunner,
+    ) -> GitResult<(Option<String>, Vec<String>)> {
+        Self::remote_heads(&std::env::temp_dir(), url, runner)
+    }
+
+    pub(super) fn remote_heads(
+        cwd: &Path,
+        url: &str,
+        runner: &SystemGitRunner,
+    ) -> GitResult<(Option<String>, Vec<String>)> {
         let trimmed = url.trim();
         if trimmed.is_empty() {
             return Err(GitError::InvalidInput("Repository URL must not be empty".into()));
         }
-        let cwd = std::env::temp_dir();
         let out = runner.run(
-            &GitCommandSpec::new(&cwd, ["ls-remote", "--heads", trimmed])
+            &GitCommandSpec::new(cwd, ["ls-remote", "--symref", "--", trimmed, "HEAD", "refs/heads/*"])
                 .with_env("GIT_TERMINAL_PROMPT", "0")
                 .silent(),
         )?;
+        let mut default = None;
         let mut branches = Vec::new();
         for line in out.stdout_lossy().lines() {
-            if let Some((_, ref_name)) = line.split_once('\t')
+            if let Some(head) = line.strip_prefix("ref: refs/heads/").and_then(|s| s.strip_suffix("\tHEAD")) {
+                default = Some(head.to_owned());
+            } else if let Some((_, ref_name)) = line.split_once('\t')
                 && let Some(branch) = ref_name.trim().strip_prefix("refs/heads/")
                 && !branch.is_empty()
             {
@@ -73,6 +86,6 @@ impl GitRepository {
             }
         }
         branches.sort();
-        Ok(branches)
+        Ok((default.filter(|name| branches.contains(name)), branches))
     }
 }

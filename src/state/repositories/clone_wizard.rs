@@ -39,7 +39,8 @@ impl PathFinderApp {
                         st.discovered_branches.clear();
                         st.probed_url.clear();
                         st.probe_status = None;
-                        st.probing_branches = false;
+                        st.probe_request = None;
+                        st.default_branch = None;
                         st.branch_picker_open = false;
                         st.branch.clear();
                     }
@@ -87,7 +88,7 @@ impl PathFinderApp {
                 self.modal_input_1.update(cx, |s, cx| s.set_value(u, window, cx));
             }
             CloneStep::Selection => {
-                should_probe = st.probed_url != st.url && !st.probing_branches;
+                should_probe = st.probed_url != st.url && st.probe_request.is_none();
                 let dep = st.shallow_depth.clone();
                 self.modal_input_3.update(cx, |s, cx| s.set_value(dep, window, cx));
             }
@@ -117,8 +118,10 @@ impl PathFinderApp {
             self.notify_toast(ToastKind::Warning, msg, cx);
             return;
         }
+        let request = uuid::Uuid::new_v4();
         if let ActiveModal::CloneRepo(st) = &mut self.modal {
-            st.probing_branches = true;
+            st.probe_request = Some(request);
+            st.probe_status = None;
             st.probed_url = url.clone();
         }
         cx.notify();
@@ -133,26 +136,24 @@ impl PathFinderApp {
                 .await;
             let _ = this.update(cx, |app, cx| {
                 app.end_job(cx);
+                let ActiveModal::CloneRepo(st) = &mut app.modal else { return };
+                if st.probe_request != Some(request) || st.url != url {
+                    return;
+                }
+                st.probe_request = None;
                 match res {
-                    Ok(branches) => {
+                    Ok((default, branches)) => {
                         let cnt = branches.len().to_string();
+                        st.default_branch = default;
+                        st.discovered_branches = branches;
                         let msg = app.tf("remotes.test_ok", &[("count", &cnt)]);
-                        if let ActiveModal::CloneRepo(st) = &mut app.modal
-                            && st.url.trim() == url
-                        {
-                            st.probing_branches = false;
-                            st.discovered_branches = branches;
+                        if let ActiveModal::CloneRepo(st) = &mut app.modal {
                             st.probe_status = Some((true, msg));
                         }
                     }
                     Err(e) => {
-                        if let ActiveModal::CloneRepo(st) = &mut app.modal
-                            && st.url.trim() == url
-                        {
-                            st.probing_branches = false;
-                        }
-                        let return_modal =
-                            matches!(app.modal, ActiveModal::CloneRepo(_)).then(|| app.modal.clone());
+                        st.probed_url.clear();
+                        let return_modal = Some(app.modal.clone());
                         let handled = app.try_handle_ssh_host_key_error(
                             &e,
                             SshLookupTarget::Url(url.clone()),

@@ -49,6 +49,7 @@ pub fn render_active_modal(
     let (title, width, body): (String, f32, gpui_kit::AnyElement) = match modal_kind {
         ActiveModal::None => return None,
         m @ (ActiveModal::CommitComments { .. }
+        | ActiveModal::ConfirmSync { .. }
         | ActiveModal::ConfirmTransfer { .. }
         | ActiveModal::DiscardLines { .. }
         | ActiveModal::UnsavedCompare { .. }) => confirmations::render(app, m, &p, cx),

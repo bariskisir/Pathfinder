@@ -89,30 +89,57 @@ impl PathFinderApp {
                 })
                 .unwrap_or_else(|| "origin".to_string())
         });
-        let repo = self.active_tab().map(|t| t.repo.clone());
-        let rem_match = resolved_remote.clone();
+        let Some(repo) = self.active_tab().map(|tab| tab.repo.clone()) else { return };
+        let Some(origin) = self.active_session() else { return };
+        let request = uuid::Uuid::new_v4();
         self.open_modal(
-            ActiveModal::FetchMore { remote: resolved_remote, is_shallow: false },
+            ActiveModal::FetchMore {
+                remote: resolved_remote.clone(),
+                is_shallow: false,
+                origin,
+                request,
+                branches: None,
+            },
             &["50"],
             window,
             cx,
         );
+        cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
+            let (shallow, missing) = cx
+                .background_executor()
+                .spawn(async move {
+                    (repo.is_shallow_repo().unwrap_or(false), repo.missing_remote_branches(&resolved_remote))
+                })
+                .await;
+            let _ = this.update(cx, |app, cx| {
+                if app.active_session() == Some(origin)
+                    && let ActiveModal::FetchMore { request: active, is_shallow, branches, .. } = &mut app.modal
+                    && *active == request
+                {
+                    *is_shallow = shallow;
+                    *branches = Some(missing.map_err(|err| err.to_string()));
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
 
-        if let Some(repo) = repo {
-            cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
-                let shallow =
-                    cx.background_executor().spawn(async move { repo.is_shallow_repo().unwrap_or(false) }).await;
-                let _ = this.update(cx, |app, cx| {
-                    if let ActiveModal::FetchMore { remote, is_shallow } = &mut app.modal
-                        && *remote == rem_match
-                    {
-                        *is_shallow = shallow;
-                        cx.notify();
-                    }
-                });
-            })
-            .detach();
+    pub fn fetch_missing_branch(&mut self, branch: String, cx: &mut Context<Self>) {
+        let ActiveModal::FetchMore { remote, origin, branches: Some(Ok(names)), .. } = &self.modal else { return };
+        if self.active_session() != Some(*origin) || !names.contains(&branch) {
+            return;
         }
+        let remote = remote.clone();
+        self.modal = ActiveModal::None;
+        let hint = SshRemoteHint::fetch(Some(remote.clone()));
+        self.run_async_remote_git_op(
+            self.t("busy.fetching").to_owned(),
+            self.t("toast.fetched_all").to_owned(),
+            hint,
+            move |repo| repo.fetch_remote_branch(&remote, &branch),
+            cx,
+        );
     }
 
     pub fn fetch_deepen_async(&mut self, remote: Option<String>, deepen: u32, cx: &mut Context<Self>) {
@@ -181,6 +208,14 @@ impl PathFinderApp {
             });
         })
         .detach();
+    }
+
+    pub(crate) fn open_gc_dialog(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        if self.active_tab().is_some() {
+            self.modal = ActiveModal::GarbageCollection { aggressive: false, prune_now: false };
+            cx.notify();
+        }
     }
 
     pub fn run_gc_async(&mut self, aggressive: bool, prune_now: bool, cx: &mut Context<Self>) {

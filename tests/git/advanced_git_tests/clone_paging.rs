@@ -43,7 +43,7 @@ fn test_clone_options_helpers_validation_and_dynamic_100_commit_paging() {
     src_repo.add_remote("origin", &bare_url).unwrap();
     src_repo.runner().run(&GitCommandSpec::new(src_repo.root(), ["push", "--all", "origin"])).unwrap();
 
-    let remote_branches = GitRepository::list_remote_branches_for_url(&bare_url, src_repo.runner()).unwrap();
+    let (_, remote_branches) = GitRepository::list_remote_branches_for_url(&bare_url, src_repo.runner()).unwrap();
     assert!(remote_branches.contains(&"main".to_string()));
     assert!(remote_branches.contains(&"dev".to_string()));
 
@@ -64,6 +64,13 @@ fn test_clone_options_helpers_validation_and_dynamic_100_commit_paging() {
     assert!(cloned.root().join("dev.txt").is_file());
     let cloned_log = cloned.log(&LogQuery { max_count: 20, all_refs: true, ..Default::default() }).unwrap();
     assert_eq!(cloned_log.len(), 1, "depth=1 single-branch clone must have 1 commit");
+
+    let before = cloned.status(false).unwrap();
+    assert_eq!(cloned.missing_remote_branches("origin").unwrap(), ["main"]);
+    cloned.fetch_remote_branch("origin", "main").unwrap();
+    assert!(cloned.missing_remote_branches("origin").unwrap().is_empty());
+    assert_eq!(cloned.status(false).unwrap(), before);
+    assert!(cloned.root().join("dev.txt").is_file());
 
     let (_big_dir, big_repo) = make_repo();
     let mut import_data = String::new();

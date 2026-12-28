@@ -19,7 +19,7 @@ pub(super) fn branch_query_help_commands(app: &PathFinderApp, m: &str) -> Vec<Pa
             t("menu.branch.checkout"),
             format!("{m}+G"),
             Box::new(|a, w, cx| {
-                a.open_modal(ActiveModal::CheckoutRef, &[], w, cx);
+                a.open_integration(crate::state::Integration::Checkout, "", w, cx);
             }),
         ),
         cmd(

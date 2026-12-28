@@ -102,6 +102,18 @@ pub(super) fn render(
                             cx.notify();
                         }),
                     ))
+                    .child(secondary_btn(
+                        "m-pull-fetch",
+                        t("pull.fetch_only"),
+                        p,
+                        cx,
+                        Box::new(move |a, _, cx| {
+                            let remote = a.modal_input_1.read(cx).value().trim().to_owned();
+                            let remote = (!remote.is_empty()).then_some(remote);
+                            a.modal = ActiveModal::None;
+                            a.fetch_with_options(remote, false, prune, a.settings.fetch_tags, cx);
+                        }),
+                    ))
                     .child(primary_btn(
                         "m-pull-ok",
                         t("toolbar.pull"),

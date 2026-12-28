@@ -12,6 +12,11 @@ use gpui_kit::{Context, ScrollStrategy, Window};
 pub enum Integration {
     Merge,
     Rebase,
+    Reset,
+    ResetAdvanced,
+    Checkout,
+    CherryPick,
+    Revert,
 }
 
 impl PathFinderApp {
@@ -49,6 +54,41 @@ impl PathFinderApp {
         self.load_revisions(cx);
     }
 
+    pub(crate) fn select_commit_target(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let ActiveModal::Integration(picker) = &self.modal else { return };
+        if !picker.can_submit() || !self.active_tab().is_some_and(|tab| tab.repo.root() == picker.root) {
+            return;
+        }
+        let Some(row) = picker.selection.and_then(|idx| picker.row(idx)) else { return };
+        let c = &row.commit;
+        match picker.operation {
+            Integration::Checkout => {
+                let hash = c.hash.clone();
+                self.open_modal(ActiveModal::CheckoutRef, &[&hash], window, cx);
+            }
+            Integration::ResetAdvanced => {
+                let target = c.hash.clone();
+                self.open_modal(
+                    ActiveModal::ResetToRef { target: target.clone(), mode: crate::git::ResetMode::Mixed },
+                    &[&target],
+                    window,
+                    cx,
+                );
+            }
+            Integration::Reset => self.confirm_reset_commit(c.hash.clone(), c.short_hash.clone(), cx),
+            Integration::CherryPick | Integration::Revert => {
+                self.request_ordered_transfer(
+                    c.hash.clone(),
+                    c.subject.clone(),
+                    picker.selected_hashes(),
+                    picker.operation == Integration::Revert,
+                    cx,
+                );
+            }
+            Integration::Merge | Integration::Rebase => {}
+        }
+    }
+
     pub(crate) fn filter_revisions(&mut self, cx: &mut Context<Self>) {
         let ActiveModal::Integration(picker) = &mut self.modal else { return };
         picker.filter(self.revision_filter.read(cx).value().trim());
@@ -71,11 +111,11 @@ impl PathFinderApp {
         }
     }
 
-    pub(crate) fn select_revision(&mut self, index: usize, cx: &mut Context<Self>) {
+    pub(crate) fn select_revision(&mut self, index: usize, extend: bool, toggle: bool, cx: &mut Context<Self>) {
         if let ActiveModal::Integration(picker) = &mut self.modal
             && index < picker.visible.len()
         {
-            picker.selection = Some(index);
+            picker.select(index, extend, toggle);
             self.revision_scroll.scroll_to_item(index, ScrollStrategy::Nearest);
             cx.notify();
         }
@@ -97,7 +137,7 @@ impl PathFinderApp {
             "end" => len - 1,
             _ => return false,
         };
-        self.select_revision(next, cx);
+        self.select_revision(next, false, false, cx);
         true
     }
 }

@@ -147,16 +147,7 @@ pub(super) fn build_tools_menu(app: &PathFinderApp) -> Vec<MenuEntry> {
         "sub-maint",
         t("menu.tools.maintenance"),
         vec![
-            item(
-                "t-gc-dlg",
-                t("menu.tools.gc_options"),
-                "",
-                Box::new(|a, _, cx| {
-                    a.open_menu = None;
-                    a.modal = ActiveModal::GarbageCollection { aggressive: false, prune_now: false };
-                    cx.notify();
-                }),
-            ),
+            item("t-gc-dlg", t("menu.tools.gc_options"), "", Box::new(PathFinderApp::open_gc_dialog)),
             item(
                 "t-gc",
                 t("menu.tools.gc"),

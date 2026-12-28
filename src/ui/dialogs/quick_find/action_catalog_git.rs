@@ -1,5 +1,4 @@
 use super::action_catalog::{PaletteCommand, cmd};
-use crate::git::ResetMode;
 use crate::state::{ActiveModal, PathFinderApp};
 
 pub(super) fn remote_local_commands(app: &PathFinderApp, m: &str) -> Vec<PaletteCommand> {
@@ -26,7 +25,13 @@ pub(super) fn remote_local_commands(app: &PathFinderApp, m: &str) -> Vec<Palette
             format!("{m}+U"),
             Box::new(|a, _, cx| a.request_push_default(cx)),
         ),
-        cmd("sync", "Remote", t("menu.remote.sync"), format!("{m}+Shift+U"), Box::new(|a, _, cx| a.sync_repo(cx))),
+        cmd(
+            "sync",
+            "Remote",
+            t("menu.remote.sync"),
+            format!("{m}+Shift+U"),
+            Box::new(|a, _, cx| a.request_sync(cx)),
+        ),
         cmd(
             "remotes",
             "Remote",
@@ -93,20 +98,7 @@ pub(super) fn remote_local_commands(app: &PathFinderApp, m: &str) -> Vec<Palette
             format!("{m}+Alt+C"),
             Box::new(|a, _, cx| a.open_conflict_solver(None, cx)),
         ),
-        cmd(
-            "reset",
-            "Local",
-            t("menu.local.reset"),
-            "",
-            Box::new(|a, w, cx| {
-                a.open_modal(
-                    ActiveModal::ResetToRef { target: "HEAD".into(), mode: ResetMode::Mixed },
-                    &["HEAD"],
-                    w,
-                    cx,
-                );
-            }),
-        ),
+        cmd("reset", "Local", t("menu.local.reset"), "", Box::new(PathFinderApp::shortcut_reset_selected)),
         cmd(
             "undo-commit",
             "Local",
@@ -119,7 +111,7 @@ pub(super) fn remote_local_commands(app: &PathFinderApp, m: &str) -> Vec<Palette
             "Local",
             t("menu.local.clean"),
             "",
-            Box::new(|a, _, cx| a.open_clean_dialog(true, false, cx)),
+            Box::new(|a, _, cx| a.open_clean_dialog(true, crate::git::CleanScope::Untracked, cx)),
         ),
         cmd("lfs", "Local", t("menu.local.lfs"), "", Box::new(crate::state::PathFinderApp::open_lfs_manager)),
     ]

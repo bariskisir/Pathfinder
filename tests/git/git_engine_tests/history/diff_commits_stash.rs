@@ -6,6 +6,22 @@ use crate::tests::git::setup_repo;
 use std::fs;
 
 #[test]
+fn advanced_reset_preserves_unrelated_edits() {
+    for mode in [ResetMode::Keep, ResetMode::Merge] {
+        let (_dir, repo) = setup_repo();
+        write_and_commit(&repo, "local.txt", "base\n", "base");
+        let before = repo.status(false).unwrap().branch.oid;
+        write_and_commit(&repo, "later.txt", "later\n", "later");
+        fs::write(repo.root().join("local.txt"), "edit\n").unwrap();
+        repo.reset("HEAD~1", mode).unwrap();
+        assert_eq!(repo.status(false).unwrap().branch.oid, before);
+        assert!(!repo.root().join("later.txt").exists());
+        assert_eq!(fs::read_to_string(repo.root().join("local.txt")).unwrap(), "edit\n");
+        assert!(repo.diff(&DiffScope::IndexVsHead, None, &DiffOptions::default()).unwrap().is_empty());
+    }
+}
+
+#[test]
 fn test_diff_unified_split_word_level_and_whitespace() {
     let (_dir, repo) = setup_repo();
     write_and_commit(&repo, "lib.rs", "let alpha = 1;\nlet beta = 2;\nlet gamma = 3;\n", "init lib");
@@ -104,8 +120,8 @@ fn test_stash_lifecycle_save_diff_apply_pop_drop_and_branch() {
     assert_eq!(repo.list_stashes().unwrap().len(), 1);
 
     repo.reset("HEAD", ResetMode::Hard).unwrap();
-    let preview = repo.clean_preview(true, false).unwrap();
-    assert!(repo.clean_working_tree(true, false, &preview).unwrap());
+    let preview = repo.clean_preview(true, crate::git::CleanScope::Untracked).unwrap();
+    assert!(repo.clean_working_tree(true, crate::git::CleanScope::Untracked, &preview).unwrap());
     repo.branch_from_stash("from-stash", "stash@{0}").unwrap();
     assert_eq!(repo.status(false).unwrap().branch.head_name.as_deref(), Some("from-stash"));
     assert!(repo.list_stashes().unwrap().is_empty());

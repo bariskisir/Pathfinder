@@ -43,6 +43,11 @@ impl PathFinderApp {
         let (busy, done) = match picker.operation {
             Integration::Merge => ("busy.merging", "toast.merged"),
             Integration::Rebase => ("busy.rebasing", "toast.rebased"),
+            Integration::CherryPick
+            | Integration::Revert
+            | Integration::Checkout
+            | Integration::ResetAdvanced
+            | Integration::Reset => return,
         };
         let args = [("target", crate::foundation::truncate_chars(&hash, 10))];
         let busy = self.tf(busy, &args);

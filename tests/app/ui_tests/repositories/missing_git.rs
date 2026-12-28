@@ -96,7 +96,7 @@ fn test_missing_system_git_alert_on_startup_and_advanced_views(cx: &mut TestAppC
     });
 
     app_entity.update_in(cx, |app, _, cx| {
-        app.open_clean_dialog(true, false, cx);
+        app.open_clean_dialog(true, crate::git::CleanScope::Untracked, cx);
     });
     cx.run_until_parked();
     app_entity.read_with(cx, |app, _| {

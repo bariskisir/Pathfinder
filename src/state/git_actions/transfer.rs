@@ -3,7 +3,7 @@ use crate::state::{ActiveModal, PathFinderApp, ToastKind};
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 
 impl PathFinderApp {
-    pub(super) fn prepare_transfer(
+    pub(in crate::state) fn prepare_transfer(
         &mut self,
         hashes: Vec<String>,
         revert: bool,

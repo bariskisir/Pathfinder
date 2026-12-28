@@ -171,8 +171,10 @@ impl GitRepository {
             ResetMode::Soft => "--soft",
             ResetMode::Mixed => "--mixed",
             ResetMode::Hard => "--hard",
+            ResetMode::Keep => "--keep",
+            ResetMode::Merge => "--merge",
         };
-        self.runner.run(&GitCommandSpec::new(&self.root, ["reset", flag, target]))?;
+        self.runner.run(&GitCommandSpec::new(&self.root, ["reset", flag, "--end-of-options", target, "--"]))?;
         Ok(())
     }
 

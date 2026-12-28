@@ -13,6 +13,7 @@ pub struct RevisionPicker {
     pub has_more: bool,
     pub error: Option<String>,
     pub invalid_pattern: bool,
+    additional: std::collections::BTreeSet<usize>,
     pub selection: Option<usize>,
     pub visible: Arc<Vec<usize>>,
     pub(super) rows: Arc<Vec<GraphRow>>,
@@ -36,6 +37,7 @@ impl RevisionPicker {
             has_more: false,
             error: None,
             invalid_pattern: false,
+            additional: Default::default(),
             selection: None,
             visible: Arc::default(),
             rows: Arc::default(),
@@ -52,15 +54,57 @@ impl RevisionPicker {
         Some(&self.row(self.selection?)?.commit.hash)
     }
 
+    pub fn is_selected(&self, index: usize) -> bool {
+        self.selection == Some(index) || self.additional.contains(&index)
+    }
+
+    pub(super) fn select(&mut self, index: usize, extend: bool, toggle: bool) {
+        if matches!(self.operation, Integration::CherryPick | Integration::Revert)
+            && let Some(anchor) = self.selection
+        {
+            if extend {
+                if !toggle {
+                    self.additional.clear();
+                }
+                self.additional.extend(anchor.min(index)..=anchor.max(index));
+                self.additional.remove(&anchor);
+                return;
+            }
+            if toggle {
+                if index == anchor {
+                    self.selection = self.additional.pop_first();
+                } else if !self.additional.remove(&index) {
+                    self.additional.insert(index);
+                }
+                return;
+            }
+        }
+        self.additional.clear();
+        self.selection = Some(index);
+    }
+
+    pub(super) fn selected_hashes(&self) -> Vec<String> {
+        let mut hashes: Vec<_> = (0..self.visible.len())
+            .filter(|&i| self.is_selected(i))
+            .filter_map(|i| self.row(i).map(|r| r.commit.hash.clone()))
+            .collect();
+        if self.operation == Integration::CherryPick {
+            hashes.reverse();
+        }
+        hashes
+    }
+
     pub fn can_submit(&self) -> bool {
         !self.loading
             && self.error.is_none()
             && self.selected().is_some_and(|hash| {
-                self.operation == Integration::Merge || (self.head.is_some() && self.head.as_deref() != Some(hash))
+                self.operation != Integration::Rebase
+                    || (self.head.is_some() && self.head.as_deref() != Some(hash))
             })
     }
 
     pub(super) fn filter(&mut self, query: &str) {
+        self.additional.clear();
         let selected = self.selected().map(str::to_owned);
         let pattern = if self.regex { query.to_string() } else { regex::escape(query) };
         let matcher = RegexBuilder::new(&pattern).case_insensitive(true).build();

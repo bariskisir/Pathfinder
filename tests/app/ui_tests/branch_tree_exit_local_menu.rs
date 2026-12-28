@@ -172,6 +172,12 @@ fn clean_preview_is_bound_to_request_and_tab(cx: &mut TestAppContext) {
     });
     vcx.run_until_parked();
     click_sel(vcx, "menu-btn-Local");
+    click_sel(vcx, "mi-local-gc");
+    app.read_with(vcx, |a, _| {
+        assert!(matches!(a.modal, ActiveModal::GarbageCollection { aggressive: false, prune_now: false }))
+    });
+    click_sel(vcx, "gc-cancel");
+    click_sel(vcx, "menu-btn-Local");
     click_sel(vcx, "mi-clean");
     assert!(vcx.debug_bounds("cln-exec").is_none());
     click_sel(vcx, "m-cancel");
@@ -180,6 +186,9 @@ fn clean_preview_is_bound_to_request_and_tab(cx: &mut TestAppContext) {
     }
     click_sel(vcx, "menu-btn-Local");
     click_sel(vcx, "mi-clean");
+    click_sel(vcx, "cln-ignored-only");
+    assert!(vcx.debug_bounds("cln-exec").is_none());
+    click_sel(vcx, "cln-untracked");
     let request = app.read_with(vcx, |app, _| {
         let ActiveModal::CleanWorkingTree { request, preview: Some(_), .. } = app.modal else { panic!() };
         request
@@ -195,7 +204,7 @@ fn clean_preview_is_bound_to_request_and_tab(cx: &mut TestAppContext) {
             second.path().canonicalize().unwrap()
         );
         app.execute_clean(request, cx);
-        app.open_clean_dialog(true, false, cx);
+        app.open_clean_dialog(true, crate::git::CleanScope::Untracked, cx);
         app.modal = ActiveModal::None;
     });
     vcx.run_until_parked();

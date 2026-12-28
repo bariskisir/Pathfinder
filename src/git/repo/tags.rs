@@ -64,19 +64,13 @@ impl GitRepository {
         gpg_sign: bool,
     ) -> GitResult<()> {
         let mut args = vec!["tag".to_string()];
-        if gpg_sign {
-            args.push("-s".to_string());
-            args.push(name.to_string());
+        if gpg_sign || annotated_message.is_some() {
+            args.push(if gpg_sign { "-s" } else { "-a" }.to_string());
             args.push("-m".to_string());
             args.push(annotated_message.unwrap_or(name).to_string());
-        } else if let Some(msg) = annotated_message {
-            args.push("-a".to_string());
-            args.push(name.to_string());
-            args.push("-m".to_string());
-            args.push(msg.to_string());
-        } else {
-            args.push(name.to_string());
         }
+        args.push("--".to_string());
+        args.push(name.to_string());
         if let Some(t) = target
             && !t.trim().is_empty()
         {
