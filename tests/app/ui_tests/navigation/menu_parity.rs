@@ -245,7 +245,8 @@ fn window_menu_manages_views_and_reuses_log(cx: &mut TestAppContext) {
     click_sel(v, "menu-btn-Window");
     click_sel(v, "mi-w-hide-view");
     assert!(v.debug_bounds("pane-files").is_none());
-    v.simulate_keystrokes("ctrl-shift-3");
+    let shortcut = if cfg!(target_os = "macos") { "cmd-shift-3" } else { "ctrl-shift-3" };
+    v.simulate_keystrokes(shortcut);
     v.run_until_parked();
     app.read_with(v, |a, _| assert!(a.settings.pane_visibility.files));
     use gpui_kit::VisualContext as _;
