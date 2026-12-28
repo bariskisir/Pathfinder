@@ -1,6 +1,7 @@
 use crate::git::error::GitResult;
 use notify::Config;
 use notify::Event;
+use notify::EventKindMask;
 use notify::RecommendedWatcher;
 use notify::RecursiveMode;
 use notify::Watcher;
@@ -54,7 +55,7 @@ impl RepoWatcher {
                     }
                 }
             },
-            Config::default(),
+            Config::default().with_event_kinds(EventKindMask::CORE | EventKindMask::ACCESS_CLOSE),
         )?;
 
         watcher.watch(&root, RecursiveMode::Recursive)?;

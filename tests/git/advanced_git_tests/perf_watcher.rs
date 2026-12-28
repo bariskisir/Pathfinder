@@ -84,7 +84,10 @@ fn test_watcher_ignores_build_dirs_and_detects_source_edits() {
 
     let watcher = RepoWatcher::watch(dir.path(), Duration::from_millis(20)).unwrap();
     assert!(!watcher.drain_changed(), "fresh watcher must start clean");
-    fs::write(dir.path().join("src/lib.rs"), "pub fn x() { 1 }\n").unwrap();
-    let signal = watcher.recv_changed();
+    let source = root.join("src/lib.rs");
+    assert_eq!(fs::read_to_string(&source).unwrap(), "pub fn x() {}\n");
+    assert!(watcher.recv_timeout(Duration::from_millis(200)).is_none(), "reading must not signal a change");
+    fs::write(&source, "pub fn x() { 1 }\n").unwrap();
+    let signal = watcher.recv_timeout(Duration::from_secs(5));
     assert!(signal.is_some(), "RepoWatcher must report genuine source edit");
 }
