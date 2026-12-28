@@ -97,6 +97,25 @@ pub fn wrap_with_optional_output(
     }
 }
 
+pub(super) fn render_maximized_pane(
+    app: &mut PathFinderApp,
+    window: &mut Window,
+    cx: &mut Context<PathFinderApp>,
+) -> Option<gpui_kit::AnyElement> {
+    use crate::state::FocusedPane;
+    let pane = app.maximized_pane.filter(|p| app.pane_visible(*p))?;
+    Some(match pane {
+        FocusedPane::Files => render_files_pane(app, window, cx).into_any_element(),
+        FocusedPane::Repositories => render_repositories_pane(app, window, cx).into_any_element(),
+        FocusedPane::Branches => render_branches_pane(app, window, cx).into_any_element(),
+        FocusedPane::Changes => render_changes_pane(app, window, cx).into_any_element(),
+        FocusedPane::Journal => render_journal_stashes_pane(app, window, cx).into_any_element(),
+        FocusedPane::Commit => render_commit_pane(app, window, cx).into_any_element(),
+        FocusedPane::Output => render_output_pane(app, window, cx).into_any_element(),
+        _ => return None,
+    })
+}
+
 pub fn render_working_tree_perspective(
     app: &mut PathFinderApp,
     window: &mut Window,

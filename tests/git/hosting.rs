@@ -85,3 +85,19 @@ fn preserves_web_ports_and_matches_provider_labels() {
     assert_eq!(parsed.web_url.as_deref(), Some("https://git.example.org:8443/team/repo"));
     assert_eq!(HostingProvider::from_host("unrelatedgithub.net"), HostingProvider::Generic);
 }
+
+#[test]
+fn commit_web_links_use_provider_routes_and_strip_userinfo() {
+    let hash = "abc12345".repeat(5);
+    for (url, path) in [
+        ("https://user@example.invalid@github.com/org/repo.git?key=example", "github.com/org/repo/commit"),
+        ("git@gitlab.com:org/sub/repo.git", "gitlab.com/org/sub/repo/-/commit"),
+        ("git@bitbucket.org:org/repo.git", "bitbucket.org/org/repo/commits"),
+        ("git@ssh.dev.azure.com:v3/org/project/repo", "dev.azure.com/org/project/_git/repo/commit"),
+    ] {
+        let remote = parse_remote_url(url).unwrap();
+        assert_eq!(remote.commit_url(&hash), Some(format!("https://{path}/{hash}")));
+        assert!(remote.commit_url("HEAD").is_none());
+    }
+    assert!(parse_remote_url("ssh://git@example.invalid/team/demo.git").unwrap().commit_url(&hash).is_none());
+}

@@ -130,6 +130,7 @@ impl PathFinderApp {
             active_repo_dirs_expanded,
             perspective: default_perspective,
             focused_pane: FocusedPane::Files,
+            maximized_pane: None,
             commit_inspector_focus: SplitFocusArea::List,
             special_view_focus: SplitFocusArea::List,
             open_menu: None,

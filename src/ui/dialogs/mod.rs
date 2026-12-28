@@ -123,6 +123,7 @@ pub fn render_active_modal(
 
         ActiveModal::SubmodulesManager
         | ActiveModal::SubtreeManager { .. }
+        | ActiveModal::WorktreeDialog { .. }
         | ActiveModal::WorktreesManager
         | ActiveModal::LfsManager { .. }
         | ActiveModal::NotesManager { .. }

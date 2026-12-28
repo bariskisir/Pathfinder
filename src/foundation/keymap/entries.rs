@@ -39,6 +39,7 @@ pub(super) fn primary_shortcuts() -> Vec<KeyShortcut> {
         ks("edit.copy_path", Edit, "Copy Path", "alt-insert"),
         ks("edit.copy_rel_path", Edit, "Copy Relative Path", "alt-shift-insert"),
         ks("edit.copy_message", Edit, "Copy Message", ""),
+        ks("edit.copy_link", Edit, "Copy Commit Link", ""),
         ks("edit.copy_id", Edit, "Copy ID", ""),
         ks("edit.select_child_commit", Edit, "Select Child Commit", "alt-up"),
         ks("edit.select_parent_commit", Edit, "Select Parent Commit", "alt-down"),

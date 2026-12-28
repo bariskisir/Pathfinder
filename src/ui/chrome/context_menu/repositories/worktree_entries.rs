@@ -116,7 +116,7 @@ pub(in crate::ui::chrome::context_menu) fn build_worktree_entries(
             "",
             !is_locked,
             true,
-            Box::new(move |a, _, cx| a.remove_agent_worktree(p_rm.clone(), false, cx)),
+            Box::new(move |a, w, cx| a.open_remove_worktree(Some(p_rm.clone()), w, cx)),
         ),
     ]);
 

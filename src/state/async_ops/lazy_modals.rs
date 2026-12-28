@@ -30,34 +30,6 @@ impl PathFinderApp {
         .detach();
     }
 
-    pub fn open_worktrees_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_menu = None;
-        self.context_menu = None;
-        let Some(repo) = self.active_tab().map(|t| t.repo.clone()) else {
-            return;
-        };
-        let canonical_root = repo.root().to_path_buf();
-        let wh = window.window_handle();
-        self.begin_job(self.t("busy.loading_worktrees").to_string(), cx);
-        let origin = self.active_session();
-        cx.spawn(async move |this: WeakEntity<PathFinderApp>, cx: &mut AsyncApp| {
-            let wts =
-                cx.background_executor().spawn(async move { repo.list_worktrees().unwrap_or_default() }).await;
-            let _ = cx.update_window(wh, |_, window, cx| {
-                let _ = this.update(cx, |app, cx| {
-                    if !app.finish_repo_job(origin, cx) {
-                        return;
-                    }
-                    if let Some(tab) = app.tabs.iter_mut().find(|t| t.repo.root() == canonical_root.as_path()) {
-                        tab.worktrees = wts;
-                    }
-                    app.open_modal(ActiveModal::WorktreesManager, &["", "", "HEAD"], window, cx);
-                });
-            });
-        })
-        .detach();
-    }
-
     pub fn open_git_flow_config_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_menu = None;
         self.open_toolbar_dropdown = None;

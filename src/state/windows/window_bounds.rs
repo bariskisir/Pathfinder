@@ -65,7 +65,12 @@ pub fn registered_main_windows(cx: &App) -> Vec<(AnyWindowHandle, Entity<PathFin
         .collect()
 }
 
-fn find_window_for_repo(target: &Path, skip_handle: Option<AnyWindowHandle>, cx: &App) -> Option<AnyWindowHandle> {
+fn find_window_for_repo(
+    target: &Path,
+    skip_handle: Option<AnyWindowHandle>,
+    perspective: Option<crate::foundation::Perspective>,
+    cx: &App,
+) -> Option<AnyWindowHandle> {
     if !cx.has_global::<MainWindowRegistry>() {
         return None;
     }
@@ -76,6 +81,7 @@ fn find_window_for_repo(target: &Path, skip_handle: Option<AnyWindowHandle>, cx:
             continue;
         }
         if let Some(entity) = weak.upgrade()
+            && perspective.is_none_or(|p| entity.read(cx).perspective == p)
             && entity.read(cx).active_tab().is_some_and(|t| t.repo.root() == target)
         {
             return Some(*handle);

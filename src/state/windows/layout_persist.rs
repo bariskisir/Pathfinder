@@ -58,6 +58,7 @@ impl PathFinderApp {
     }
 
     pub fn reset_layout_and_columns(&mut self, cx: &mut Context<Self>) {
+        self.maximized_pane = None;
         self.settings.reset_layout();
         self.ci_show_file_paths = self.settings.ci_show_file_paths;
         self.ci_hide_file_list = self.settings.ci_hide_file_list;

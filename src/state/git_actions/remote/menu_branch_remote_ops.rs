@@ -17,13 +17,6 @@ impl PathFinderApp {
         self.run_async_git_op(busy, ok, move |repo| repo.merge(&branch, MergeMode::FastForwardOnly, false), cx);
     }
 
-    pub fn prune_obsolete_worktrees_async(&mut self, cx: &mut Context<Self>) {
-        self.open_menu = None;
-        let busy = self.t("busy.pruning_worktrees").to_string();
-        let ok = self.t("toast.worktrees_pruned").to_string();
-        self.run_async_git_op(busy, ok, |repo| repo.prune_worktrees(), cx);
-    }
-
     pub fn reset_submodules_async(&mut self, cx: &mut Context<Self>) {
         self.open_menu = None;
         let busy = self.t("busy.resetting_submodules").to_string();

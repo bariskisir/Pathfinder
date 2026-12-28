@@ -41,6 +41,7 @@ impl PathFinderApp {
         }
 
         match self.focused_pane {
+            FocusedPane::Commit | FocusedPane::Output => {}
             FocusedPane::Files => self.move_selection_files(delta, cx),
             FocusedPane::Branches => self.move_selection_branches(delta, cx),
             FocusedPane::LogGraph => self.move_selection_log_graph(delta, cx),

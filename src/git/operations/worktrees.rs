@@ -43,6 +43,7 @@ impl GitRepository {
             args.push("-b".to_string());
             args.push(new_b.trim().to_string());
         }
+        args.push("--".to_string());
         args.push(path.to_string_lossy().into_owned());
         if !branch_or_commit.trim().is_empty() {
             args.push(branch_or_commit.trim().to_string());
@@ -56,6 +57,7 @@ impl GitRepository {
         if force {
             args.push("--force".to_string());
         }
+        args.push("--".to_string());
         args.push(path.to_string_lossy().into_owned());
         self.runner().run(&GitCommandSpec::new(self.root(), args))?;
         Ok(())
@@ -69,6 +71,7 @@ impl GitRepository {
             args.push("--reason".to_string());
             args.push(r.trim().to_string());
         }
+        args.push("--".to_string());
         args.push(path.to_string_lossy().into_owned());
         self.runner().run(&GitCommandSpec::new(self.root(), args))?;
         Ok(())

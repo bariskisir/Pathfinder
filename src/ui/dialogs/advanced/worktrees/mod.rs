@@ -1,3 +1,4 @@
+pub(super) mod selection;
 use crate::foundation::PathFinderPalette;
 use crate::state::{ActiveModal, AsyncSuccessCallback, PathFinderApp, ToastKind};
 use crate::theme_bridge::color_to_hsla;
@@ -67,24 +68,14 @@ pub(super) fn render_worktrees_manager(
                                 }))
                                 .child(open_tab_lbl.clone()),
                         )
-                        .when(i > 0, |el| {
+                        .when(i > 0 && !w.is_locked && !w.is_prunable && !w.is_bare, |el| {
                             el.child(
                                 div()
                                     .id(SharedString::from(format!("wt-rm-{i}")))
                                     .cursor_pointer()
                                     .text_color(err_fg)
                                     .on_click(cx.listener(move |this, _, w, cx| {
-                                        let p = p_rm.clone();
-                                        let wh = w.window_handle();
-                                        let busy = this.t("busy.removing_worktree").to_string();
-                                        let ok = this.t("toast.removed_worktree").to_string();
-                                        this.run_async_git_op_with_callback(
-                                            busy,
-                                            ok,
-                                            move |repo| repo.remove_worktree(&p, false),
-                                            reload_worktrees_cb(wh),
-                                            cx,
-                                        );
+                                        this.open_remove_worktree(Some(p_rm.clone()), w, cx);
                                     }))
                                     .child(rm_lbl.clone()),
                             )
@@ -123,18 +114,7 @@ pub(super) fn render_worktrees_manager(
                         t("worktrees.prune_stale"),
                         p,
                         cx,
-                        Box::new(|a, w, cx| {
-                            let wh = w.window_handle();
-                            let busy = a.t("busy.pruning_worktrees").to_string();
-                            let ok = a.t("toast.pruned_worktrees").to_string();
-                            a.run_async_git_op_with_callback(
-                                busy,
-                                ok,
-                                |repo| repo.prune_worktrees(),
-                                reload_worktrees_cb(wh),
-                                cx,
-                            );
-                        }),
+                        Box::new(PathFinderApp::open_prune_worktrees),
                     ))
                     .child(
                         div()

@@ -70,7 +70,7 @@ pub(super) fn branch_query_window_help_shortcuts() -> Vec<KeyShortcut> {
         ks("window.new", Window, "New Window", "secondary-n"),
         ks("window.show_standard", Window, "Show Workflow Window", ""),
         ks("window.show_working_tree", Window, "Show Working Tree Window", ""),
-        ks("window.show_log", Window, "Show Log Window", "secondary-shift-n"),
+        ks("window.show_log", Window, "Show Log Window", ""),
         ks("window.fullscreen", Window, "Full Screen", "f11"),
         ks("window.maximize_view", Window, "Maximize View", "shift-f11"),
         ks("window.minimize", Window, "Minimize", ""),

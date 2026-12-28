@@ -141,6 +141,64 @@ pub fn render_log_graph_perspective(
     let epoch = app.layout_reset_epoch;
     let lr = app.settings.layout_ratios.clone();
 
+    let graph = div().size_full().flex().flex_col().child(graph_header).child(
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .w_full()
+            .overflow_hidden()
+            .child(graph_list_el)
+            .when(snap.loading_more && snap.loaded_count == 0, |el| {
+                el.child(crate::ui::views::render_loading_overlay(
+                    "lg-graph-loading",
+                    cat.t("common.loading").to_string(),
+                    &p,
+                ))
+            }),
+    );
+    let diff = div()
+        .id("lg-commit-diff")
+        .debug_selector(|| "lg-commit-diff".to_string())
+        .size_full()
+        .bg(color_to_hsla(p.editor_bg))
+        .flex()
+        .flex_col()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, window, cx| {
+                this.focus_pane(FocusedPane::CommitDiff, window, cx);
+                cx.notify();
+            }),
+        )
+        .child(diff_header)
+        .child(
+            div()
+                .relative()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h(px(0.0))
+                .w_full()
+                .overflow_hidden()
+                .child(commit_diff_view)
+                .when(snap.commit_diff_loading || snap.loading_commit, |el| {
+                    el.child(crate::ui::views::render_loading_overlay(
+                        "lg-diff-loading",
+                        cat.t("common.loading").to_string(),
+                        &p,
+                    ))
+                }),
+        );
+    match app.maximized_pane {
+        Some(FocusedPane::LogGraph) => return graph.into_any_element(),
+        Some(FocusedPane::CommitFiles) => return files_panel.into_any_element(),
+        Some(FocusedPane::CommitDiff) => return diff.into_any_element(),
+        _ => {}
+    }
+
     let top_right_stack = v_resizable(SharedString::from(format!("lg-top-right-{mask}-{epoch}")))
         .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
             sizes.first().is_some_and(|h| update_clamped(&mut lr.lg_details_top_px, f32::from(*h), 72.0, 460.0))
@@ -157,28 +215,7 @@ pub fn render_log_graph_perspective(
         .on_resize(on_split_resize(cx.entity(), |sizes, lr| {
             sizes.get(1).is_some_and(|w| update_clamped(&mut lr.lg_right_px, f32::from(*w), 260.0, 680.0))
         }))
-        .child(
-            resizable_panel().child(
-                div().size_full().flex().flex_col().child(graph_header).child(
-                    div()
-                        .relative()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_h(px(0.0))
-                        .w_full()
-                        .overflow_hidden()
-                        .child(graph_list_el)
-                        .when(snap.loading_more && snap.loaded_count == 0, |el| {
-                            el.child(crate::ui::views::render_loading_overlay(
-                                "lg-graph-loading",
-                                cat.t("common.loading").to_string(),
-                                &p,
-                            ))
-                        }),
-                ),
-            ),
-        )
+        .child(resizable_panel().child(graph))
         .child(
             resizable_panel()
                 .size(px(lr.lg_right_px.clamp(260.0, 680.0)))
@@ -195,41 +232,7 @@ pub fn render_log_graph_perspective(
             resizable_panel()
                 .size(px(lr.lg_bottom_px.clamp(120.0, 640.0)))
                 .size_range(px(120.0)..px(640.0))
-                .child(
-                    div()
-                        .id("lg-commit-diff")
-                        .debug_selector(|| "lg-commit-diff".to_string())
-                        .size_full()
-                        .bg(color_to_hsla(p.editor_bg))
-                        .flex()
-                        .flex_col()
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(|this, _, window, cx| {
-                                this.focus_pane(FocusedPane::CommitDiff, window, cx);
-                                cx.notify();
-                            }),
-                        )
-                        .child(diff_header)
-                        .child(
-                            div()
-                                .relative()
-                                .flex()
-                                .flex_col()
-                                .flex_1()
-                                .min_h(px(0.0))
-                                .w_full()
-                                .overflow_hidden()
-                                .child(commit_diff_view)
-                                .when(snap.commit_diff_loading || snap.loading_commit, |el| {
-                                    el.child(crate::ui::views::render_loading_overlay(
-                                        "lg-diff-loading",
-                                        cat.t("common.loading").to_string(),
-                                        &p,
-                                    ))
-                                }),
-                        ),
-                ),
+                .child(diff),
         );
 
     let agents = app.perspective == crate::foundation::Perspective::Agents;
@@ -265,5 +268,5 @@ pub fn render_log_graph_perspective(
     }
     main_cols = main_cols.child(resizable_panel().child(right_area));
 
-    wrap_with_optional_output(app, "lg", main_cols.into_any_element(), window, cx)
+    wrap_with_optional_output(app, "lg", main_cols.into_any_element(), window, cx).into_any_element()
 }

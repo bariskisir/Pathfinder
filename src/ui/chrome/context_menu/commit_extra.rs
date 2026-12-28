@@ -127,6 +127,7 @@ pub(super) fn append_tail_entries(
     let s_msg = subject;
     let sel_msg = selected_hashes.clone();
     let sel_id = selected_hashes;
+    let h_link = hash.clone();
     let h_sha = hash;
 
     out.extend([
@@ -199,6 +200,14 @@ pub(super) fn append_tail_entries(
                 let msg = a.t("toast.copied_commit_msg").to_string();
                 a.notify_toast(ToastKind::Info, msg, cx);
             }),
+        ),
+        citem_ext(
+            "cm-copy-link",
+            t("menu.edit.copy_link"),
+            "",
+            single_only && app.commit_web_url(&h_link).is_some(),
+            false,
+            Box::new(move |a, _, cx| a.copy_commit_link(&h_link, cx)),
         ),
         citem_ext(
             "cm-csha",

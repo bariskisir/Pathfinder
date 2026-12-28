@@ -230,9 +230,7 @@ pub fn render_journal_stashes_pane(
                     cx.notify();
                 })),
                 on_close: Some(Box::new(|a, cx| {
-                    a.settings.pane_visibility.journal = false;
-                    a.persist_settings();
-                    cx.notify();
+                    a.set_pane_visible(FocusedPane::Journal, false, cx);
                 })),
             },
             PaneTabSpec {

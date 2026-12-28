@@ -10,6 +10,26 @@ pub(crate) struct SelectedCommitSummary {
 }
 
 impl PathFinderApp {
+    pub(crate) fn commit_web_url(&self, hash: &str) -> Option<String> {
+        let tab = self.active_tab()?;
+        let upstream =
+            tab.status.branch.upstream.as_deref().and_then(|u| u.split_once('/')).map(|(remote, _)| remote);
+        let remote = tab
+            .remotes
+            .iter()
+            .find(|r| Some(r.name.as_str()) == upstream)
+            .or_else(|| tab.remotes.iter().find(|r| r.name == "origin"))
+            .or_else(|| tab.remotes.first())?;
+        crate::git::parse_remote_url(&remote.fetch_url)?.commit_url(hash)
+    }
+
+    pub(crate) fn copy_commit_link(&mut self, hash: &str, cx: &mut Context<Self>) {
+        if let Some(url) = self.commit_web_url(hash) {
+            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(url));
+            self.notify_toast(crate::state::ToastKind::Info, self.t("toast.copied_short").to_owned(), cx);
+        }
+    }
+
     pub(crate) fn selected_commit_summary(&self) -> Option<SelectedCommitSummary> {
         let tab = self.active_tab()?;
         let hash = tab.selected_commit_hash.clone().or_else(|| tab.selected_commit_hashes.first().cloned())?;
@@ -38,7 +58,12 @@ impl PathFinderApp {
             | FocusedPane::CommitFiles
             | FocusedPane::CommitDiff => true,
             FocusedPane::Journal => self.active_tab().is_some_and(|t| t.right_lower_tab == RightLowerTab::Journal),
-            FocusedPane::Repositories | FocusedPane::Branches | FocusedPane::Files | FocusedPane::Changes => false,
+            FocusedPane::Commit
+            | FocusedPane::Output
+            | FocusedPane::Repositories
+            | FocusedPane::Branches
+            | FocusedPane::Files
+            | FocusedPane::Changes => false,
         }
     }
 
@@ -89,6 +114,7 @@ impl PathFinderApp {
                     self.open_modal(ActiveModal::RenameBranch { old_name: br.clone() }, &[&br], window, cx);
                 }
             }
+            FocusedPane::Commit | FocusedPane::Output => {}
             FocusedPane::Repositories => {
                 if let Some(path) = self
                     .selected_repo_path

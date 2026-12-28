@@ -1,6 +1,6 @@
 use super::common::prelude::*;
 
-fn click_sel(vcx: &mut VisualTestContext, selector: &'static str) {
+pub(super) fn click_sel(vcx: &mut VisualTestContext, selector: &'static str) {
     vcx.run_until_parked();
     vcx.update(|w, cx| {
         w.draw(cx).clear(cx);
@@ -192,4 +192,83 @@ fn test_menu_bar_order_submenus_command_palette_find_object_and_prefs(cx: &mut T
         assert_eq!(a.prefs_low_level_filter_input.read(cx).value().as_str(), "diff");
         assert_eq!(a.prefs_shortcuts_filter_input.read(cx).value().as_str(), "commit");
     });
+}
+
+#[gpui_kit::test]
+fn window_menu_manages_views_and_reuses_log(cx: &mut TestAppContext) {
+    let (dir, repo) = create_temp_git_repo();
+    let settings_dir = TempDir::new().unwrap();
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        crate::actions::bind_shortcuts(cx);
+    });
+    let (app, v) = cx.add_window_view(|w, cx| {
+        let mut settings = AppSettings::default();
+        settings.updates.auto_check_on_startup = false;
+        PathFinderApp::new(
+            settings,
+            settings_dir.path().join("preferences.json"),
+            Some(dir.path().to_owned()),
+            w,
+            cx,
+        )
+    });
+    v.run_until_parked();
+    let hash = repo.status(false).unwrap().branch.oid.unwrap();
+    app.update(v, |a, cx| {
+        let tab = a.active_tab_mut().unwrap();
+        tab.remotes.push(crate::git::RemoteInfo {
+            name: "origin".into(),
+            fetch_url: "git@github.com:example/project.git".into(),
+            push_url: String::new(),
+        });
+        tab.selected_commit_hash = Some(hash.clone());
+        cx.notify();
+    });
+    click_sel(v, "menu-btn-Edit");
+    click_sel(v, "mi-copy-link");
+    assert_eq!(
+        v.read_from_clipboard().and_then(|c| c.text()),
+        Some(format!("https://github.com/example/project/commit/{hash}"))
+    );
+    let before = app.read_with(v, |a, _| a.settings.pane_visibility.clone());
+    click_sel(v, "menu-btn-Window");
+    click_sel(v, "mi-w-maximize-view");
+    assert!(v.debug_bounds("pane-files").is_some());
+    assert!(v.debug_bounds("pane-branches").is_none());
+    v.simulate_keystrokes("shift-f11");
+    v.run_until_parked();
+    app.read_with(v, |a, _| {
+        assert!(a.maximized_pane.is_none());
+        assert_eq!(a.settings.pane_visibility, before);
+    });
+    click_sel(v, "menu-btn-Window");
+    click_sel(v, "mi-w-hide-view");
+    assert!(v.debug_bounds("pane-files").is_none());
+    v.simulate_keystrokes("ctrl-shift-3");
+    v.run_until_parked();
+    app.read_with(v, |a, _| assert!(a.settings.pane_visibility.files));
+    use gpui_kit::VisualContext as _;
+    let main = v.window_handle();
+    for _ in 0..2 {
+        click_sel(v, "menu-btn-Window");
+        click_sel(v, "mi-w-log");
+        v.read(|cx| {
+            let windows = crate::state::registered_main_windows(cx);
+            assert_eq!(windows.len(), 2);
+            let (_, log) = windows.iter().find(|(h, _)| *h != main).unwrap();
+            let log = log.read(cx);
+            assert_eq!(log.perspective, crate::foundation::Perspective::LogGraph);
+            assert_eq!(log.active_tab().unwrap().repo.root(), repo.root());
+            assert_eq!(log.settings.default_perspective, crate::foundation::Perspective::WorkingTree);
+        });
+    }
+    v.simulate_keystrokes("alt-4");
+    v.run_until_parked();
+    for visible in [false, true] {
+        v.simulate_keystrokes("shift-f11");
+        v.run_until_parked();
+        v.update(|w, cx| w.draw(cx).clear(cx));
+        assert_eq!(v.debug_bounds("lg-commit-diff").is_some(), visible);
+    }
 }

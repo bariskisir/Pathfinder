@@ -8,7 +8,7 @@ mod special_view;
 
 pub use context_menu::{CloneStep, CloneWizardState, ContextMenuState, ContextMenuTarget};
 pub use diff_hover::{GutterHoverActionKind, HoveredGutterBlock};
-pub use modal::{ActiveModal, DeviceFlowModalState, PushTarget, TransferPlan};
+pub use modal::{ActiveModal, DeviceFlowModalState, PushTarget, TransferPlan, WorktreeAction};
 pub use repo_settings::{RepoSettingsDraft, RepoSettingsTab};
 pub use review_ui::{
     InlineCommentDraft, ReviewBoardState, ReviewBranchPickerKind, ReviewDetailTab, ReviewUiInputs,
@@ -205,6 +205,8 @@ pub enum FocusedPane {
     Files,
     Changes,
     Journal,
+    Commit,
+    Output,
     LogGraph,
     WorkflowGraph,
     CommitFiles,

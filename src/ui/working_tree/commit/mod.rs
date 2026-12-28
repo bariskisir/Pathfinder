@@ -81,6 +81,13 @@ pub fn render_commit_pane(
 
     div()
         .size_full()
+        .on_mouse_down(
+            gpui_kit::MouseButton::Left,
+            cx.listener(|a, _, _, cx| {
+                a.focused_pane = crate::state::FocusedPane::Commit;
+                cx.notify();
+            }),
+        )
         .flex()
         .flex_col()
         .bg(bg)

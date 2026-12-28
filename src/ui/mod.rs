@@ -77,6 +77,10 @@ impl Render for PathFinderApp {
             && let Some(special) = views::render_special_view(self, window, cx)
         {
             special
+        } else if self.perspective != Perspective::Workflow
+            && let Some(pane) = working_tree::render_maximized_pane(self, window, cx)
+        {
+            pane
         } else {
             match self.perspective {
                 Perspective::WorkingTree => {

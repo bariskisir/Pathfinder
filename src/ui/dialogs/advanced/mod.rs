@@ -21,6 +21,9 @@ pub fn render(
     match modal {
         ActiveModal::SubmodulesManager => submodules::render_submodules_manager(app, p, cx),
         ActiveModal::SubtreeManager { squash } => subtree::render_subtree_manager(app, squash, p, cx),
+        ActiveModal::WorktreeDialog { action, loading, .. } => {
+            worktrees::selection::render(app, action, loading, p, cx)
+        }
         ActiveModal::WorktreesManager => worktrees::render_worktrees_manager(app, p, cx),
         ActiveModal::LfsManager { status, locks } => lfs::render_lfs_manager(app, status, locks, p, cx),
         ActiveModal::NotesManager { namespace, notes } => {

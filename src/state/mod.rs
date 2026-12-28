@@ -80,6 +80,7 @@ pub struct PathFinderApp {
     pub active_repo_dirs_expanded: bool,
     pub perspective: Perspective,
     pub focused_pane: FocusedPane,
+    pub maximized_pane: Option<FocusedPane>,
     pub commit_inspector_focus: SplitFocusArea,
     pub special_view_focus: SplitFocusArea,
     pub open_menu: Option<TopMenu>,

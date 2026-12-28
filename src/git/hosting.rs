@@ -13,6 +13,35 @@ pub struct ParsedRemoteUrl {
     pub web_url: Option<String>,
 }
 
+impl ParsedRemoteUrl {
+    pub fn commit_url(&self, hash: &str) -> Option<String> {
+        if !matches!(hash.len(), 40 | 64) || !hash.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        let base = self.web_url.as_deref()?.split(['?', '#']).next()?;
+        if self.host.contains('@') || base.contains(['\\', '\n', '\r']) {
+            return None;
+        }
+        let route = match self.provider {
+            HostingProvider::GitLab => "-/commit",
+            HostingProvider::Bitbucket => "commits",
+            HostingProvider::Generic => return None,
+            HostingProvider::AzureDevOps
+                if self.host == "ssh.dev.azure.com" || self.host == "vs-ssh.visualstudio.com" =>
+            {
+                let mut parts = base.split_once("/v3/")?.1.split('/');
+                let (org, project, repo) = (parts.next()?, parts.next()?, parts.next()?);
+                if parts.next().is_some() {
+                    return None;
+                }
+                return Some(format!("https://dev.azure.com/{org}/{project}/_git/{repo}/commit/{hash}"));
+            }
+            _ => "commit",
+        };
+        Some(format!("{base}/{route}/{hash}"))
+    }
+}
+
 fn strip_git_suffix(segment: &str) -> &str {
     segment.strip_suffix(".git").unwrap_or(segment)
 }

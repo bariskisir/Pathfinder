@@ -1,7 +1,7 @@
 use super::menu_view_panes::pane_visibility_entries;
-use super::{MenuEntry, check, item};
+use super::{MenuEntry, check, item, item_if};
 use crate::foundation::{ISSUES_URL, Perspective, REPO_URL};
-use crate::state::{ActiveModal, PathFinderApp, PrefsTab};
+use crate::state::{ActiveModal, FocusedPane, PathFinderApp, PrefsTab};
 
 pub(super) fn build_window_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEntry> {
     let cat = &app.catalog;
@@ -28,9 +28,39 @@ pub(super) fn build_window_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuE
                 }
             }),
         ),
+        item_if(
+            "w-log",
+            t("menu.window.log"),
+            "",
+            app.active_tab().is_some(),
+            Box::new(PathFinderApp::show_log_window),
+        ),
         item("w-maximize", t("menu.window.maximize"), "", Box::new(|_, w, _| w.zoom_window())),
         item("w-minimize", t("menu.window.minimize"), "", Box::new(|_, w, _| w.minimize_window())),
         item("w-fullscreen", t("menu.window.full_screen"), "F11", Box::new(|_, w, _| w.toggle_fullscreen())),
+        MenuEntry::Separator,
+        item_if(
+            "w-maximize-view",
+            t(if app.maximized_pane.is_some() { "menu.window.restore_view" } else { "menu.window.maximize_view" }),
+            "Shift+F11",
+            app.can_manage_pane() || app.maximized_pane.is_some(),
+            Box::new(|a, _, cx| a.toggle_maximized_pane(cx)),
+        ),
+        item_if(
+            "w-hide-view",
+            t("menu.window.hide_view"),
+            "",
+            app.can_manage_pane()
+                && !matches!(
+                    app.maximized_pane.unwrap_or(app.focused_pane),
+                    FocusedPane::LogGraph | FocusedPane::CommitDiff | FocusedPane::CommitFiles
+                ),
+            Box::new(|a, w, cx| {
+                let pane = a.maximized_pane.unwrap_or(a.focused_pane);
+                a.set_pane_visible(pane, false, cx);
+                w.focus(&a.focus_handle, cx);
+            }),
+        ),
         MenuEntry::Separator,
         item(
             "persp-wt",

@@ -187,9 +187,7 @@ pub fn render_repositories_pane(
                 cx.notify();
             })),
             on_close: Some(Box::new(|a, cx| {
-                a.settings.pane_visibility.repositories = false;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(FocusedPane::Repositories, false, cx);
             })),
         }],
         focused,

@@ -240,10 +240,4 @@ impl PathFinderApp {
             cx,
         );
     }
-
-    pub(crate) fn remove_agent_worktree(&mut self, path: PathBuf, force: bool, cx: &mut Context<Self>) {
-        let busy = self.t("busy.removing_worktree").to_string();
-        let ok = self.t("toast.removed_worktree").to_string();
-        self.run_async_git_op(busy, ok, move |repo| repo.remove_worktree(&path, force), cx);
-    }
 }

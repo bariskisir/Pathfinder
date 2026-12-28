@@ -65,6 +65,30 @@ impl PathFinderApp {
     }
 
     pub fn open_repository_in_new_window(&mut self, path: PathBuf, window: &Window, cx: &mut Context<Self>) {
+        self.open_repo_window(path, None, window, cx);
+    }
+
+    pub(crate) fn show_log_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_popups();
+        if self.perspective == crate::foundation::Perspective::LogGraph {
+            self.focus_pane(crate::state::FocusedPane::LogGraph, window, cx);
+        } else if let Some(tab) = self.active_tab() {
+            self.open_repo_window(
+                tab.repo.root().to_owned(),
+                Some(crate::foundation::Perspective::LogGraph),
+                window,
+                cx,
+            );
+        }
+    }
+
+    fn open_repo_window(
+        &mut self,
+        path: PathBuf,
+        perspective: Option<crate::foundation::Perspective>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
         let caller_handle = window.window_handle();
         let cascaded = capture_bounds_state(window, self.settings.window_bounds).map(|b| WindowBoundsState {
             x: b.x + 32.0,
@@ -78,10 +102,14 @@ impl PathFinderApp {
         let detached = self.detail_windows.enabled;
 
         cx.spawn(async move |_, cx: &mut AsyncApp| {
+            let original = path.clone();
+            let canonical = cx
+                .background_executor()
+                .spawn(async move { std::fs::canonicalize(&original).unwrap_or(original) })
+                .await;
             cx.update(|cx| {
-                let canonical = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
-                if let Some(existing) = find_window_for_repo(&canonical, Some(caller_handle), cx)
-                    .or_else(|| find_window_for_repo(&path, Some(caller_handle), cx))
+                if let Some(existing) = find_window_for_repo(&canonical, Some(caller_handle), perspective, cx)
+                    .or_else(|| find_window_for_repo(&path, Some(caller_handle), perspective, cx))
                 {
                     let _ = existing.update(cx, |_, win, _| win.activate_window());
                     return;
@@ -107,6 +135,10 @@ impl PathFinderApp {
                     cx.new(|cx| {
                         let mut app =
                             PathFinderApp::new(settings_clone, settings_path_clone, Some(path), new_window, cx);
+                        if let Some(p) = perspective {
+                            app.perspective = p;
+                            app.focused_pane = crate::state::FocusedPane::LogGraph;
+                        }
                         app.set_detached_detail_windows(detached);
                         app
                     })

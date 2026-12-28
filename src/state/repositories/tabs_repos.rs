@@ -26,9 +26,7 @@ impl PathFinderApp {
     }
 
     pub fn toggle_output_pane(&mut self, cx: &mut Context<Self>) {
-        self.settings.pane_visibility.output = !self.settings.pane_visibility.output;
-        self.persist_settings();
-        cx.notify();
+        self.set_pane_visible(crate::state::FocusedPane::Output, !self.settings.pane_visibility.output, cx);
     }
 
     pub fn select_repo_bookmark(&mut self, path: PathBuf, cx: &mut Context<Self>) {

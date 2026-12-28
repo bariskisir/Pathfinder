@@ -83,6 +83,13 @@ pub fn render_output_pane(
 
     div()
         .size_full()
+        .on_mouse_down(
+            gpui_kit::MouseButton::Left,
+            cx.listener(|a, _, _, cx| {
+                a.focused_pane = crate::state::FocusedPane::Output;
+                cx.notify();
+            }),
+        )
         .flex()
         .flex_col()
         .bg(bg)

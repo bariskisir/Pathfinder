@@ -151,7 +151,7 @@ impl PathFinderApp {
                 }
             }
 
-            FocusedPane::Changes | FocusedPane::CommitDiff => {}
+            FocusedPane::Commit | FocusedPane::Output | FocusedPane::Changes | FocusedPane::CommitDiff => {}
         }
     }
 }

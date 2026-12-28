@@ -1,4 +1,4 @@
-use super::{MenuEntry, item};
+use super::{MenuEntry, item, item_if};
 use crate::foundation::Perspective;
 use crate::state::{ActiveModal, PathFinderApp, PrefsTab, ToastKind};
 
@@ -6,6 +6,7 @@ pub(super) fn build_edit_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEnt
     let cat = &app.catalog;
     let t = |k: &str| cat.t(k).to_string();
 
+    let target = app.active_tab().and_then(|tab| tab.selected_commit_hash.clone());
     vec![
         item(
             "filter-files",
@@ -72,6 +73,17 @@ pub(super) fn build_edit_menu(app: &PathFinderApp, mod_key: &str) -> Vec<MenuEnt
             }),
         ),
         item("copy-msg", t("menu.edit.copy_message"), "", Box::new(|a, _, cx| a.copy_selected_commit_message(cx))),
+        item_if(
+            "copy-link",
+            t("menu.edit.copy_link"),
+            "",
+            target.as_deref().and_then(|hash| app.commit_web_url(hash)).is_some(),
+            Box::new(move |a, _, cx| {
+                if let Some(hash) = &target {
+                    a.copy_commit_link(hash, cx);
+                }
+            }),
+        ),
         item(
             "copy-sha",
             t("menu.edit.copy_sha"),

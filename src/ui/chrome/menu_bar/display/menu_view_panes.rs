@@ -41,9 +41,11 @@ pub(super) fn pane_visibility_entries(app: &PathFinderApp, mod_key: &str) -> Vec
             check(pv.repositories, t("menu.view.pane_repos")),
             format!("{mod_key}+Shift+1"),
             Box::new(|a, _, cx| {
-                a.settings.pane_visibility.repositories = !a.settings.pane_visibility.repositories;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(
+                    crate::state::FocusedPane::Repositories,
+                    !a.settings.pane_visibility.repositories,
+                    cx,
+                );
             }),
         ),
         item(
@@ -51,9 +53,7 @@ pub(super) fn pane_visibility_entries(app: &PathFinderApp, mod_key: &str) -> Vec
             check(pv.branches, t("menu.view.pane_branches")),
             format!("{mod_key}+Shift+2"),
             Box::new(|a, _, cx| {
-                a.settings.pane_visibility.branches = !a.settings.pane_visibility.branches;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(crate::state::FocusedPane::Branches, !a.settings.pane_visibility.branches, cx);
             }),
         ),
         item(
@@ -61,9 +61,7 @@ pub(super) fn pane_visibility_entries(app: &PathFinderApp, mod_key: &str) -> Vec
             check(pv.files, t("menu.view.pane_files")),
             format!("{mod_key}+Shift+3"),
             Box::new(|a, _, cx| {
-                a.settings.pane_visibility.files = !a.settings.pane_visibility.files;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(crate::state::FocusedPane::Files, !a.settings.pane_visibility.files, cx);
             }),
         ),
         item(
@@ -71,9 +69,7 @@ pub(super) fn pane_visibility_entries(app: &PathFinderApp, mod_key: &str) -> Vec
             check(pv.changes, t("menu.view.pane_changes")),
             format!("{mod_key}+Shift+4"),
             Box::new(|a, _, cx| {
-                a.settings.pane_visibility.changes = !a.settings.pane_visibility.changes;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(crate::state::FocusedPane::Changes, !a.settings.pane_visibility.changes, cx);
             }),
         ),
         item(
@@ -81,9 +77,7 @@ pub(super) fn pane_visibility_entries(app: &PathFinderApp, mod_key: &str) -> Vec
             check(pv.journal, t("menu.view.pane_journal")),
             format!("{mod_key}+Shift+5"),
             Box::new(|a, _, cx| {
-                a.settings.pane_visibility.journal = !a.settings.pane_visibility.journal;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(crate::state::FocusedPane::Journal, !a.settings.pane_visibility.journal, cx);
             }),
         ),
         item(
@@ -91,9 +85,7 @@ pub(super) fn pane_visibility_entries(app: &PathFinderApp, mod_key: &str) -> Vec
             check(pv.commit, t("menu.view.pane_commit")),
             format!("{mod_key}+Shift+6"),
             Box::new(|a, _, cx| {
-                a.settings.pane_visibility.commit = !a.settings.pane_visibility.commit;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(crate::state::FocusedPane::Commit, !a.settings.pane_visibility.commit, cx);
             }),
         ),
         item(

@@ -90,3 +90,5 @@ mod ux_regressions;
 #[path = "layout/window_title.rs"]
 mod window_title;
 mod working_tree_flow;
+#[path = "navigation/worktree_dialog.rs"]
+mod worktree_dialog;

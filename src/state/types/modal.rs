@@ -73,6 +73,7 @@ pub enum ActiveModal {
     SubmodulesManager,
     SubtreeManager { squash: bool },
     WorktreesManager,
+    WorktreeDialog { action: WorktreeAction, origin: uuid::Uuid, request: uuid::Uuid, loading: bool },
     LfsManager { status: LfsStatusInfo, locks: Vec<LfsLockInfo> },
     NotesManager { namespace: String, notes: Vec<GitNoteEntry> },
     SparseCheckoutManager { info: SparseCheckoutInfo, cone: bool },
@@ -156,4 +157,12 @@ pub enum PushTarget {
     Current,
     Branch { set_upstream: bool },
     Tag,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorktreeAction {
+    Manage,
+    Add,
+    Remove(Option<PathBuf>),
+    Prune,
 }

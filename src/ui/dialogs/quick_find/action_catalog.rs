@@ -73,7 +73,7 @@ pub(super) fn all_palette_commands(app: &PathFinderApp) -> Vec<PaletteCommand> {
             "Repository",
             t("menu.repo.prune_worktrees"),
             "",
-            Box::new(|a, _, cx| a.prune_obsolete_worktrees_async(cx)),
+            Box::new(crate::state::PathFinderApp::open_prune_worktrees),
         ),
         cmd(
             "hooks",

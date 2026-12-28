@@ -67,6 +67,7 @@ impl HostingProvider {
         } else if host_only.ends_with(".bitbucket.org") || host_only.starts_with("bitbucket.") {
             HostingProvider::Bitbucket
         } else if host_only == "dev.azure.com"
+            || host_only == "ssh.dev.azure.com"
             || host_only.ends_with(".visualstudio.com")
             || host_only == "vs-ssh.visualstudio.com"
         {

@@ -103,9 +103,7 @@ pub fn render_files_pane(
                 cx.notify();
             })),
             on_close: Some(Box::new(|a, cx| {
-                a.settings.pane_visibility.files = false;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(FocusedPane::Files, false, cx);
             })),
         }],
         focused,

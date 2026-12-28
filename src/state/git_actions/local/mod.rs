@@ -5,3 +5,5 @@ mod menu_local_ops;
 mod staging;
 mod staging_blocks;
 mod stashes;
+
+mod worktrees;

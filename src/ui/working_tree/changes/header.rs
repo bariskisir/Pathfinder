@@ -33,9 +33,7 @@ pub(super) fn render_changes_header_bar(
                 cx.notify();
             })),
             on_close: Some(Box::new(|a, cx| {
-                a.settings.pane_visibility.changes = false;
-                a.persist_settings();
-                cx.notify();
+                a.set_pane_visible(FocusedPane::Changes, false, cx);
             })),
         }],
         focused,

@@ -69,24 +69,14 @@ pub(super) fn build_repository_menu(app: &PathFinderApp, mod_key: &str) -> Vec<M
             }),
         ),
         MenuEntry::Separator,
-        item(
-            "add-worktree",
-            t("menu.repo.add_worktree"),
-            "",
-            Box::new(crate::state::PathFinderApp::open_worktrees_modal),
-        ),
+        item("add-worktree", t("menu.repo.add_worktree"), "", Box::new(PathFinderApp::open_add_worktree)),
         item(
             "remove-worktree",
             t("menu.repo.remove_worktree"),
             "",
-            Box::new(crate::state::PathFinderApp::open_worktrees_modal),
+            Box::new(|a, w, cx| a.open_remove_worktree(None, w, cx)),
         ),
-        item(
-            "prune-worktrees",
-            t("menu.repo.prune_worktrees"),
-            "",
-            Box::new(|a, _, cx| a.prune_obsolete_worktrees_async(cx)),
-        ),
+        item("prune-worktrees", t("menu.repo.prune_worktrees"), "", Box::new(PathFinderApp::open_prune_worktrees)),
         MenuEntry::Separator,
         item(
             "repo-settings",
